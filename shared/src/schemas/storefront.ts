@@ -69,6 +69,16 @@ const ENGLISH_CHECKOUT_MESSAGES: CheckoutMessages = {
 /** Algerian mobile and landline numbers: 0XXXXXXXXX or +213XXXXXXXXX, spaces allowed. */
 const ALGERIAN_PHONE = /^(?:\+213|00213|0)[2-7]\d{8}$/;
 
+/** A required Algerian phone number; spaces, dots and dashes are removed. */
+export function algerianPhoneSchema(messages: Pick<CheckoutMessages, 'required' | 'invalidPhone'>) {
+  return z
+    .string()
+    .trim()
+    .min(1, { error: messages.required })
+    .transform((v) => v.replace(/[\s.-]/g, ''))
+    .pipe(z.string().regex(ALGERIAN_PHONE, { error: messages.invalidPhone }));
+}
+
 function fields(messages: CheckoutMessages) {
   const required = (max: number) => z.string().trim().min(1, { error: messages.required }).max(max);
   return {
@@ -76,6 +86,8 @@ function fields(messages: CheckoutMessages) {
     optional: (max: number) => z.string().trim().max(max).default(''),
     items: z.array(cartItemSchema).min(1).max(MAX_CART_LINES),
     paymentMethod: z.enum(STOREFRONT_PAYMENT_METHODS),
+    /** Signed-in customers only: keep the delivery address in their account. */
+    saveAddress: z.boolean().optional(),
     email: z
       .string()
       .trim()
@@ -93,6 +105,7 @@ export function createStandardCheckoutSchema(
   return z.object({
     mode: z.literal('standard'),
     items: f.items,
+    saveAddress: f.saveAddress,
     shippingMethodId: idSchema,
     paymentMethod: f.paymentMethod,
     customer: z.object({
@@ -120,16 +133,12 @@ export function createWilayaOrderSchema(messages: CheckoutMessages = ENGLISH_CHE
   return z.object({
     mode: z.literal('wilaya'),
     items: f.items,
+    saveAddress: f.saveAddress,
     paymentMethod: f.paymentMethod,
     customer: z.object({
       firstName: f.required(60),
       lastName: f.required(60),
-      phone: z
-        .string()
-        .trim()
-        .min(1, { error: messages.required })
-        .transform((v) => v.replace(/[\s.-]/g, ''))
-        .pipe(z.string().regex(ALGERIAN_PHONE, { error: messages.invalidPhone })),
+      phone: algerianPhoneSchema(messages),
     }),
     delivery: z.object({
       wilaya: z.coerce

@@ -67,6 +67,41 @@ export function verifyThemePreview(token: string): string | null {
   }
 }
 
+const CUSTOMER_AUDIENCE = 'multistore-customer';
+
+export interface CustomerSessionPayload {
+  customerId: string;
+  /** The store the account belongs to; a token is never valid in another store. */
+  storeId: string;
+}
+
+/** Session of a storefront customer. It cannot be used in the admin, nor in another store. */
+export function signCustomerSession(payload: CustomerSessionPayload): string {
+  return jwt.sign({ store: payload.storeId }, env.JWT_SECRET, {
+    algorithm: 'HS256',
+    subject: payload.customerId,
+    issuer: ISSUER,
+    audience: CUSTOMER_AUDIENCE,
+    expiresIn: env.CUSTOMER_SESSION_EXPIRES_IN as jwt.SignOptions['expiresIn'],
+  });
+}
+
+export function verifyCustomerSession(token: string): CustomerSessionPayload | null {
+  try {
+    const decoded = jwt.verify(token, env.JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: ISSUER,
+      audience: CUSTOMER_AUDIENCE,
+    });
+    if (typeof decoded !== 'object' || typeof decoded.sub !== 'string') return null;
+    const storeId = (decoded as { store?: unknown }).store;
+    if (typeof storeId !== 'string') return null;
+    return { customerId: decoded.sub, storeId };
+  } catch {
+    return null;
+  }
+}
+
 /** Converts "15m", "12h" or "7d" to milliseconds (format checked by the env schema). */
 export function durationToMs(value: string): number {
   const amount = Number.parseInt(value, 10);

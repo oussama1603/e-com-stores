@@ -5,13 +5,14 @@ import {
   type CartQuoteInput,
   type CheckoutInput,
 } from '@multistore/shared';
-import { Router, type Request, type RequestHandler } from 'express';
+import { Router } from 'express';
 import { z } from 'zod';
-import type { Store } from '../../generated/prisma/client.js';
-import { prisma } from '../../lib/prisma.js';
+import { optionalCustomer } from '../../middleware/customer-auth.js';
 import { orderRateLimit } from '../../middleware/rate-limit.js';
 import { validateBody } from '../../middleware/validate.js';
 import { HttpError } from '../../utils/http-error.js';
+import { customerAccountRouter } from '../customers/customers.routes.js';
+import { loadPublicStore, publicStore, storeKeySchema } from './public-store.js';
 import * as service from './storefront.service.js';
 
 /**
@@ -25,40 +26,20 @@ import * as service from './storefront.service.js';
  *   POST /:slug/cart/quote                current prices and stock for a cart
  *   POST /:slug/orders                    place an order
  *   GET  /:slug/orders/:token             order confirmation
+ *   /:slug/account/...                    customer accounts (customers.routes.ts)
  */
 export const storefrontRouter = Router();
 
-const keySchema = z.string().trim().toLowerCase().min(1).max(80);
 const resolveQuerySchema = z.object({ by: z.enum(['slug', 'subdomain']).default('slug') });
 
 storefrontRouter.get('/stores/:key', async (req, res) => {
-  const key = keySchema.parse(req.params.key);
+  const key = storeKeySchema.parse(req.params.key);
   const { by } = resolveQuerySchema.parse(req.query);
   const preview = req.get('x-theme-preview')?.slice(0, 1000);
   // A draft depends on who asks: never let a shared cache keep it.
   if (preview) res.set('Cache-Control', 'private, no-store');
   res.json({ data: await service.resolveStore(key, by, preview) });
 });
-
-/** Loads the store named by :slug. Closed stores answer 403 so the storefront shows its closed page. */
-function loadPublicStore({ allowClosed = false } = {}): RequestHandler {
-  return async (req, _res, next) => {
-    const slug = keySchema.safeParse(req.params.slug);
-    if (!slug.success) throw HttpError.notFound('Store not found');
-    const store = await prisma.store.findUnique({ where: { slug: slug.data } });
-    if (!store) throw HttpError.notFound('Store not found');
-    if (store.status !== 'ACTIVE' && !allowClosed) {
-      throw new HttpError(403, 'This store is closed', 'STORE_CLOSED');
-    }
-    req.publicStore = store;
-    next();
-  };
-}
-
-function publicStore(req: Request): Store {
-  if (!req.publicStore) throw HttpError.notFound('Store not found');
-  return req.publicStore;
-}
 
 const slugParam = z.string().trim().min(1).max(160);
 
@@ -94,9 +75,15 @@ storefrontRouter.post(
   '/:slug/orders',
   orderRateLimit,
   loadPublicStore(),
+  optionalCustomer,
   validateBody(checkoutSchema),
   async (req, res) => {
-    const order = await service.placeOrder(publicStore(req), req.body as CheckoutInput);
+    // Signed-in customers get the order in their history; guests check out as before.
+    const order = await service.placeOrder(
+      publicStore(req),
+      req.body as CheckoutInput,
+      req.customer?.id,
+    );
     res.status(201).json({ data: order });
   },
 );
@@ -111,3 +98,5 @@ storefrontRouter.get(
     res.json({ data: await service.getOrderConfirmation(publicStore(req).id, token.data) });
   },
 );
+
+storefrontRouter.use('/:slug/account', loadPublicStore(), customerAccountRouter);

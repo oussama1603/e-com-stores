@@ -10,6 +10,8 @@ declare global {
       store?: Store;
       /** Set by loadPublicStore: the active store a storefront request is for. */
       publicStore?: Store;
+      /** Set by the customer auth middleware: the signed-in customer of req.publicStore. */
+      customer?: { id: string; email: string };
     }
   }
 }

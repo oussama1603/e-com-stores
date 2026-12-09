@@ -1,6 +1,6 @@
 'use client';
 
-import { Menu, Search, ShoppingBag, X } from 'lucide-react';
+import { Menu, Search, ShoppingBag, UserRound, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
@@ -93,6 +93,12 @@ export function StoreHeader() {
     </Link>
   );
 
+  const accountLink = (
+    <Link href={href('/account')} className={iconButton} aria-label={messages.common.account}>
+      <UserRound className="size-5" aria-hidden />
+    </Link>
+  );
+
   const menuButton = (extra?: string) => (
     <button
       type="button"
@@ -143,7 +149,10 @@ export function StoreHeader() {
           <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
             <div className="flex items-center">{menuButton('md:hidden')}</div>
             {logo}
-            <div className="flex items-center justify-end gap-1">{cartLink}</div>
+            <div className="flex items-center justify-end gap-1">
+              {accountLink}
+              {cartLink}
+            </div>
           </div>
           <div className="hidden items-center justify-center gap-8 pb-3 md:flex">
             {desktopNav}
@@ -158,6 +167,7 @@ export function StoreHeader() {
             {header.showSearch && header.layout === 'classic' && (
               <SearchForm className="me-2 hidden w-56 lg:block" />
             )}
+            {accountLink}
             {cartLink}
             {menuButton(header.layout === 'classic' ? 'md:hidden' : undefined)}
           </div>
@@ -181,6 +191,13 @@ export function StoreHeader() {
                 {item.label}
               </Link>
             ))}
+            <Link
+              href={href('/account')}
+              onClick={() => setOpen(false)}
+              className="rounded-(--sf-radius) px-3 py-2.5 text-base font-medium text-(--sf-text) no-underline hover:bg-(--sf-primary-soft) hover:no-underline"
+            >
+              {messages.account.title}
+            </Link>
           </div>
         </div>
       )}

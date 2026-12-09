@@ -250,3 +250,41 @@ export interface OrderConfirmation {
   shippingCost: number;
   total: number;
 }
+
+/* Storefront customer accounts. */
+
+/** The signed-in customer of a store. Never includes the password hash. */
+export interface StorefrontCustomer {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  createdAt: string;
+}
+
+/** A saved address. Wilaya stores use fullName, phone and wilaya; the street fields stay empty. */
+export interface CustomerAddress {
+  id: string;
+  fullName: string;
+  phone: string;
+  line1: string;
+  line2: string;
+  city: string;
+  region: string;
+  postalCode: string;
+  country: string;
+  wilaya: number | null;
+  isDefault: boolean;
+}
+
+/** One row of a customer's order history. */
+export interface CustomerOrderSummary {
+  orderNumber: number;
+  /** Opens the order page at /orders/<token>. */
+  token: string;
+  status: OrderStatus;
+  createdAt: string;
+  currency: string;
+  total: number;
+  itemCount: number;
+}

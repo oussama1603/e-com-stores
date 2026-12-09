@@ -78,6 +78,12 @@ It owns five stores: Northwind Outfitters (English), an Arabic store (RTL), an A
 (French) and Atelier Berlin (German, inactive). Together they hold 29 products, some of them low
 on stock, and about three months of orders.
 
+Northwind Outfitters also has a shopper account, with two saved addresses and the store's orders
+placed under that email. Sign in at http://northwind-outfitters.localhost:3000/account:
+
+- Email: `sarah.johnson@example.com`
+- Password: `Demo12345`
+
 ## Scripts (run from the repository root)
 
 | Script               | What it does                                                      |
@@ -143,8 +149,10 @@ Motion follows one set of rules (tokens in `app/globals.css`, helpers in `lib/mo
 ## Database
 
 Tables: `users`, `stores`, `shipping_methods`, `categories`, `products`, `product_images`,
-`orders`, `order_items`. Deleting a user deletes their stores, and deleting a store deletes its
-shipping methods, categories, products and orders. Order items keep a copy of the product name, SKU and price, so deleting or editing a
+`orders`, `order_items`, `customers`, `customer_addresses`. Deleting a user deletes their stores,
+and deleting a store deletes its shipping methods, categories, products, orders and customers.
+Deleting a customer deletes their addresses and keeps their orders (the order's `customer_id`
+becomes empty). Order items keep a copy of the product name, SKU and price, so deleting or editing a
 product does not change past orders.
 
 A store's language is a plain string checked against `shared/src/constants/languages.ts`.
@@ -244,6 +252,8 @@ subdomain requests to these routes, so one set of pages serves both addresses.
 | `/orders/<token>`  | Order confirmation (private link)                              |
 | `/contact`         | Contact details from the store settings                        |
 | `/pages/<page>`    | `about`, `terms`, `privacy` and `shipping-returns`             |
+| `/account`         | Order history (signed-in customers)                            |
+| `/account/...`     | `addresses`, `profile`, `login` and `register`                 |
 
 - Every color, font, corner radius and spacing comes from the store theme, applied as CSS
   variables (`--sf-*`, see `components/storefront/theme-style.ts`). Text comes from the store's
@@ -276,6 +286,39 @@ Orders are sent as `mode: "standard"` (shipping method and full address) or `mod
 the store's currency.
 
 - An inactive store shows a "closed" page instead of its shop.
+
+#### Customer accounts
+
+Shoppers can create an account in a store, or keep checking out as guests.
+
+- **One account per store.** Accounts belong to a store (`customers`, unique per store and
+  email), so the same email can sign up in several stores with different passwords, and an
+  account never sees anything from another store.
+- **Session**: a JWT in an httpOnly, SameSite=Lax cookie named `ms_customer_<storeId>`, valid for
+  `CUSTOMER_SESSION_EXPIRES_IN` (30 days by default). The token names its store and has its own
+  audience, so it is refused by the admin API and by every other store. The cookie has no Domain
+  attribute: on a store's subdomain no other store can receive it. Server pages forward only this
+  one cookie to the API, never the admin session.
+- **Pages**: sign in and create an account (`/account/login`, `/account/register`, with a
+  `?next=` path inside the store), order history with status and a link to each order, saved
+  addresses (add, edit, delete, choose the default; up to 20) and profile (name, phone and
+  password). The header has an account icon. Account pages are only for signed-in customers;
+  guests are sent to the sign-in page.
+- **Checkout**: signed-in customers see their name, email, phone and default address already
+  filled in, can pick another saved address, and can save a new one to their account. Orders
+  placed while signed in appear in the order history. Guest orders are never attached to an
+  account afterwards, even with the same email, because the email is not verified.
+- **Algerian stores** save wilaya addresses (name, Algerian phone and wilaya) instead of street
+  addresses, and prefill the wilaya checkout from them.
+- Passwords use the same rules and hashing as the admin (bcrypt, at least 8 characters with a
+  letter and a number). Sign-in, sign-up and password changes are rate limited per IP, counted
+  apart from the admin sign-in. Password reset by email comes later, with email sending.
+
+Account API, under `/api/storefront/<slug>/account/`: `POST register`, `POST login`,
+`POST logout`, `GET me`, `PATCH me`, `PUT password`, `GET orders?page=`, `GET addresses`,
+`POST addresses`, `PUT addresses/<id>`, `POST addresses/<id>/default` and
+`DELETE addresses/<id>`. Placing an order while signed in links it to the account; send
+`saveAddress: true` to keep its address.
 
 Public API (no sign-in): `GET /api/storefront/stores/<slug or subdomain>?by=slug|subdomain`,
 then under `/api/storefront/<slug>/`: `categories`, `products`, `products/<slug>`,

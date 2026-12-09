@@ -18,6 +18,8 @@ import {
   type CartQuoteInput,
   type CartQuoteLine,
   type CheckoutInput,
+  type CustomerAddressInput,
+  MAX_CUSTOMER_ADDRESSES,
   type OrderAddress,
   type WilayaDeliveryInput,
   type LanguageCode,
@@ -38,6 +40,7 @@ import { verifyThemePreview } from '../../lib/jwt.js';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../utils/http-error.js';
 import { paginated, toSkipTake } from '../../utils/pagination.js';
+import { createAddress } from '../customers/customers.service.js';
 
 const toCents = (value: Prisma.Decimal | number) => Math.round(Number(value.toString()) * 100);
 const fromCents = (cents: number) => cents / 100;
@@ -345,7 +348,11 @@ export async function quoteCart(store: Store, input: CartQuoteInput): Promise<Ca
  * never take the last item twice), and the store's order counter issues the
  * order number.
  */
-export async function placeOrder(store: Store, input: CheckoutInput): Promise<PlacedOrder> {
+export async function placeOrder(
+  store: Store,
+  input: CheckoutInput,
+  customerId?: string,
+): Promise<PlacedOrder> {
   const settings = parseStoreSettings(store.settings, store.language, store.name);
   if (input.paymentMethod === 'CARD') {
     throw HttpError.badRequest('Card payments are not available in this store yet', {
@@ -371,6 +378,8 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
   let shipping: ResolvedShipping | null;
   let customer: { name: string; email: string | null; phone: string };
   let shippingAddress: OrderAddress;
+  /** What goes into the customer's address book when they ask to save it. */
+  let savedAddress: CustomerAddressInput;
 
   if (input.mode === 'wilaya') {
     shipping = wilayaShipping(store, input.delivery);
@@ -389,6 +398,12 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
       wilaya: wilayaLabel(wilaya, store.language),
       country: store.language === 'ar' ? 'الجزائر' : 'Algeria',
     };
+    savedAddress = {
+      fullName: customer.name,
+      phone: customer.phone,
+      wilaya: wilaya.code,
+      isDefault: false,
+    };
   } else {
     shipping = await methodShipping(store, input.shippingMethodId);
     if (!shipping) {
@@ -405,6 +420,17 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
       ...(address.region ? { region: address.region } : {}),
       ...(address.postalCode ? { postalCode: address.postalCode } : {}),
       country: address.country,
+    };
+    savedAddress = {
+      fullName: customer.name,
+      phone: customer.phone,
+      line1: address.line1,
+      line2: address.line2,
+      city: address.city,
+      region: address.region,
+      postalCode: address.postalCode,
+      country: address.country,
+      isDefault: false,
     };
   }
   const shippingCents = shipping.cents;
@@ -450,6 +476,7 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
     const order = await tx.order.create({
       data: {
         storeId: store.id,
+        customerId: customerId ?? null,
         orderNumber: orderCounter,
         currency: store.currency,
         customerName: customer.name,
@@ -475,8 +502,31 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
       select: { orderNumber: true, accessToken: true },
     });
 
+    if (customerId && input.saveAddress) {
+      await saveCheckoutAddress(tx, customerId, savedAddress);
+    }
+
     return { orderNumber: order.orderNumber, token: order.accessToken };
   });
+}
+
+/**
+ * Keeps the checkout address in the customer's address book, unless the same
+ * address is already there or the book is full. Never fails the order.
+ */
+async function saveCheckoutAddress(
+  tx: Prisma.TransactionClient,
+  customerId: string,
+  address: CustomerAddressInput,
+): Promise<void> {
+  const { isDefault: _isDefault, ...fields } = address;
+  const duplicate = await tx.customerAddress.findFirst({
+    where: { customerId, ...fields },
+    select: { id: true },
+  });
+  const count = await tx.customerAddress.count({ where: { customerId } });
+  if (duplicate || count >= MAX_CUSTOMER_ADDRESSES) return;
+  await createAddress(customerId, address, tx);
 }
 
 export async function getOrderConfirmation(
