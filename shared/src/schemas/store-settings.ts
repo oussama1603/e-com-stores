@@ -35,6 +35,20 @@ export const storeSettingsSchema = z.object({
     .refine((p) => p.cashOnDelivery || p.stripe, {
       error: 'Turn on at least one payment method',
     }),
+  /**
+   * Delivery prices the owner changed, by wilaya code (DZD stores only).
+   * Wilayas not listed use the defaults in constants/algeria.ts; null means
+   * no delivery of that type to the wilaya.
+   */
+  wilayaDelivery: z
+    .record(
+      z.string().regex(/^\d{1,2}$/),
+      z.object({
+        home: z.number().min(0).max(100_000).nullable(),
+        office: z.number().min(0).max(100_000).nullable(),
+      }),
+    )
+    .default({}),
   pages: z.object({
     about: storePageSchema,
     terms: storePageSchema,
@@ -55,6 +69,7 @@ export function createDefaultSettings(language: string, storeName: string): Stor
   return {
     contact: { email: '', phone: '', address: '' },
     payments: { cashOnDelivery: true, stripe: false },
+    wilayaDelivery: {},
     pages: {
       about: page(pages.aboutTitle, pages.aboutBody),
       terms: page(pages.termsTitle, pages.termsBody),

@@ -38,9 +38,15 @@ export default async function OrderConfirmationPage({ params }: Props) {
         </div>
         <h1 className={cn(headingFont, 'text-3xl font-semibold tracking-tight')}>{m.title}</h1>
         <p className="mt-3 text-(--sf-muted)">{interpolate(m.body, { number })}</p>
-        <p className="mt-1 text-sm text-(--sf-muted)">
-          {interpolate(m.emailNote, { email: order.customerEmail })}
-        </p>
+        {order.customerPhone && !order.customerEmail ? (
+          <p className="mt-1 text-sm text-(--sf-muted)">
+            {interpolate(m.phoneNote, { phone: order.customerPhone })}
+          </p>
+        ) : order.customerEmail ? (
+          <p className="mt-1 text-sm text-(--sf-muted)">
+            {interpolate(m.emailNote, { email: order.customerEmail })}
+          </p>
+        ) : null}
       </div>
 
       <div className={cn(sfCard, 'mt-10 divide-y divide-(--sf-border)')}>
@@ -56,19 +62,21 @@ export default async function OrderConfirmationPage({ params }: Props) {
           <div>
             <dt className="text-(--sf-muted)">{m.shippingTo}</dt>
             <dd className="mt-1 font-medium leading-relaxed">
-              {order.customerName}
-              <br />
-              {address.line1}
-              {address.line2 && (
-                <>
-                  <br />
-                  {address.line2}
-                </>
-              )}
-              <br />
-              {[address.postalCode, address.city, address.region].filter(Boolean).join(' ')}
-              <br />
-              {address.country}
+              {[
+                order.customerName,
+                order.customerPhone,
+                address.line1,
+                address.line2,
+                [address.postalCode, address.city, address.region].filter(Boolean).join(' '),
+                address.wilaya,
+                address.country,
+              ]
+                .filter(Boolean)
+                .map((line, index) => (
+                  <span key={index} className="block" dir="auto">
+                    {line}
+                  </span>
+                ))}
             </dd>
           </div>
           <div className="space-y-5">
@@ -108,7 +116,9 @@ export default async function OrderConfirmationPage({ params }: Props) {
             </div>
             <div className="flex justify-between">
               <dt className="text-(--sf-muted)">{messages.cart.shipping}</dt>
-              <dd>{order.shippingCost === 0 ? messages.checkout.free : money(order.shippingCost)}</dd>
+              <dd>
+                {order.shippingCost === 0 ? messages.checkout.free : money(order.shippingCost)}
+              </dd>
             </div>
             <div className="flex justify-between pt-2 text-base font-semibold">
               <dt>{messages.cart.total}</dt>

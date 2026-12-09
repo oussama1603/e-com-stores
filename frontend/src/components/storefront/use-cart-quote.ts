@@ -1,6 +1,6 @@
 'use client';
 
-import type { CartQuote } from '@multistore/shared';
+import type { CartQuote, WilayaDeliveryInput } from '@multistore/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { storefrontClient } from '@/lib/storefront-client';
 import { useCart } from './CartProvider';
@@ -11,7 +11,10 @@ import { useStorefront } from './StorefrontProvider';
  * store can no longer supply are lowered in the cart, and `adjusted` is set so
  * the page can tell the shopper.
  */
-export function useCartQuote(shippingMethodId?: string) {
+export function useCartQuote({
+  shippingMethodId,
+  delivery,
+}: { shippingMethodId?: string; delivery?: WilayaDeliveryInput | null } = {}) {
   const { store } = useStorefront();
   const { lines, ready: cartReady, setQuantity } = useCart();
   const [quote, setQuote] = useState<CartQuote | null>(null);
@@ -21,6 +24,7 @@ export function useCartQuote(shippingMethodId?: string) {
   const request = useRef(0);
 
   const key = lines.map((l) => `${l.productId}:${l.quantity}`).join('|');
+  const deliveryKey = delivery ? `${delivery.wilaya}:${delivery.type}` : '';
 
   const refresh = useCallback(async () => {
     if (!cartReady) return;
@@ -36,6 +40,7 @@ export function useCartQuote(shippingMethodId?: string) {
       const result = await storefrontClient.quote(store.slug, {
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
         shippingMethodId,
+        delivery: delivery ?? undefined,
       });
       if (id !== request.current) return;
       setQuote(result);
@@ -50,9 +55,9 @@ export function useCartQuote(shippingMethodId?: string) {
     } finally {
       if (id === request.current) setLoading(false);
     }
-    // `key` stands for `lines`; refetching on identity changes alone is not needed.
+    // `key` and `deliveryKey` stand for `lines` and `delivery`, whose identity changes every render.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartReady, key, shippingMethodId, store.slug, setQuantity]);
+  }, [cartReady, key, shippingMethodId, deliveryKey, store.slug, setQuantity]);
 
   useEffect(() => {
     const timer = setTimeout(refresh, 150);

@@ -72,7 +72,10 @@
     "quantity": "Quantité",
     "description": "Description",
     "sku": "Référence",
-    "relatedTitle": "Vous aimerez aussi"
+    "relatedTitle": "Vous aimerez aussi",
+    "orderNow": "Commander maintenant",
+    "orderNowTitle": "Commandez maintenant, payez à la livraison",
+    "confirmOrder": "Confirmer la commande"
   },
   "cart": {
     "title": "Votre panier",
@@ -120,7 +123,15 @@
     "error": "Impossible de passer votre commande. Veuillez réessayer.",
     "noShipping": "Aucun mode de livraison n'est disponible pour le moment.",
     "noPayment": "Aucun moyen de paiement n'est disponible pour le moment.",
-    "backToCart": "Retour au panier"
+    "backToCart": "Retour au panier",
+    "firstName": "Prénom",
+    "lastName": "Nom",
+    "wilaya": "Wilaya",
+    "chooseWilaya": "Choisissez votre wilaya",
+    "deliveryType": "Livraison",
+    "deliveryHome": "Livraison à domicile",
+    "deliveryOffice": "Retrait au bureau de livraison",
+    "deliveryUnavailable": "Non disponible dans cette wilaya"
   },
   "confirmation": {
     "title": "Merci pour votre commande",
@@ -132,7 +143,8 @@
     "payment": "Paiement",
     "shippingTo": "Livraison à",
     "shippingMethod": "Mode de livraison",
-    "items": "Articles"
+    "items": "Articles",
+    "phoneNote": "Nous vous appellerons au {phone} pour confirmer votre commande."
   },
   "account": {
     "title": "Mon compte",
@@ -176,7 +188,9 @@
   "validation": {
     "required": "Ce champ est obligatoire",
     "invalidEmail": "Saisissez une adresse e-mail valide",
-    "passwordTooShort": "Utilisez au moins 8 caractères"
+    "passwordTooShort": "Utilisez au moins 8 caractères",
+    "invalidPhone": "Saisissez un numéro de téléphone valide",
+    "chooseWilaya": "Choisissez une wilaya"
   },
   "defaults": {
     "shipping": {

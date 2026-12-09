@@ -1,5 +1,11 @@
 /** Shapes of API responses, shared so the frontend client is typed end to end. */
-import type { LanguageCode, OrderStatus, ProductStatus, StoreStatus } from './constants/index.js';
+import type {
+  LanguageCode,
+  OrderStatus,
+  ProductStatus,
+  StoreStatus,
+  WilayaRate,
+} from './constants/index.js';
 import type { StorePageKey, StoreSettings } from './schemas/store-settings.js';
 import type { StorefrontPaymentMethod } from './schemas/storefront.js';
 import type { StoreTheme } from './schemas/theme.js';
@@ -132,7 +138,10 @@ export interface StorefrontStore {
   payments: { cashOnDelivery: boolean; card: boolean };
   /** Footer pages, without their text (fetched per page). */
   pages: { key: StorePageKey; title: string }[];
+  /** Used when wilayaRates is null. */
   shippingMethods: StorefrontShippingMethod[];
+  /** Per-wilaya delivery prices for DZD stores; null for every other currency. */
+  wilayaRates: WilayaRate[] | null;
 }
 
 export interface StorefrontShippingMethod {
@@ -197,7 +206,8 @@ export interface CartQuoteLine {
 export interface CartQuote {
   lines: CartQuoteLine[];
   subtotal: number;
-  shipping: { id: string; name: string; price: number } | null;
+  /** id is null for wilaya delivery. */
+  shipping: { id: string | null; name: string; price: number } | null;
   total: number;
   /** True when every line can be ordered as requested. */
   ready: boolean;
@@ -209,21 +219,28 @@ export interface PlacedOrder {
   token: string;
 }
 
+/** Address stored on an order. Wilaya orders keep only the wilaya and the country. */
+export interface OrderAddress {
+  line1?: string;
+  line2?: string;
+  city?: string;
+  region?: string;
+  postalCode?: string;
+  /** "16 - Alger", in the store language. */
+  wilaya?: string;
+  country: string;
+}
+
 export interface OrderConfirmation {
   orderNumber: number;
   status: OrderStatus;
   createdAt: string;
   currency: string;
   customerName: string;
-  customerEmail: string;
-  shippingAddress: {
-    line1: string;
-    line2?: string;
-    city: string;
-    region?: string;
-    postalCode?: string;
-    country: string;
-  };
+  /** Null for wilaya orders, which ask for a phone number only. */
+  customerEmail: string | null;
+  customerPhone: string | null;
+  shippingAddress: OrderAddress;
   shippingMethodName: string | null;
   paymentMethod: StorefrontPaymentMethod;
   items: { name: string; quantity: number; unitPrice: number; lineTotal: number }[];

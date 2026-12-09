@@ -180,7 +180,8 @@ model Order {
   /// Store currency when the order was placed.
   currency           String
   customerName       String        @map("customer_name")
-  customerEmail      String        @map("customer_email")
+  /// Null for wilaya orders (Algeria), which ask for a phone number instead.
+  customerEmail      String?       @map("customer_email")
   customerPhone      String?       @map("customer_phone")
   shippingAddress    Json          @map("shipping_address")
   status             OrderStatus   @default(PENDING)

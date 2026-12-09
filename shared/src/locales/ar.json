@@ -76,7 +76,10 @@
     "quantity": "الكمية",
     "description": "الوصف",
     "sku": "رمز المنتج",
-    "relatedTitle": "قد يعجبك أيضًا"
+    "relatedTitle": "قد يعجبك أيضًا",
+    "orderNow": "اطلب الآن",
+    "orderNowTitle": "اطلب الآن والدفع عند الاستلام",
+    "confirmOrder": "تأكيد الطلب"
   },
   "cart": {
     "title": "سلة التسوق",
@@ -128,7 +131,15 @@
     "error": "تعذر إتمام طلبك. يرجى المحاولة مرة أخرى.",
     "noShipping": "لا توجد طريقة شحن متاحة حاليًا.",
     "noPayment": "لا توجد طريقة دفع متاحة حاليًا.",
-    "backToCart": "العودة إلى السلة"
+    "backToCart": "العودة إلى السلة",
+    "firstName": "الاسم",
+    "lastName": "اللقب",
+    "wilaya": "الولاية",
+    "chooseWilaya": "اختر ولايتك",
+    "deliveryType": "التوصيل",
+    "deliveryHome": "التوصيل إلى المنزل",
+    "deliveryOffice": "الاستلام من مكتب التوصيل",
+    "deliveryUnavailable": "غير متوفر في هذه الولاية"
   },
   "confirmation": {
     "title": "شكرًا لطلبك",
@@ -140,7 +151,8 @@
     "payment": "الدفع",
     "shippingTo": "الشحن إلى",
     "shippingMethod": "طريقة الشحن",
-    "items": "المنتجات"
+    "items": "المنتجات",
+    "phoneNote": "سنتصل بك على الرقم {phone} لتأكيد طلبك."
   },
   "account": {
     "title": "حسابي",
@@ -184,7 +196,9 @@
   "validation": {
     "required": "هذا الحقل مطلوب",
     "invalidEmail": "أدخل بريدًا إلكترونيًا صحيحًا",
-    "passwordTooShort": "استخدم 8 أحرف على الأقل"
+    "passwordTooShort": "استخدم 8 أحرف على الأقل",
+    "invalidPhone": "أدخل رقم هاتف صحيح",
+    "chooseWilaya": "اختر الولاية"
   },
   "defaults": {
     "shipping": {

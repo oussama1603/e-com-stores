@@ -4,7 +4,12 @@
  * about the owner or other stores is returned.
  */
 import {
+  getMessages,
+  getWilaya,
+  getWilayaRates,
   MAX_LINE_QUANTITY,
+  usesWilayaDelivery,
+  wilayaLabel,
   parseStoreSettings,
   parseStoreTheme,
   STORE_PAGE_KEYS,
@@ -12,6 +17,8 @@ import {
   type CartQuoteInput,
   type CartQuoteLine,
   type CheckoutInput,
+  type OrderAddress,
+  type WilayaDeliveryInput,
   type LanguageCode,
   type OrderConfirmation,
   type Paginated,
@@ -76,6 +83,9 @@ export async function resolveStore(
       minDays: m.minDays,
       maxDays: m.maxDays,
     })),
+    wilayaRates: usesWilayaDelivery(store.currency)
+      ? getWilayaRates(settings.wilayaDelivery)
+      : null,
   };
 }
 
@@ -259,26 +269,60 @@ async function priceItems(
   return lines;
 }
 
-async function findShippingMethod(storeId: string, id: string | undefined) {
-  if (!id) return null;
-  return prisma.shippingMethod.findFirst({ where: { id, storeId, isActive: true } });
+interface ResolvedShipping {
+  id: string | null;
+  /** Saved on the order, in the store language. */
+  name: string;
+  cents: number;
 }
 
-export async function quoteCart(storeId: string, input: CartQuoteInput): Promise<CartQuote> {
-  const [lines, method] = await Promise.all([
-    priceItems(storeId, input.items),
-    findShippingMethod(storeId, input.shippingMethodId),
+/** The price of delivering to a wilaya, or null when the store does not deliver there that way. */
+function wilayaShipping(store: Store, delivery: WilayaDeliveryInput): ResolvedShipping | null {
+  const wilaya = getWilaya(delivery.wilaya);
+  if (!wilaya) return null;
+  const settings = parseStoreSettings(store.settings, store.language, store.name);
+  const rate = getWilayaRates(settings.wilayaDelivery).find((r) => r.code === wilaya.code);
+  const price = delivery.type === 'HOME' ? rate?.home : rate?.office;
+  if (price === null || price === undefined) return null;
+  const { checkout } = getMessages(store.language);
+  return {
+    id: null,
+    name: delivery.type === 'HOME' ? checkout.deliveryHome : checkout.deliveryOffice,
+    cents: Math.round(price * 100),
+  };
+}
+
+async function methodShipping(
+  store: Store,
+  id: string | undefined,
+): Promise<ResolvedShipping | null> {
+  if (!id) return null;
+  const method = await prisma.shippingMethod.findFirst({
+    where: { id, storeId: store.id, isActive: true },
+  });
+  return method ? { id: method.id, name: method.name, cents: toCents(method.price) } : null;
+}
+
+export async function quoteCart(store: Store, input: CartQuoteInput): Promise<CartQuote> {
+  const wilayaStore = usesWilayaDelivery(store.currency);
+  const [lines, shipping] = await Promise.all([
+    priceItems(store.id, input.items),
+    wilayaStore
+      ? input.delivery
+        ? wilayaShipping(store, input.delivery)
+        : null
+      : methodShipping(store, input.shippingMethodId),
   ]);
   const subtotalCents = lines
     .filter((l) => l.status !== 'unavailable')
     .reduce((sum, l) => sum + l.unitCents * l.quantity, 0);
-  const shippingCents = method ? toCents(method.price) : 0;
+  const shippingCents = shipping?.cents ?? 0;
 
   return {
     lines: lines.map(({ sku: _sku, unitCents: _unitCents, ...line }) => line),
     subtotal: fromCents(subtotalCents),
-    shipping: method
-      ? { id: method.id, name: method.name, price: Number(method.price.toString()) }
+    shipping: shipping
+      ? { id: shipping.id, name: shipping.name, price: fromCents(shipping.cents) }
       : null,
     total: fromCents(subtotalCents + shippingCents),
     ready: lines.length > 0 && lines.every((l) => l.status === 'ok'),
@@ -304,12 +348,57 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
     });
   }
 
-  const method = await findShippingMethod(store.id, input.shippingMethodId);
-  if (!method) {
-    throw HttpError.badRequest('Choose a shipping method', {
-      shippingMethodId: ['Choose a shipping method'],
-    });
+  // DZD stores deliver per wilaya; every other store uses its shipping methods.
+  const wilayaStore = usesWilayaDelivery(store.currency);
+  if (wilayaStore !== (input.mode === 'wilaya')) {
+    throw HttpError.badRequest(
+      wilayaStore
+        ? 'This store delivers per wilaya: send mode "wilaya"'
+        : 'This store uses shipping methods: send mode "standard"',
+    );
   }
+
+  let shipping: ResolvedShipping | null;
+  let customer: { name: string; email: string | null; phone: string };
+  let shippingAddress: OrderAddress;
+
+  if (input.mode === 'wilaya') {
+    shipping = wilayaShipping(store, input.delivery);
+    if (!shipping) {
+      throw HttpError.badRequest('Delivery is not available to this wilaya', {
+        'delivery.type': ['Not available in this wilaya'],
+      });
+    }
+    const wilaya = getWilaya(input.delivery.wilaya)!;
+    customer = {
+      name: `${input.customer.firstName} ${input.customer.lastName}`,
+      email: null,
+      phone: input.customer.phone,
+    };
+    shippingAddress = {
+      wilaya: wilayaLabel(wilaya, store.language),
+      country: store.language === 'ar' ? 'الجزائر' : 'Algeria',
+    };
+  } else {
+    shipping = await methodShipping(store, input.shippingMethodId);
+    if (!shipping) {
+      throw HttpError.badRequest('Choose a shipping method', {
+        shippingMethodId: ['Choose a shipping method'],
+      });
+    }
+    const { address } = input;
+    customer = input.customer;
+    shippingAddress = {
+      line1: address.line1,
+      ...(address.line2 ? { line2: address.line2 } : {}),
+      city: address.city,
+      ...(address.region ? { region: address.region } : {}),
+      ...(address.postalCode ? { postalCode: address.postalCode } : {}),
+      country: address.country,
+    };
+  }
+  const shippingCents = shipping.cents;
+  const shippingName = shipping.name;
 
   return prisma.$transaction(async (tx) => {
     const lines = await priceItems(store.id, input.items, tx);
@@ -347,26 +436,17 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
     });
 
     const subtotalCents = lines.reduce((sum, l) => sum + l.unitCents * l.quantity, 0);
-    const shippingCents = toCents(method.price);
-    const { address } = input;
 
     const order = await tx.order.create({
       data: {
         storeId: store.id,
         orderNumber: orderCounter,
         currency: store.currency,
-        customerName: input.customer.name,
-        customerEmail: input.customer.email,
-        customerPhone: input.customer.phone,
-        shippingAddress: {
-          line1: address.line1,
-          ...(address.line2 ? { line2: address.line2 } : {}),
-          city: address.city,
-          ...(address.region ? { region: address.region } : {}),
-          ...(address.postalCode ? { postalCode: address.postalCode } : {}),
-          country: address.country,
-        },
-        shippingMethodName: method.name,
+        customerName: customer.name,
+        customerEmail: customer.email,
+        customerPhone: customer.phone,
+        shippingAddress: { ...shippingAddress },
+        shippingMethodName: shippingName,
         shippingCost: fromCents(shippingCents).toFixed(2),
         paymentMethod: 'CASH_ON_DELIVERY',
         subtotal: fromCents(subtotalCents).toFixed(2),
@@ -399,7 +479,7 @@ export async function getOrderConfirmation(
   });
   if (!order) throw HttpError.notFound('Order not found');
 
-  const address = order.shippingAddress as OrderConfirmation['shippingAddress'];
+  const address = order.shippingAddress as unknown as OrderAddress;
   return {
     orderNumber: order.orderNumber,
     status: order.status,
@@ -407,6 +487,7 @@ export async function getOrderConfirmation(
     currency: order.currency,
     customerName: order.customerName,
     customerEmail: order.customerEmail,
+    customerPhone: order.customerPhone,
     shippingAddress: address,
     shippingMethodName: order.shippingMethodName,
     paymentMethod: order.paymentMethod,

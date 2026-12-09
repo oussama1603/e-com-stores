@@ -5,11 +5,17 @@
  */
 const localeFor = (language: string) => `${language}-u-nu-latn`;
 
+/** Currencies whose prices are shown without decimals when they are whole numbers. */
+const WHOLE_UNIT_CURRENCIES = new Set(['DZD', 'IQD']);
+
 export function formatPrice(amount: number, currency: string, language: string): string {
+  const whole = WHOLE_UNIT_CURRENCIES.has(currency) && Number.isInteger(amount);
   try {
-    return new Intl.NumberFormat(localeFor(language), { style: 'currency', currency }).format(
-      amount,
-    );
+    return new Intl.NumberFormat(localeFor(language), {
+      style: 'currency',
+      currency,
+      ...(whole ? { minimumFractionDigits: 0, maximumFractionDigits: 0 } : {}),
+    }).format(amount);
   } catch {
     return `${amount.toFixed(2)} ${currency}`;
   }

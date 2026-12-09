@@ -66,7 +66,8 @@ A platform for creating, managing and monitoring several online stores from one 
 - Email: `demo@multistore.test`
 - Password: `Demo12345`
 
-It owns four stores: Northwind Outfitters (English), an Arabic store (RTL), Maison Lumiere
+It owns five stores: Northwind Outfitters (English), an Arabic store (RTL), an Algerian store
+(Arabic, DZD, delivery per wilaya), Maison Lumiere
 (French) and Atelier Berlin (German, inactive). Together they hold 29 products, some of them low
 on stock, and about three months of orders.
 
@@ -181,7 +182,28 @@ subdomain requests to these routes, so one set of pages serves both addresses.
 - Placing an order (`POST /api/storefront/<slug>/orders`) re-prices the cart and reserves stock
   in one transaction. When stock ran out in the meantime it answers `409 CART_CHANGED` and the
   checkout asks the shopper to review the cart. Order placement is rate limited per IP.
+- Every product page has two buttons: "Order now" and "Add to cart". In most stores "Order now"
+  adds the product and goes straight to checkout.
 - Cash on delivery works now; card payments come with Stripe in a later stage.
+
+#### Algerian stores (DZD)
+
+Stores that sell in Algerian dinars deliver per wilaya instead of using shipping methods:
+
+- "Order now" opens a form on the product page: first name, last name, phone, wilaya, and home
+  delivery or pickup at the delivery office. The order is placed from there, with no cart.
+- The cart checkout asks for the same details.
+- Each of the 58 wilayas has a home price and an office price. Defaults by zone (Algiers, north,
+  highlands, south, far south) are in `shared/src/constants/algeria.ts`; a store can override
+  them per wilaya in `settings.wilayaDelivery` (null turns a delivery type off). The editor for
+  these prices comes with the settings stage.
+- Phone numbers must be Algerian (`05`, `06`, `07` mobiles or landlines, with or without
+  `+213`). These orders have no email address.
+
+Orders are sent as `mode: "standard"` (shipping method and full address) or `mode: "wilaya"`
+(`delivery: { wilaya, type: "HOME" | "OFFICE" }`); the API rejects the mode that does not match
+the store's currency.
+
 - An inactive store shows a "closed" page instead of its shop.
 
 Public API (no sign-in): `GET /api/storefront/stores/<slug or subdomain>?by=slug|subdomain`,

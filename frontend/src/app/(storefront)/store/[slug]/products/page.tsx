@@ -110,7 +110,10 @@ export default async function CatalogPage({ params, searchParams }: Props) {
           className="mt-12 flex items-center justify-between gap-4 border-t border-(--sf-border) pt-6"
         >
           {meta.page > 1 ? (
-            <Link href={pageHref(meta.page - 1)} className={sfButton({ variant: 'outline', size: 'sm' })}>
+            <Link
+              href={pageHref(meta.page - 1)}
+              className={sfButton({ variant: 'outline', size: 'sm' })}
+            >
               <ChevronLeft className="size-4 rtl:-scale-x-100" aria-hidden />
               {messages.catalog.previous}
             </Link>
@@ -121,7 +124,10 @@ export default async function CatalogPage({ params, searchParams }: Props) {
             {interpolate(messages.catalog.pageOf, { page: meta.page, total: meta.totalPages })}
           </span>
           {meta.page < meta.totalPages ? (
-            <Link href={pageHref(meta.page + 1)} className={sfButton({ variant: 'outline', size: 'sm' })}>
+            <Link
+              href={pageHref(meta.page + 1)}
+              className={sfButton({ variant: 'outline', size: 'sm' })}
+            >
               {messages.catalog.next}
               <ChevronRight className="size-4 rtl:-scale-x-100" aria-hidden />
             </Link>

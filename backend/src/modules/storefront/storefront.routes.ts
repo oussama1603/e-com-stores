@@ -83,7 +83,7 @@ storefrontRouter.post(
   loadPublicStore(),
   validateBody(cartQuoteSchema),
   async (req, res) => {
-    res.json({ data: await service.quoteCart(publicStore(req).id, req.body as CartQuoteInput) });
+    res.json({ data: await service.quoteCart(publicStore(req), req.body as CartQuoteInput) });
   },
 );
 
