@@ -49,7 +49,7 @@ export default async function OrderConfirmationPage({ params }: Props) {
         ) : null}
       </div>
 
-      <div className={cn(sfCard, 'mt-10 divide-y divide-(--sf-border)')}>
+      <div className={cn(sfCard, 'enter-up mt-10 divide-y divide-(--sf-border)')}>
         <dl className="grid gap-5 p-6 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-(--sf-muted)">{m.orderNumber}</dt>

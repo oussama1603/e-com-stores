@@ -4,6 +4,7 @@ import type { CartQuoteLine } from '@multistore/shared';
 import { ArrowRight, Info, ShoppingBag, Trash2, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
+import { stagger } from '@/lib/motion';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useCart, type CartLine } from './CartProvider';
 import { ProductImage } from './ProductCard';
@@ -66,9 +67,10 @@ export function CartView() {
 
       <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_360px]">
         <ul className="divide-y divide-(--sf-border) border-y border-(--sf-border)">
-          {lines.map((line) => (
+          {lines.map((line, index) => (
             <CartRow
               key={line.productId}
+              index={index}
               line={line}
               quoted={quoted.get(line.productId)}
               pricing={loading && !quote}
@@ -78,7 +80,7 @@ export function CartView() {
           ))}
         </ul>
 
-        <aside className={cn(sfCard, 'h-fit p-6')}>
+        <aside style={stagger(2)} className={cn(sfCard, 'enter-up h-fit p-6')}>
           <h2 className={cn(headingFont, 'text-lg font-semibold')}>
             {messages.checkout.orderSummary}
           </h2>
@@ -118,12 +120,14 @@ export function CartView() {
 }
 
 function CartRow({
+  index,
   line,
   quoted,
   pricing,
   onQuantity,
   onRemove,
 }: {
+  index: number;
   line: CartLine;
   quoted: CartQuoteLine | undefined;
   pricing: boolean;
@@ -134,7 +138,7 @@ function CartRow({
   const unavailable = quoted?.status === 'unavailable';
 
   return (
-    <li className="flex gap-4 py-5">
+    <li style={stagger(index)} className="enter-up flex gap-4 py-5">
       <Link href={href(`/products/${line.slug}`)} className="shrink-0">
         <ProductImage
           url={quoted?.imageUrl ?? line.imageUrl}

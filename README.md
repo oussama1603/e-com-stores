@@ -118,10 +118,20 @@ The brand color is purple (Tailwind `violet`): `#7C3AED`, `#4C1D95` for hover an
 `#EDE9FE` for light tints, on white with neutral grays. Use `violet-*` classes in the admin.
 Storefronts take their colors from the store theme, whose default is the same purple.
 
-Page changes animate with React's `<ViewTransition>` (`components/ui/PageTransition.tsx`): the
-old page fades out and the new one fades in with a small rise, while the header and sidebar stay
-still. Browsers without the View Transitions API skip the animation, and it is turned off for
-visitors who ask for reduced motion.
+Motion follows one set of rules (tokens in `app/globals.css`, helpers in `lib/motion.ts`):
+
+- Every animation lasts `300ms` with `cubic-bezier(0.16, 1, 0.3, 1)` (fast start, smooth
+  settle, no overshoot), and only animates `transform` and `opacity`.
+- Cards, panels and list items enter from `opacity: 0; transform: translateY(8px)`. Add the
+  `enter-up` class and `style={stagger(index)}` so each sibling starts 40ms after the previous
+  (`animation-delay: calc(var(--i) * 40ms)`, capped after 12 items).
+- Route changes fade and slide the content area with React's `<ViewTransition>`
+  (`components/ui/PageTransition.tsx`); the header and sidebar stay still.
+- The active item in the sidebar and in the store tabs is marked by an indicator that slides to
+  the new item (`components/ui/ActiveIndicator.tsx`).
+- Everything sits behind `prefers-reduced-motion: no-preference`; with reduced motion, views
+  and indicators change instantly. Browsers without the View Transitions API skip only the route
+  animation.
 
 ## Database
 

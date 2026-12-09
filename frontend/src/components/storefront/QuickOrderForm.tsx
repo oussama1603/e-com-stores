@@ -63,7 +63,7 @@ export function QuickOrderForm({
       id="quick-order"
       noValidate
       onSubmit={form.handleSubmit(onSubmit)}
-      className={cn(sfCard, 'scroll-mt-24 p-5 sm:p-6')}
+      className={cn(sfCard, 'enter-up scroll-mt-24 p-5 sm:p-6')}
     >
       <h2 className={cn(headingFont, 'mb-5 flex items-center gap-2 text-lg font-semibold')}>
         <Zap className="size-5 text-(--sf-primary)" aria-hidden />

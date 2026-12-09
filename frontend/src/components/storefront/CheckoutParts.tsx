@@ -6,6 +6,7 @@ import Link from 'next/link';
 import type { FormEventHandler, ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
+import { stagger } from '@/lib/motion';
 import { useCart } from './CartProvider';
 import { ProductImage } from './ProductCard';
 import { useStorefront } from './StorefrontProvider';
@@ -13,9 +14,18 @@ import { container, headingFont, sfButton, sfCard } from './ui';
 
 /** Pieces shared by the standard and the wilaya checkout. */
 
-export function CheckoutPanel({ title, children }: { title: string; children: ReactNode }) {
+export function CheckoutPanel({
+  title,
+  index = 0,
+  children,
+}: {
+  title: string;
+  /** Position among the panels, for the staggered entrance. */
+  index?: number;
+  children: ReactNode;
+}) {
   return (
-    <section className={cn(sfCard, 'p-5 sm:p-6')}>
+    <section style={stagger(index)} className={cn(sfCard, 'enter-up p-5 sm:p-6')}>
       <h2 className={cn(headingFont, 'mb-5 text-lg font-semibold')}>{title}</h2>
       {children}
     </section>
@@ -82,7 +92,10 @@ export function CheckoutSummary({
   const { lines } = useCart();
   const m = messages.checkout;
   return (
-    <aside className={cn(sfCard, 'h-fit p-5 sm:p-6 lg:sticky lg:top-24')}>
+    <aside
+      style={stagger(1)}
+      className={cn(sfCard, 'enter-up h-fit p-5 sm:p-6 lg:sticky lg:top-24')}
+    >
       <h2 className={cn(headingFont, 'text-lg font-semibold')}>{m.orderSummary}</h2>
       <ul className="mt-5 space-y-4">
         {lines.map((line) => {

@@ -2,6 +2,7 @@ import { Mail, MapPin, Phone } from 'lucide-react';
 import type { Metadata } from 'next';
 import { container, headingFont, sfCard } from '@/components/storefront/ui';
 import { cn } from '@/lib/cn';
+import { stagger } from '@/lib/motion';
 import { getStorefront } from '@/lib/storefront-api';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -52,8 +53,12 @@ export default async function ContactPage({ params }: Props) {
         <p className={cn(sfCard, 'mt-8 p-6 text-sm text-(--sf-muted)')}>{m.notProvided}</p>
       ) : (
         <ul className="mt-8 grid gap-4 sm:grid-cols-2">
-          {items.map(({ icon: Icon, label, value }) => (
-            <li key={label} className={cn(sfCard, 'flex gap-4 p-5')}>
+          {items.map(({ icon: Icon, label, value }, index) => (
+            <li
+              key={label}
+              style={stagger(index)}
+              className={cn(sfCard, 'enter-up flex gap-4 p-5')}
+            >
               <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-(--sf-primary-soft) text-(--sf-primary)">
                 <Icon className="size-5" aria-hidden />
               </div>

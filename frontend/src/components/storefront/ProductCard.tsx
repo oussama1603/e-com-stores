@@ -1,7 +1,9 @@
 import type { Messages, StoreTheme, StorefrontProduct } from '@multistore/shared';
 import { ImageOff } from 'lucide-react';
 import Link from 'next/link';
+import { Children } from 'react';
 import { cn } from '@/lib/cn';
+import { stagger } from '@/lib/motion';
 import { headingFont } from './ui';
 
 const ASPECT: Record<StoreTheme['productCard']['imageAspect'], string> = {
@@ -62,7 +64,7 @@ export function ProductCard({
     <Link
       href={href}
       className={cn(
-        'group flex flex-col overflow-hidden rounded-(--sf-radius) text-(--sf-text) no-underline transition-shadow hover:no-underline',
+        'group flex h-full flex-col overflow-hidden rounded-(--sf-radius) text-(--sf-text) no-underline transition-shadow hover:no-underline',
         CARD[style],
       )}
     >
@@ -117,7 +119,11 @@ export function ProductGrid({
 }) {
   return (
     <div className={cn('grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6', GRID_COLUMNS[columns])}>
-      {children}
+      {Children.map(children, (child, index) => (
+        <div className="enter-up" style={stagger(index)}>
+          {child}
+        </div>
+      ))}
     </div>
   );
 }

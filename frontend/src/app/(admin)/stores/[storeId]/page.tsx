@@ -17,6 +17,8 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { StatCard } from '@/components/ui/StatCard';
 import { formatDate, formatMoney, formatNumber } from '@/lib/format';
 import { getStorefrontUrls } from '@/lib/storefront';
+import { cn } from '@/lib/cn';
+import { enterUp, stagger } from '@/lib/motion';
 import { getStore } from '@/lib/stores';
 
 // The store layout's title template only applies to nested segments, not to this page.
@@ -25,9 +27,22 @@ export async function generateMetadata({ params }: { params: Promise<{ storeId: 
   return { title: { absolute: `Overview | ${store.name} | Multistore` } };
 }
 
-function Panel({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
+function Panel({
+  title,
+  icon,
+  index,
+  children,
+}: {
+  title: string;
+  icon: ReactNode;
+  index: number;
+  children: ReactNode;
+}) {
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-card">
+    <section
+      style={stagger(index)}
+      className={cn(enterUp, 'rounded-xl border border-slate-200 bg-white p-5 shadow-card')}
+    >
       <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-slate-900">
         <span className="text-slate-400 [&>svg]:size-4" aria-hidden>
           {icon}
@@ -92,15 +107,27 @@ export default async function StoreOverviewPage({
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard label="Products" value={formatNumber(store.productCount)} icon={<Package />} />
-        <StatCard label="Orders" value={formatNumber(store.orderCount)} icon={<ShoppingBag />} />
         <StatCard
+          style={stagger(0)}
+          label="Products"
+          value={formatNumber(store.productCount)}
+          icon={<Package />}
+        />
+        <StatCard
+          style={stagger(1)}
+          label="Orders"
+          value={formatNumber(store.orderCount)}
+          icon={<ShoppingBag />}
+        />
+        <StatCard
+          style={stagger(2)}
           label="Language"
           value={language.name}
           hint={language.dir === 'rtl' ? 'Right-to-left storefront' : 'Left-to-right storefront'}
           icon={<Globe2 />}
         />
         <StatCard
+          style={stagger(3)}
           label="Created"
           value={formatDate(store.createdAt)}
           hint={`Currency: ${store.currency}`}
@@ -109,7 +136,7 @@ export default async function StoreOverviewPage({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="Storefront" icon={<Globe2 />}>
+        <Panel index={4} title="Storefront" icon={<Globe2 />}>
           <div className="divide-y divide-slate-100">
             <AddressRow label="Store address" url={urls.primary} />
             <AddressRow label="Fallback address" url={urls.fallback} />
@@ -122,7 +149,7 @@ export default async function StoreOverviewPage({
           ) : null}
         </Panel>
 
-        <Panel title="Theme" icon={<Palette />}>
+        <Panel index={5} title="Theme" icon={<Palette />}>
           <div className="flex items-center gap-4">
             <div className="flex shrink-0 overflow-hidden rounded-md border border-slate-200">
               {[
@@ -149,7 +176,7 @@ export default async function StoreOverviewPage({
           </div>
         </Panel>
 
-        <Panel title="Shipping" icon={<Truck />}>
+        <Panel index={6} title="Shipping" icon={<Truck />}>
           {activeShipping.length > 0 ? (
             <ul className="divide-y divide-slate-100">
               {activeShipping.map((method) => (
@@ -175,7 +202,7 @@ export default async function StoreOverviewPage({
           )}
         </Panel>
 
-        <Panel title="Payments and pages" icon={<CreditCard />}>
+        <Panel index={7} title="Payments and pages" icon={<CreditCard />}>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-slate-500">Payments</dt>
             <dd className="m-0 text-slate-900">{payments.join(', ') || 'None'}</dd>

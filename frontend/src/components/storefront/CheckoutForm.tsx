@@ -155,7 +155,7 @@ export function CheckoutForm() {
         />
       }
     >
-      <CheckoutPanel title={m.contactSection}>
+      <CheckoutPanel index={0} title={m.contactSection}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             id={fieldId('name')}
@@ -186,7 +186,7 @@ export function CheckoutForm() {
         </div>
       </CheckoutPanel>
 
-      <CheckoutPanel title={m.shippingSection}>
+      <CheckoutPanel index={1} title={m.shippingSection}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             id={fieldId('line1')}
@@ -235,7 +235,7 @@ export function CheckoutForm() {
         </div>
       </CheckoutPanel>
 
-      <CheckoutPanel title={m.shippingMethod}>
+      <CheckoutPanel index={2} title={m.shippingMethod}>
         {methods.length === 0 ? (
           <p className="text-sm text-(--sf-muted)">{m.noShipping}</p>
         ) : (
@@ -280,7 +280,7 @@ export function CheckoutForm() {
         )}
       </CheckoutPanel>
 
-      <CheckoutPanel title={m.paymentSection}>
+      <CheckoutPanel index={3} title={m.paymentSection}>
         {payments.length === 0 ? (
           <p className="text-sm text-(--sf-muted)">{m.noPayment}</p>
         ) : (

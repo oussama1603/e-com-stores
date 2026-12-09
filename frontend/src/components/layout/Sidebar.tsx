@@ -4,12 +4,15 @@ import { Sparkles, X } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
+import { ActiveIndicator, useActiveIndicator } from '../ui/ActiveIndicator';
 import { ButtonLink } from '../ui/Button';
 import { Logo } from './Logo';
 import { MAIN_NAV } from './nav';
 
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
+  const activeHref = MAIN_NAV.find((item) => item.isActive(pathname))?.href ?? '';
+  const indicator = useActiveIndicator<HTMLDivElement>(activeHref);
 
   return (
     <>
@@ -18,7 +21,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         aria-hidden
         onClick={onClose}
         className={cn(
-          'fixed inset-0 z-40 bg-slate-900/40 transition-opacity duration-200 lg:hidden',
+          'fixed inset-0 z-40 bg-slate-900/40 transition-opacity duration-(--motion-duration) ease-(--motion-ease) lg:hidden',
           open ? 'opacity-100' : 'pointer-events-none opacity-0',
         )}
       />
@@ -26,7 +29,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
       <aside
         className={cn(
           'fixed inset-y-0 start-0 z-50 flex w-64 flex-col border-e border-slate-200 bg-white',
-          'transition-transform duration-200 ease-out lg:translate-x-0',
+          'transition-transform duration-(--motion-duration) ease-(--motion-ease) lg:translate-x-0',
           open ? 'translate-x-0' : '-translate-x-full',
         )}
         aria-label="Main navigation"
@@ -49,32 +52,43 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           <p className="px-3 pb-2 text-xs font-medium tracking-wide text-slate-400 uppercase">
             Workspace
           </p>
-          <ul className="flex flex-col gap-1">
-            {MAIN_NAV.map((item) => {
-              const active = item.isActive(pathname);
-              const Icon = item.icon;
-              return (
-                <li key={item.href}>
-                  <Link
-                    href={item.href}
-                    onClick={onClose}
-                    aria-current={active ? 'page' : undefined}
-                    className={cn(
-                      'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors duration-150 hover:no-underline',
-                      active
-                        ? 'bg-violet-50 text-violet-700'
-                        : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
-                    )}
-                  >
-                    <Icon
-                      className={cn('size-4.5', active ? 'text-violet-600' : 'text-slate-400')}
-                    />
-                    {item.label}
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
+          <div ref={indicator.containerRef} className="relative">
+            <ActiveIndicator
+              box={indicator.box}
+              animate={indicator.animate}
+              variant="pill"
+              className="rounded-lg bg-violet-50"
+            />
+            <ul className="relative flex flex-col gap-1">
+              {MAIN_NAV.map((item) => {
+                const active = item.isActive(pathname);
+                const Icon = item.icon;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={onClose}
+                      aria-current={active ? 'page' : undefined}
+                      className={cn(
+                        'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors duration-(--motion-duration) ease-(--motion-ease) hover:no-underline',
+                        active
+                          ? 'text-violet-700'
+                          : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
+                      )}
+                    >
+                      <Icon
+                        className={cn(
+                          'size-4.5 transition-colors duration-(--motion-duration)',
+                          active ? 'text-violet-600' : 'text-slate-400',
+                        )}
+                      />
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
         </nav>
 
         <div className="p-4">

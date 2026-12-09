@@ -109,8 +109,8 @@ export default async function StoresPage({
       ) : (
         <>
           <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {stores.map((store) => (
-              <StoreCard key={store.id} store={store} />
+            {stores.map((store, index) => (
+              <StoreCard key={store.id} store={store} index={index} />
             ))}
           </div>
           <div className="mt-8">

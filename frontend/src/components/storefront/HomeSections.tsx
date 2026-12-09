@@ -10,6 +10,7 @@ import { ArrowRight, PackageOpen, RotateCcw, ShieldCheck, Truck } from 'lucide-r
 import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import type { Storefront } from '@/lib/storefront-api';
+import { stagger } from '@/lib/motion';
 import { formatPrice, storeHref } from '@/lib/storefront-format';
 import { ProductCard, ProductGrid, ProductImage } from './ProductCard';
 import { container, headingFont, sectionY, sfButton } from './ui';
@@ -213,11 +214,12 @@ function Categories({ section, data }: { section: ThemeSectionOf<'categories'>; 
         <SectionHeading title={section.heading ?? messages.home.categoriesTitle} />
         {section.layout === 'pills' ? (
           <div className="flex flex-wrap gap-3">
-            {categories.map((category) => (
+            {categories.map((category, index) => (
               <Link
                 key={category.id}
                 href={link(category.slug)}
-                className="rounded-full border border-(--sf-border) bg-(--sf-surface) px-5 py-2.5 text-sm font-medium text-(--sf-text) no-underline hover:border-(--sf-primary) hover:text-(--sf-primary) hover:no-underline"
+                style={stagger(index)}
+                className="enter-up rounded-full border border-(--sf-border) bg-(--sf-surface) px-5 py-2.5 text-sm font-medium text-(--sf-text) no-underline hover:border-(--sf-primary) hover:text-(--sf-primary) hover:no-underline"
               >
                 {category.name}
                 <span className="ms-2 text-(--sf-muted)">{category.productCount}</span>
@@ -226,11 +228,12 @@ function Categories({ section, data }: { section: ThemeSectionOf<'categories'>; 
           </div>
         ) : (
           <div className="grid grid-cols-2 gap-4 sm:gap-6 md:grid-cols-3">
-            {categories.map((category) => (
+            {categories.map((category, index) => (
               <Link
                 key={category.id}
                 href={link(category.slug)}
-                className="group relative isolate flex aspect-[4/3] items-end overflow-hidden rounded-(--sf-radius) bg-(--sf-primary-soft) p-4 no-underline hover:no-underline sm:p-5"
+                style={stagger(index)}
+                className="enter-up group relative isolate flex aspect-[4/3] items-end overflow-hidden rounded-(--sf-radius) bg-(--sf-primary-soft) p-4 no-underline hover:no-underline sm:p-5"
               >
                 {category.imageUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -333,11 +336,12 @@ function Features({ section, data }: { section: ThemeSectionOf<'features'>; data
   return (
     <section className={cn(sectionY, !cards && 'border-y border-(--sf-border) bg-(--sf-surface)')}>
       <div className={cn(container, 'grid gap-6 sm:grid-cols-3')}>
-        {items.map(({ icon: Icon, title, text }) => (
+        {items.map(({ icon: Icon, title, text }, index) => (
           <div
             key={title}
+            style={stagger(index)}
             className={cn(
-              'flex gap-4',
+              'enter-up flex gap-4',
               cards && 'rounded-(--sf-radius) border border-(--sf-border) bg-(--sf-surface) p-6',
             )}
           >

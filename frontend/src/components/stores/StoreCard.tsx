@@ -14,17 +14,21 @@ import Link from 'next/link';
 import { useState } from 'react';
 import Dropdown from 'react-bootstrap/Dropdown';
 import { formatDate, formatNumber } from '@/lib/format';
+import { stagger } from '@/lib/motion';
 import { DeleteStoreDialog } from './DeleteStoreDialog';
 import { LanguageBadge, StoreStatusBadge } from './StoreBadges';
 
 const menuItem = 'flex items-center gap-2.5 text-sm no-underline hover:no-underline';
 
-export function StoreCard({ store }: { store: StoreSummary }) {
+export function StoreCard({ store, index = 0 }: { store: StoreSummary; index?: number }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const href = `/stores/${store.id}`;
 
   return (
-    <article className="group relative flex flex-col rounded-xl border border-slate-200 bg-white shadow-card transition-[box-shadow,border-color] duration-200 hover:border-violet-200 hover:shadow-card-hover">
+    <article
+      style={stagger(index)}
+      className="enter-up group relative flex flex-col rounded-xl border border-slate-200 bg-white shadow-card transition-[box-shadow,border-color] duration-200 hover:border-violet-200 hover:shadow-card-hover"
+    >
       <div className="flex items-start gap-3 p-5 pb-4">
         <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-base font-semibold text-violet-700">
           {store.name.trim().charAt(0).toUpperCase()}

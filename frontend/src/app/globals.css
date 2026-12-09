@@ -20,17 +20,22 @@
 
   --animate-shimmer: shimmer 1.6s ease-in-out infinite;
   @keyframes shimmer {
-    0% {
-      background-position: -400px 0;
+    from {
+      transform: translateX(-100%);
     }
-    100% {
-      background-position: 400px 0;
+    to {
+      transform: translateX(100%);
     }
   }
 }
 
 @layer app-base {
   :root {
+    /* Motion: one duration and one deceleration curve everywhere (lib/motion.ts). */
+    --motion-duration: 300ms;
+    --motion-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --motion-stagger: 40ms;
+
     --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   }
 
@@ -70,9 +75,39 @@
 }
 
 /*
- * Page transitions (see components/ui/PageTransition.tsx). The old page
- * leaves quickly; the new one fades in with a small rise. The rest of the
- * screen (header, sidebar) does not animate.
+ * Entrance: cards, panels and list items fade in and rise 8px when they
+ * mount, each sibling 40ms after the previous (style --i, see lib/motion.ts).
+ * The fill mode is "backwards", so no transform is left on the element once
+ * the animation ends.
+ */
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes leave-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .enter-up {
+    animation: enter-up var(--motion-duration) var(--motion-ease) backwards;
+    animation-delay: calc(min(var(--i, 0), 12) * var(--motion-stagger));
+  }
+}
+
+/*
+ * Page transitions (components/ui/PageTransition.tsx): when the route
+ * changes, the content area fades and slides; the header, sidebar and
+ * navigation indicators stay in place.
  */
 ::view-transition {
   pointer-events: none;
@@ -83,45 +118,26 @@
   animation: none;
 }
 
-::view-transition-group(.page) {
-  animation-duration: 450ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-}
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-group(.page) {
+    animation-duration: var(--motion-duration);
+    animation-timing-function: var(--motion-ease);
+  }
 
-/* Old and new pages overlap briefly, so the change reads as one soft crossfade. */
-::view-transition-old(.page) {
-  animation: 220ms cubic-bezier(0.4, 0, 1, 1) both page-fade-out;
-}
+  ::view-transition-old(.page) {
+    animation: leave-fade var(--motion-duration) var(--motion-ease) both;
+  }
 
-::view-transition-new(.page) {
-  animation: 450ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both page-fade-in;
-}
-
-@keyframes page-fade-out {
-  to {
-    opacity: 0;
-    filter: blur(2px);
+  ::view-transition-new(.page) {
+    animation: enter-up var(--motion-duration) var(--motion-ease) both;
   }
 }
 
-@keyframes page-fade-in {
-  from {
-    opacity: 0;
-    filter: blur(2px);
-    transform: translateY(6px);
-  }
-  to {
-    opacity: 1;
-    filter: blur(0);
-    transform: translateY(0);
-  }
-}
-
+/* Reduced motion: views swap instantly instead of using the browser's default crossfade. */
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
   ::view-transition-old(*),
-  ::view-transition-new(*),
-  ::view-transition-group(*) {
-    animation-duration: 0s !important;
-    animation-delay: 0s !important;
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

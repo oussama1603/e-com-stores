@@ -1,5 +1,6 @@
 import { Package, Plus, SearchX } from 'lucide-react';
 import Link from 'next/link';
+import { stagger } from '@/lib/motion';
 import { redirect } from 'next/navigation';
 import { ProductRowActions } from '@/components/products/ProductRowActions';
 import { ProductsToolbar } from '@/components/products/ProductsToolbar';
@@ -108,7 +109,7 @@ export default async function ProductsPage({
         {addButton}
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
+      <div className="enter-up overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card">
         <ProductsToolbar categories={categories} />
 
         {products.length === 0 ? (
@@ -150,10 +151,11 @@ export default async function ProductsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {products.map((product) => (
+                {products.map((product, index) => (
                   <tr
                     key={product.id}
-                    className="transition-colors duration-150 hover:bg-slate-50/60"
+                    style={stagger(index)}
+                    className="enter-up transition-colors duration-150 hover:bg-slate-50/60"
                   >
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-3">

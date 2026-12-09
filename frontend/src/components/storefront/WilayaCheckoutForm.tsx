@@ -88,10 +88,10 @@ export function WilayaCheckoutForm() {
         />
       }
     >
-      <CheckoutPanel title={m.shippingSection}>
+      <CheckoutPanel index={0} title={m.shippingSection}>
         <WilayaFields form={form} idPrefix="checkout" />
       </CheckoutPanel>
-      <CheckoutPanel title={m.paymentSection}>
+      <CheckoutPanel index={1} title={m.paymentSection}>
         {store.payments.cashOnDelivery ? (
           <div className="flex items-start gap-3 rounded-(--sf-radius) border border-(--sf-primary) bg-(--sf-primary-soft) p-4">
             <Banknote className="size-5 shrink-0 text-(--sf-primary)" aria-hidden />
