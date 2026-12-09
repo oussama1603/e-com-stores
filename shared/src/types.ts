@@ -286,3 +286,88 @@ export interface OrderConfirmation {
   shippingCost: number;
   total: number;
 }
+
+/** One row of the admin order list. */
+export interface AdminOrderSummary {
+  id: string;
+  orderNumber: number;
+  createdAt: string;
+  status: OrderStatus;
+  paymentMethod: StorefrontPaymentMethod;
+  customerName: string;
+  customerEmail: string | null;
+  customerPhone: string | null;
+  /** Total number of units in the order. */
+  itemCount: number;
+  total: number;
+  currency: string;
+}
+
+/** Number of orders in each status, for the filter tabs. */
+export type OrderStatusCounts = Record<OrderStatus, number> & { all: number };
+
+export interface AdminOrderList extends Paginated<AdminOrderSummary> {
+  counts: OrderStatusCounts;
+}
+
+/** Everything the admin shows about one order. */
+export interface AdminOrder extends AdminOrderSummary {
+  updatedAt: string;
+  /** Opens the customer's page (see CustomerSummary.id). */
+  customerId: string;
+  shippingAddress: OrderAddress;
+  shippingMethodName: string | null;
+  items: {
+    id: string;
+    /** Null once the product was deleted. */
+    productId: string | null;
+    name: string;
+    sku: string | null;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }[];
+  subtotal: number;
+  shippingCost: number;
+  payments: {
+    id: string;
+    status: PaymentStatus;
+    amount: number;
+    /** Stripe PaymentIntent id once paid. */
+    reference: string | null;
+    createdAt: string;
+  }[];
+  /** When the order was copied to the store's Google Sheet, if it was. */
+  sheetExportedAt: string | null;
+  /** Statuses the owner may move this order to. */
+  nextStatuses: OrderStatus[];
+}
+
+/**
+ * A shopper, built from the contact details on their orders (there are no
+ * shopper accounts). Orders with the same email, or without an email but
+ * with the same phone number, belong to the same customer.
+ */
+export interface CustomerSummary {
+  /** Opaque, URL-safe id derived from the email or phone number. */
+  id: string;
+  /** Name on the most recent order. */
+  name: string;
+  email: string | null;
+  phone: string | null;
+  orderCount: number;
+  /** Sum of the customer's orders that were not cancelled. */
+  totalSpent: number;
+  firstOrderAt: string;
+  lastOrderAt: string;
+}
+
+export interface CustomerDetail extends CustomerSummary {
+  currency: string;
+  /** Distinct delivery addresses, most recent first. */
+  addresses: OrderAddress[];
+  /** Up to the 100 most recent orders. */
+  orders: AdminOrderSummary[];
+  /** Average of the orders that were not cancelled. */
+  averageOrder: number;
+}

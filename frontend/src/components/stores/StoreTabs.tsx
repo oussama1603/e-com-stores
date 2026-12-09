@@ -1,6 +1,15 @@
 'use client';
 
-import { LayoutDashboard, Package, Palette, Settings, Truck, type LucideIcon } from 'lucide-react';
+import {
+  LayoutDashboard,
+  Package,
+  Palette,
+  Settings,
+  ShoppingBag,
+  Truck,
+  Users,
+  type LucideIcon,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ActiveIndicator, useActiveIndicator } from '@/components/ui/ActiveIndicator';
@@ -13,9 +22,10 @@ interface Tab {
   icon: LucideIcon;
 }
 
-// An orders tab is added in the dashboards stage.
 const TABS: Tab[] = [
   { label: 'Overview', segment: '', icon: LayoutDashboard },
+  { label: 'Orders', segment: '/orders', icon: ShoppingBag },
+  { label: 'Customers', segment: '/customers', icon: Users },
   { label: 'Products', segment: '/products', icon: Package },
   { label: 'Design', segment: '/design', icon: Palette },
   { label: 'Shipping & payments', segment: '/checkout', icon: Truck },
@@ -31,7 +41,7 @@ export function StoreTabs({ storeId }: { storeId: string }) {
     <nav
       ref={indicator.containerRef}
       aria-label="Store sections"
-      className="relative -mb-px flex gap-1 overflow-x-auto"
+      className="relative -mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       <ActiveIndicator
         box={indicator.box}

@@ -17,6 +17,7 @@ export function ConfirmDialog({
   title,
   children,
   confirmLabel,
+  cancelLabel = 'Cancel',
   onConfirm,
 }: {
   show: boolean;
@@ -24,6 +25,8 @@ export function ConfirmDialog({
   title: string;
   children: ReactNode;
   confirmLabel: string;
+  /** Label of the button that closes the dialog without doing anything. */
+  cancelLabel?: string;
   onConfirm: () => Promise<void>;
 }) {
   const titleId = useId();
@@ -71,7 +74,7 @@ export function ConfirmDialog({
 
         <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Button variant="outline" onClick={onHide} disabled={busy}>
-            Cancel
+            {cancelLabel}
           </Button>
           <Button variant="danger" onClick={() => void confirm()} loading={busy}>
             {confirmLabel}

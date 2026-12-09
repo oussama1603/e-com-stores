@@ -404,6 +404,42 @@ Admin API: `GET /api/stores/sheet-capabilities`, `PUT /api/stores/<storeId>/orde
 (`{ url }`) and `DELETE /api/stores/<storeId>/order-sheet`; `POST /api/stores` accepts an
 optional `orderSheetUrl`.
 
+### Orders and customers
+
+The **Orders** and **Customers** tabs of a store (`/stores/<id>/orders`, `/stores/<id>/customers`).
+
+- **Order list:** status tabs with counts, search by order number (`#12` or `12`), customer
+  name, email, phone or SKU, a payment method filter (when card payments are on), sorting and
+  pages.
+- **Order page:** items, totals, payment, customer, delivery address, Google Sheet state and
+  buttons for the next status. A printable **invoice** opens at
+  `/stores/<id>/orders/<orderId>/invoice` (outside the admin layout; "Print or save as PDF"
+  uses the browser's dialog, `?print=1` opens it straight away).
+- **Status rules** (`nextOrderStatuses` in `shared/src/schemas/order.ts`, enforced by the API):
+
+  | From      | Cash on delivery           | Card                             |
+  | --------- | -------------------------- | -------------------------------- |
+  | Pending   | Paid, Shipped or Cancelled | Cancelled (Stripe marks it Paid) |
+  | Paid      | Shipped or Cancelled       | Shipped or Cancelled             |
+  | Shipped   | Delivered or Cancelled     | Delivered or Cancelled           |
+  | Delivered | final                      | final                            |
+  | Cancelled | final                      | final                            |
+
+  Cancelling puts every item back in stock and closes an open Stripe payment page. It does not
+  refund a card payment: the owner refunds it in the Stripe dashboard (the dialog says so). The
+  status change is conditional on the status that was read, so two people changing the same
+  order at once get a "changed in the meantime" error instead of a double restock.
+
+- **Customers:** shoppers have no accounts, so customers are built from order contact
+  details. Orders with the same email (ignoring case), or without an email but with the same
+  phone digits, belong to one customer. The list shows orders, total spent (cancelled orders
+  not counted) and last order; a customer's page adds average order, first order, delivery
+  addresses and their orders. The customer id in the URL is the email or phone, base64url
+  encoded.
+- API: `GET /api/stores/:storeId/orders`, `GET .../orders/:orderId`,
+  `PATCH .../orders/:orderId/status` `{ "status": "SHIPPED" }`, `GET .../customers`,
+  `GET .../customers/:customerId`.
+
 ### Translations
 
 Storefront text lives in `shared/src/locales/<code>.json`. `en.json` is the reference: every
