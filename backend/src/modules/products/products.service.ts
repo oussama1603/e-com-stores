@@ -1,0 +1,219 @@
+import type { Paginated, Product, ProductInput, ProductListQuery } from '@multistore/shared';
+import { env } from '../../config/env.js';
+import { Prisma } from '../../generated/prisma/client.js';
+import { logger } from '../../lib/logger.js';
+import { prisma } from '../../lib/prisma.js';
+import { storage } from '../../storage/index.js';
+import { HttpError } from '../../utils/http-error.js';
+import { paginated, toSkipTake } from '../../utils/pagination.js';
+import { slugify, uniqueSlug } from '../../utils/slug.js';
+import { productImageFolder } from '../uploads/uploads.routes.js';
+
+const productInclude = {
+  category: { select: { id: true, name: true } },
+  images: { orderBy: { position: 'asc' } },
+} satisfies Prisma.ProductInclude;
+
+type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
+
+export function toProduct(row: ProductRow): Product {
+  return {
+    id: row.id,
+    storeId: row.storeId,
+    name: row.name,
+    slug: row.slug,
+    description: row.description,
+    price: Number(row.price.toString()),
+    stock: row.stock,
+    isLowStock: row.stock <= env.LOW_STOCK_THRESHOLD,
+    sku: row.sku,
+    status: row.status,
+    category: row.category,
+    images: row.images.map((img) => ({
+      id: img.id,
+      url: img.url,
+      storageKey: img.storageKey,
+      position: img.position,
+    })),
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  };
+}
+
+export async function listProducts(
+  storeId: string,
+  query: ProductListQuery,
+): Promise<Paginated<Product>> {
+  const search = query.search?.trim();
+  const where: Prisma.ProductWhereInput = {
+    storeId,
+    ...(query.status ? { status: query.status } : {}),
+    ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+    ...(query.lowStock ? { stock: { lte: env.LOW_STOCK_THRESHOLD } } : {}),
+    ...(search
+      ? {
+          OR: [
+            { name: { contains: search, mode: 'insensitive' } },
+            { sku: { contains: search, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+
+  const [rows, total] = await prisma.$transaction([
+    prisma.product.findMany({
+      where,
+      include: productInclude,
+      orderBy: [{ [query.sortBy]: query.sortOrder }, { id: 'asc' }],
+      ...toSkipTake(query.page, query.pageSize),
+    }),
+    prisma.product.count({ where }),
+  ]);
+
+  return paginated(rows.map(toProduct), query.page, query.pageSize, total);
+}
+
+async function findProductRow(storeId: string, productId: string): Promise<ProductRow> {
+  const row = await prisma.product.findFirst({
+    where: { id: productId, storeId },
+    include: productInclude,
+  });
+  if (!row) throw HttpError.notFound('Product not found');
+  return row;
+}
+
+export async function getProduct(storeId: string, productId: string): Promise<Product> {
+  return toProduct(await findProductRow(storeId, productId));
+}
+
+/** Checks the parts of the input that depend on the database and the store. */
+async function assertValidReferences(
+  storeId: string,
+  input: ProductInput,
+  excludeProductId?: string,
+): Promise<void> {
+  const skuOwner = await prisma.product.findFirst({
+    where: {
+      storeId,
+      sku: input.sku,
+      ...(excludeProductId ? { NOT: { id: excludeProductId } } : {}),
+    },
+    select: { id: true },
+  });
+  if (skuOwner) {
+    throw HttpError.conflict('Another product in this store already uses this SKU', {
+      sku: ['Another product in this store already uses this SKU'],
+    });
+  }
+
+  if (input.categoryId) {
+    const category = await prisma.category.count({ where: { id: input.categoryId, storeId } });
+    if (!category) {
+      throw HttpError.badRequest('The selected category does not exist', {
+        categoryId: ['The selected category does not exist'],
+      });
+    }
+  }
+
+  // Images must have been uploaded to this store's folder, so a product cannot
+  // point at another store's files.
+  const folder = `${productImageFolder(storeId)}/`;
+  if (
+    input.images.some((img) => !img.storageKey.startsWith(folder) || img.storageKey.includes('..'))
+  ) {
+    throw HttpError.badRequest('One of the images does not belong to this store', {
+      images: ['One of the images does not belong to this store'],
+    });
+  }
+}
+
+function imageRows(input: ProductInput) {
+  // The URL is derived from the key on the server; the client's URL is not trusted.
+  return input.images.map((img, position) => ({
+    storageKey: img.storageKey,
+    url: storage.getUrl(img.storageKey),
+    position,
+  }));
+}
+
+async function deleteFiles(keys: string[], context: Record<string, unknown>): Promise<void> {
+  const results = await Promise.allSettled(keys.map((key) => storage.delete(key)));
+  const failed = results.filter((r) => r.status === 'rejected').length;
+  if (failed > 0) logger.warn({ ...context, failed }, 'Some image files could not be deleted');
+}
+
+export async function createProduct(storeId: string, input: ProductInput): Promise<Product> {
+  await assertValidReferences(storeId, input);
+
+  const slug = await uniqueSlug(
+    slugify(input.name, input.sku.toLowerCase()),
+    async (s) => (await prisma.product.count({ where: { storeId, slug: s } })) > 0,
+  );
+
+  const row = await prisma.product.create({
+    data: {
+      storeId,
+      name: input.name,
+      slug,
+      description: input.description,
+      price: input.price,
+      stock: input.stock,
+      sku: input.sku,
+      status: input.status,
+      categoryId: input.categoryId,
+      images: { create: imageRows(input) },
+    },
+    include: productInclude,
+  });
+  return toProduct(row);
+}
+
+/**
+ * Replaces the product's fields and image list. Image files that are no longer
+ * referenced are deleted after the database update succeeds. The slug is kept,
+ * so storefront links stay valid after a rename.
+ */
+export async function updateProduct(
+  storeId: string,
+  productId: string,
+  input: ProductInput,
+): Promise<Product> {
+  const existing = await findProductRow(storeId, productId);
+  await assertValidReferences(storeId, input, productId);
+
+  const keptKeys = new Set(input.images.map((img) => img.storageKey));
+  const removedKeys = existing.images
+    .map((img) => img.storageKey)
+    .filter((key) => !keptKeys.has(key));
+
+  const row = await prisma.$transaction(async (tx) => {
+    await tx.productImage.deleteMany({ where: { productId } });
+    return tx.product.update({
+      where: { id: productId },
+      data: {
+        name: input.name,
+        description: input.description,
+        price: input.price,
+        stock: input.stock,
+        sku: input.sku,
+        status: input.status,
+        categoryId: input.categoryId,
+        images: { create: imageRows(input) },
+      },
+      include: productInclude,
+    });
+  });
+
+  await deleteFiles(removedKeys, { productId });
+  return toProduct(row);
+}
+
+export async function deleteProduct(storeId: string, productId: string): Promise<void> {
+  const existing = await findProductRow(storeId, productId);
+  // Order items keep their snapshot; their product_id becomes NULL (ON DELETE SET NULL).
+  await prisma.product.delete({ where: { id: existing.id } });
+  await deleteFiles(
+    existing.images.map((img) => img.storageKey),
+    { productId },
+  );
+}

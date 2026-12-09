@@ -1,6 +1,6 @@
 'use client';
 
-import { LayoutDashboard, Settings, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Package, Settings, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { cn } from '@/lib/cn';
@@ -12,9 +12,10 @@ interface Tab {
   icon: LucideIcon;
 }
 
-// Products and orders tabs are added in the next stages.
+// An orders tab is added in the dashboards stage.
 const TABS: Tab[] = [
   { label: 'Overview', segment: '', icon: LayoutDashboard },
+  { label: 'Products', segment: '/products', icon: Package },
   { label: 'Settings', segment: '/settings', icon: Settings },
 ];
 

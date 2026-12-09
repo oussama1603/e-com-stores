@@ -16,4 +16,6 @@ export const PAGE_SIZE_DEFAULT = 10;
 export const PAGE_SIZE_MAX = 100;
 
 export const MAX_PRODUCT_IMAGES = 8;
+/** Default per-image upload limit (the API's MAX_UPLOAD_MB can override it). */
+export const MAX_IMAGE_UPLOAD_MB = 5;
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'] as const;

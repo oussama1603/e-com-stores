@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { MAX_PRODUCT_IMAGES, PRODUCT_STATUSES } from '../constants/index.js';
-import { idSchema, moneySchema, paginationQuerySchema } from './common.js';
+import { idSchema, isEmptyNumberInput, moneySchema, paginationQuerySchema } from './common.js';
 
 export const productStatusSchema = z.enum(PRODUCT_STATUSES);
 
@@ -23,7 +23,10 @@ export const productInputSchema = z.object({
     .default(''),
   price: moneySchema,
   stock: z
-    .number({ error: 'Stock must be a number' })
+    .number({
+      error: (issue) =>
+        isEmptyNumberInput(issue.input) ? 'Stock is required' : 'Stock must be a number',
+    })
     .int({ error: 'Stock must be a whole number' })
     .min(0, { error: 'Stock cannot be negative' })
     .max(1_000_000, { error: 'Stock is too large' }),

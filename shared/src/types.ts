@@ -1,5 +1,5 @@
 /** Shapes of API responses, shared so the frontend client is typed end to end. */
-import type { LanguageCode, StoreStatus } from './constants/index.js';
+import type { LanguageCode, ProductStatus, StoreStatus } from './constants/index.js';
 
 export interface ApiSuccess<T> {
   data: T;
@@ -37,6 +37,45 @@ export interface StoreSummary {
   orderCount: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface Category {
+  id: string;
+  name: string;
+  slug: string;
+  productCount: number;
+}
+
+export interface ProductImage {
+  id: string;
+  url: string;
+  storageKey: string;
+  position: number;
+}
+
+export interface Product {
+  id: string;
+  storeId: string;
+  name: string;
+  slug: string;
+  description: string;
+  /** Decimal in the database, sent as a number with at most two decimals. */
+  price: number;
+  stock: number;
+  /** stock is at or below the server's LOW_STOCK_THRESHOLD. */
+  isLowStock: boolean;
+  sku: string;
+  status: ProductStatus;
+  category: { id: string; name: string } | null;
+  images: ProductImage[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Result of uploading one image, to be sent back in a product's `images`. */
+export interface UploadedImage {
+  url: string;
+  storageKey: string;
 }
 
 export interface ApiErrorBody {

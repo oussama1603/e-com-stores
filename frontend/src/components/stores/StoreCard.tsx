@@ -83,7 +83,8 @@ export function StoreCard({ store }: { store: StoreSummary }) {
         <LanguageBadge language={store.language} />
       </div>
 
-      <dl className="mt-5 grid grid-cols-3 border-t border-slate-100 text-sm">
+      {/* The date column keeps its natural width so it never overflows the card. */}
+      <dl className="mt-5 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] border-t border-slate-100 text-sm">
         <div className="flex flex-col gap-0.5 px-4 py-3.5">
           <dt className="flex items-center gap-1.5 text-xs text-slate-500">
             <Package className="size-3.5" aria-hidden />
