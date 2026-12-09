@@ -38,6 +38,14 @@ import { verifyThemePreview } from '../../lib/jwt.js';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../utils/http-error.js';
 import { paginated, toSkipTake } from '../../utils/pagination.js';
+import { logger } from '../../lib/logger.js';
+import {
+  isCardAvailable,
+  openCheckoutUrl,
+  releaseUnpaidOrder,
+  startCheckout,
+  syncOrderPayments,
+} from '../payments/payments.service.js';
 
 const toCents = (value: Prisma.Decimal | number) => Math.round(Number(value.toString()) * 100);
 const fromCents = (cents: number) => cents / 100;
@@ -81,8 +89,7 @@ export async function resolveStore(
     contact: settings.contact,
     payments: {
       cashOnDelivery: settings.payments.cashOnDelivery,
-      // Card payments arrive with the Stripe integration.
-      card: false,
+      card: isCardAvailable(store),
     },
     pages: STORE_PAGE_KEYS.map((key) => ({ key, title: settings.pages[key].title })),
     shippingMethods: store.shippingMethods.map((m) => ({
@@ -347,13 +354,9 @@ export async function quoteCart(store: Store, input: CartQuoteInput): Promise<Ca
  */
 export async function placeOrder(store: Store, input: CheckoutInput): Promise<PlacedOrder> {
   const settings = parseStoreSettings(store.settings, store.language, store.name);
-  if (input.paymentMethod === 'CARD') {
-    throw HttpError.badRequest('Card payments are not available in this store yet', {
-      paymentMethod: ['Choose another payment method'],
-    });
-  }
-  if (!settings.payments.cashOnDelivery) {
-    throw HttpError.badRequest('Cash on delivery is not available in this store', {
+  const card = input.paymentMethod === 'CARD';
+  if (card ? !isCardAvailable(store) : !settings.payments.cashOnDelivery) {
+    throw HttpError.badRequest('This payment method is not available in this store', {
       paymentMethod: ['Choose another payment method'],
     });
   }
@@ -410,7 +413,7 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
   const shippingCents = shipping.cents;
   const shippingName = shipping.name;
 
-  return prisma.$transaction(async (tx) => {
+  const placed = await prisma.$transaction(async (tx) => {
     const lines = await priceItems(store.id, input.items, tx);
     if (lines.length === 0 || lines.some((l) => l.status !== 'ok')) {
       throw new HttpError(
@@ -458,7 +461,7 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
         shippingAddress: { ...shippingAddress },
         shippingMethodName: shippingName,
         shippingCost: fromCents(shippingCents).toFixed(2),
-        paymentMethod: 'CASH_ON_DELIVERY',
+        paymentMethod: input.paymentMethod,
         subtotal: fromCents(subtotalCents).toFixed(2),
         total: fromCents(subtotalCents + shippingCents).toFixed(2),
         items: {
@@ -472,22 +475,66 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
           })),
         },
       },
-      select: { orderNumber: true, accessToken: true },
+      select: { id: true, orderNumber: true, accessToken: true },
     });
 
-    return { orderNumber: order.orderNumber, token: order.accessToken };
+    return order;
   });
+
+  let paymentUrl: string | null = null;
+  if (card) {
+    try {
+      paymentUrl = await startCheckout(store, placed.id, input.returnVia);
+    } catch (err) {
+      // Without a payment page the order cannot be paid: undo it and give the stock back.
+      logger.error({ err, orderId: placed.id }, 'Could not open a Stripe payment page');
+      await prisma.$transaction((tx) => releaseUnpaidOrder(placed.id, tx));
+      throw new HttpError(
+        502,
+        'Card payment is not available right now. Try again or choose another payment method.',
+        'PAYMENT_UNAVAILABLE',
+      );
+    }
+  }
+  return { orderNumber: placed.orderNumber, token: placed.accessToken, paymentUrl };
+}
+
+/** The open payment page of a card order still waiting for payment. */
+export async function resumePayment(storeId: string, token: string): Promise<string> {
+  const order = await prisma.order.findFirst({
+    where: { storeId, accessToken: token },
+    select: { id: true },
+  });
+  if (!order) throw HttpError.notFound('Order not found');
+  await syncOrderPayments(order.id);
+  const url = await openCheckoutUrl(order.id);
+  if (!url) {
+    throw new HttpError(409, 'This order can no longer be paid online', 'PAYMENT_CLOSED');
+  }
+  return url;
 }
 
 export async function getOrderConfirmation(
   storeId: string,
   token: string,
 ): Promise<OrderConfirmation> {
-  const order = await prisma.order.findFirst({
+  const found = await prisma.order.findFirst({
     where: { storeId, accessToken: token },
-    include: { items: { orderBy: { id: 'asc' } } },
+    select: { id: true, paymentMethod: true, status: true },
   });
-  if (!order) throw HttpError.notFound('Order not found');
+  if (!found) throw HttpError.notFound('Order not found');
+  // A shopper back from Stripe sees the result right away, even before the webhook arrives.
+  if (found.paymentMethod === 'CARD' && found.status === 'PENDING') {
+    await syncOrderPayments(found.id);
+  }
+  const order = await prisma.order.findUniqueOrThrow({
+    where: { id: found.id },
+    include: {
+      items: { orderBy: { id: 'asc' } },
+      payments: { orderBy: { createdAt: 'desc' }, take: 1 },
+    },
+  });
+  const payment = order.payments[0];
 
   const address = order.shippingAddress as unknown as OrderAddress;
   return {
@@ -501,6 +548,8 @@ export async function getOrderConfirmation(
     shippingAddress: address,
     shippingMethodName: order.shippingMethodName,
     paymentMethod: order.paymentMethod,
+    payment: payment ? { status: payment.status, amount: Number(payment.amount.toString()) } : null,
+    canPay: order.paymentMethod === 'CARD' && (await openCheckoutUrl(order.id)) !== null,
     items: order.items.map((i) => ({
       name: i.productName,
       quantity: i.quantity,

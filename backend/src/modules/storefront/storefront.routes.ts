@@ -24,7 +24,8 @@ import * as service from './storefront.service.js';
  *   GET  /:slug/pages/:page               footer page text
  *   POST /:slug/cart/quote                current prices and stock for a cart
  *   POST /:slug/orders                    place an order
- *   GET  /:slug/orders/:token             order confirmation
+ *   GET  /:slug/orders/:token             order confirmation (checks a pending card payment)
+ *   POST /:slug/orders/:token/pay         the open payment page of an unpaid card order
  */
 export const storefrontRouter = Router();
 
@@ -98,6 +99,20 @@ storefrontRouter.post(
   async (req, res) => {
     const order = await service.placeOrder(publicStore(req), req.body as CheckoutInput);
     res.status(201).json({ data: order });
+  },
+);
+
+// Card orders: back to the open Stripe payment page, e.g. after cancelling on it.
+storefrontRouter.post(
+  '/:slug/orders/:token/pay',
+  orderRateLimit,
+  loadPublicStore(),
+  async (req, res) => {
+    const token = z.uuid().safeParse(req.params.token);
+    if (!token.success) throw HttpError.notFound('Order not found');
+    res.json({
+      data: { paymentUrl: await service.resumePayment(publicStore(req).id, token.data) },
+    });
   },
 );
 

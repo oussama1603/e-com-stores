@@ -219,6 +219,17 @@ export interface PlacedOrder {
   orderNumber: number;
   /** Secret used in the confirmation link. */
   token: string;
+  /** Card orders: the payment page to send the shopper to. Null for cash on delivery. */
+  paymentUrl: string | null;
+}
+
+export const PAYMENT_STATUSES = ['PENDING', 'SUCCEEDED', 'FAILED', 'EXPIRED'] as const;
+export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
+
+/** What this server can offer for online payments. */
+export interface PaymentCapabilities {
+  /** True when STRIPE_SECRET_KEY is set (test keys only). */
+  stripe: boolean;
 }
 
 /** Address stored on an order. Wilaya orders keep only the wilaya and the country. */
@@ -245,6 +256,10 @@ export interface OrderConfirmation {
   shippingAddress: OrderAddress;
   shippingMethodName: string | null;
   paymentMethod: StorefrontPaymentMethod;
+  /** Latest card payment, null for cash on delivery. */
+  payment: { status: PaymentStatus; amount: number } | null;
+  /** True when a card order is still waiting and its payment page is open. */
+  canPay: boolean;
   items: { name: string; quantity: number; unitPrice: number; lineTotal: number }[];
   subtotal: number;
   shippingCost: number;

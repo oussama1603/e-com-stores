@@ -49,6 +49,9 @@ export const cartQuoteSchema = z.object({
 export type CartQuoteInput = z.infer<typeof cartQuoteSchema>;
 
 export const STOREFRONT_PAYMENT_METHODS = ['CASH_ON_DELIVERY', 'CARD'] as const;
+
+export const STOREFRONT_ADDRESS_KINDS = ['subdomain', 'path'] as const;
+export type StorefrontAddressKind = (typeof STOREFRONT_ADDRESS_KINDS)[number];
 export type StorefrontPaymentMethod = (typeof STOREFRONT_PAYMENT_METHODS)[number];
 
 /** Messages shown on checkout fields; the storefront passes its translations. */
@@ -76,6 +79,11 @@ function fields(messages: CheckoutMessages) {
     optional: (max: number) => z.string().trim().max(max).default(''),
     items: z.array(cartItemSchema).min(1).max(MAX_CART_LINES),
     paymentMethod: z.enum(STOREFRONT_PAYMENT_METHODS),
+    /**
+     * Where the shopper is browsing, so card payments return to the same address:
+     * the store's subdomain or the /store/<slug> fallback.
+     */
+    returnVia: z.enum(STOREFRONT_ADDRESS_KINDS).default('path'),
     email: z
       .string()
       .trim()
@@ -93,6 +101,7 @@ export function createStandardCheckoutSchema(
   return z.object({
     mode: z.literal('standard'),
     items: f.items,
+    returnVia: f.returnVia,
     shippingMethodId: idSchema,
     paymentMethod: f.paymentMethod,
     customer: z.object({
@@ -120,6 +129,7 @@ export function createWilayaOrderSchema(messages: CheckoutMessages = ENGLISH_CHE
   return z.object({
     mode: z.literal('wilaya'),
     items: f.items,
+    returnVia: f.returnVia,
     paymentMethod: f.paymentMethod,
     customer: z.object({
       firstName: f.required(60),
@@ -151,5 +161,7 @@ export function createCheckoutSchema(messages: CheckoutMessages = ENGLISH_CHECKO
 
 export const checkoutSchema = createCheckoutSchema();
 export type CheckoutInput = z.infer<typeof checkoutSchema>;
+/** What the storefront sends; fields with defaults (returnVia) may be left out. */
+export type CheckoutRequest = z.input<typeof checkoutSchema>;
 export type StandardCheckoutInput = Extract<CheckoutInput, { mode: 'standard' }>;
 export type WilayaOrderInput = Extract<CheckoutInput, { mode: 'wilaya' }>;

@@ -3,6 +3,8 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
+import { getStripe } from './lib/stripe.js';
+import { sweepExpiredPayments } from './modules/payments/payments.service.js';
 
 async function main(): Promise<void> {
   if (env.STORAGE_DRIVER === 'local') {
@@ -14,7 +16,18 @@ async function main(): Promise<void> {
     logger.info(`API listening on http://localhost:${env.PORT} (${env.NODE_ENV})`);
   });
 
+  // Settles card payments whose Stripe page expired, also when no webhook is set up.
+  const paymentSweep = getStripe()
+    ? setInterval(() => {
+        sweepExpiredPayments().catch((err: unknown) =>
+          logger.error({ err }, 'Could not settle expired payments'),
+        );
+      }, 5 * 60_000)
+    : null;
+  paymentSweep?.unref();
+
   const shutdown = (signal: string) => {
+    if (paymentSweep) clearInterval(paymentSweep);
     logger.info(`${signal} received, shutting down`);
     server.close(() => {
       prisma

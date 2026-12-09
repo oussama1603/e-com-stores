@@ -6,6 +6,7 @@ import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error-handler.js';
+import { handleWebhook } from './modules/payments/payments.service.js';
 import { apiRouter } from './routes.js';
 
 export function createApp(): Express {
@@ -35,6 +36,16 @@ export function createApp(): Express {
         err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
     }),
   );
+  // Stripe signs the exact bytes it sends, so this route reads the raw body (before express.json).
+  app.post(
+    '/api/payments/stripe/webhook',
+    express.raw({ type: 'application/json', limit: '1mb' }),
+    async (req, res) => {
+      await handleWebhook(req.body as Buffer, req.get('stripe-signature'));
+      res.json({ received: true });
+    },
+  );
+
   app.use(express.json({ limit: '1mb' }));
   app.use(cookieParser());
 

@@ -255,7 +255,8 @@ subdomain requests to these routes, so one set of pages serves both addresses.
   checkout asks the shopper to review the cart. Order placement is rate limited per IP.
 - Every product page has two buttons: "Order now" and "Add to cart". In most stores "Order now"
   adds the product and goes straight to checkout.
-- Cash on delivery works now; card payments come with Stripe in a later stage.
+- Payment is cash on delivery and/or card (Stripe), chosen per store. See "Shipping and
+  payments" below.
 
 #### Algerian stores (DZD)
 
@@ -266,8 +267,8 @@ Stores that sell in Algerian dinars deliver per wilaya instead of using shipping
 - The cart checkout asks for the same details.
 - Each of the 58 wilayas has a home price and an office price. Defaults by zone (Algiers, north,
   highlands, south, far south) are in `shared/src/constants/algeria.ts`; a store can override
-  them per wilaya in `settings.wilayaDelivery` (null turns a delivery type off). The editor for
-  these prices comes with the settings stage.
+  them per wilaya in the store's "Shipping & payments" tab (saved in `settings.wilayaDelivery`;
+  an unticked type is stored as null and is not offered).
 - Phone numbers must be Algerian (`05`, `06`, `07` mobiles or landlines, with or without
   `+213`). These orders have no email address.
 
@@ -279,7 +280,56 @@ the store's currency.
 
 Public API (no sign-in): `GET /api/storefront/stores/<slug or subdomain>?by=slug|subdomain`,
 then under `/api/storefront/<slug>/`: `categories`, `products`, `products/<slug>`,
-`pages/<key>`, `cart/quote`, `orders` and `orders/<token>`.
+`pages/<key>`, `cart/quote`, `orders`, `orders/<token>` and `orders/<token>/pay`.
+
+### Shipping and payments
+
+Each store has a "Shipping & payments" tab in the admin:
+
+- **Payment methods**: cash on delivery and card payments (Stripe). At least one must stay on.
+  Card is only offered when the API has a Stripe key.
+- **Shipping methods** (every currency except DZD): name, description, price (0 shows as
+  Free), optional delivery estimate in days, on/off, order shown at checkout.
+- **Delivery prices by wilaya** (DZD stores): home and office price for each of the 58
+  wilayas, with a button to go back to the default prices.
+
+Admin API, under `/api/stores/<storeId>/`: `GET|POST shipping-methods`,
+`PUT shipping-methods/order`, `PUT|DELETE shipping-methods/<id>`, `PUT payment-settings` and
+`PUT wilaya-delivery`. `GET /api/stores/payment-capabilities` says whether Stripe is set up.
+
+#### Card payments with Stripe (test mode)
+
+Only Stripe **test** keys are accepted (`sk_test_...` or `rk_test_...`); the API refuses to
+start with a live key.
+
+1. Create a free Stripe account and copy the test secret key from
+   https://dashboard.stripe.com/test/apikeys into `backend/.env` as `STRIPE_SECRET_KEY`.
+2. Restart the API, then turn on "Card payments" in a store's Shipping & payments tab.
+3. To receive payment results right away, install the Stripe CLI and run:
+
+   ```
+   stripe listen --forward-to localhost:4000/api/payments/stripe/webhook
+   ```
+
+   Put the `whsec_...` secret it prints into `backend/.env` as `STRIPE_WEBHOOK_SECRET` and
+   restart the API.
+
+4. Check out with card `4242 4242 4242 4242`, any future date and any CVC.
+
+How it works:
+
+- A card order is created as `PENDING` with its stock reserved, then the shopper is sent to a
+  Stripe Checkout page (in the store's language when Stripe has it). The page stays open for 30
+  minutes; the order page has a "Pay now" button to go back to it.
+- The order becomes `PAID` when Stripe confirms the payment, through the webhook. Without the
+  webhook, the order page asks Stripe when it is opened, and the API checks open payments every
+  5 minutes, so it also works without `stripe listen`.
+- When the page expires unpaid, the order is cancelled and its stock is put back.
+- Stripe sends shoppers back to the address they ordered from (subdomain or `/store/<slug>`),
+  built from `STOREFRONT_ROOT_DOMAIN` and `STOREFRONT_PROTOCOL` in `backend/.env`.
+- Some currencies are not supported by Stripe (or not for every account). In that case placing
+  a card order shows "Card payment is not available right now" and nothing is reserved; use cash
+  on delivery for those stores.
 
 ### Translations
 

@@ -1,6 +1,6 @@
 'use client';
 
-import { LayoutDashboard, Package, Palette, Settings, type LucideIcon } from 'lucide-react';
+import { LayoutDashboard, Package, Palette, Settings, Truck, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ActiveIndicator, useActiveIndicator } from '@/components/ui/ActiveIndicator';
@@ -18,6 +18,7 @@ const TABS: Tab[] = [
   { label: 'Overview', segment: '', icon: LayoutDashboard },
   { label: 'Products', segment: '/products', icon: Package },
   { label: 'Design', segment: '/design', icon: Palette },
+  { label: 'Shipping & payments', segment: '/checkout', icon: Truck },
   { label: 'Settings', segment: '/settings', icon: Settings },
 ];
 

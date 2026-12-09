@@ -1,14 +1,18 @@
 import { interpolate } from '@multistore/shared';
-import { CircleCheck } from 'lucide-react';
+import { CircleCheck, CircleX, Clock } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { PayNowButton } from '@/components/storefront/PayNowButton';
 import { container, headingFont, sfButton, sfCard } from '@/components/storefront/ui';
 import { cn } from '@/lib/cn';
 import { fetchOrder, getStorefront } from '@/lib/storefront-api';
 import { formatOrderDate, formatPrice, storeHref } from '@/lib/storefront-format';
 
-type Props = { params: Promise<{ slug: string; token: string }> };
+type Props = {
+  params: Promise<{ slug: string; token: string }>;
+  searchParams: Promise<{ payment?: string | string[] }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { messages } = await getStorefront((await params).slug);
@@ -17,7 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export default async function OrderConfirmationPage({ params }: Props) {
+export default async function OrderConfirmationPage({ params, searchParams }: Props) {
   const { slug, token } = await params;
   const sf = await getStorefront(slug);
   if (sf.store.status === 'INACTIVE') return null;
@@ -29,16 +33,67 @@ export default async function OrderConfirmationPage({ params }: Props) {
   const money = (amount: number) => formatPrice(amount, order.currency, store.language);
   const address = order.shippingAddress;
   const number = `#${order.orderNumber}`;
+  const backFromStripe = (await searchParams).payment;
+
+  // Card orders: waiting for payment, paid, or cancelled because the payment page expired.
+  const card = order.paymentMethod === 'CARD';
+  const state: 'done' | 'awaiting' | 'checking' | 'cancelled' =
+    order.status === 'CANCELLED'
+      ? 'cancelled'
+      : card && order.payment?.status !== 'SUCCEEDED'
+        ? order.canPay
+          ? 'awaiting'
+          : 'checking'
+        : 'done';
+  const head = {
+    done: {
+      icon: CircleCheck,
+      tone: 'bg-emerald-50 text-emerald-600',
+      title: m.title,
+      body: m.body,
+    },
+    awaiting: {
+      icon: Clock,
+      tone: 'bg-amber-50 text-amber-600',
+      title: m.paymentPendingTitle,
+      body: m.paymentPendingBody,
+    },
+    checking: {
+      icon: Clock,
+      tone: 'bg-amber-50 text-amber-600',
+      title: m.paymentPendingTitle,
+      body: m.paymentChecking,
+    },
+    cancelled: {
+      icon: CircleX,
+      tone: 'bg-neutral-100 text-neutral-500',
+      title: m.cancelledTitle,
+      body: m.cancelledBody,
+    },
+  }[state];
+  const HeadIcon = head.icon;
 
   return (
     <div className={cn(container, 'max-w-3xl py-12 sm:py-16')}>
       <div className="text-center">
-        <div className="mx-auto mb-5 flex size-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-          <CircleCheck className="size-7" aria-hidden />
+        <div
+          className={cn(
+            'mx-auto mb-5 flex size-14 items-center justify-center rounded-full',
+            head.tone,
+          )}
+        >
+          <HeadIcon className="size-7" aria-hidden />
         </div>
-        <h1 className={cn(headingFont, 'text-3xl font-semibold tracking-tight')}>{m.title}</h1>
-        <p className="mt-3 text-(--sf-muted)">{interpolate(m.body, { number })}</p>
-        {order.customerPhone && !order.customerEmail ? (
+        <h1 className={cn(headingFont, 'text-3xl font-semibold tracking-tight')}>{head.title}</h1>
+        <p className="mt-3 text-(--sf-muted)">{interpolate(head.body, { number })}</p>
+        {state === 'awaiting' ? (
+          <div className="mt-6">
+            {backFromStripe === 'cancelled' && (
+              <p className="mb-4 text-sm text-(--sf-muted)">{m.paymentCancelled}</p>
+            )}
+            <PayNowButton token={token} />
+          </div>
+        ) : state !== 'done' ? null : order.customerPhone && !order.customerEmail ? (
           <p className="mt-1 text-sm text-(--sf-muted)">
             {interpolate(m.phoneNote, { phone: order.customerPhone })}
           </p>
@@ -90,7 +145,9 @@ export default async function OrderConfirmationPage({ params }: Props) {
               <dt className="text-(--sf-muted)">{m.payment}</dt>
               <dd className="mt-1 font-medium">
                 {order.paymentMethod === 'CARD'
-                  ? messages.checkout.card
+                  ? order.payment?.status === 'SUCCEEDED'
+                    ? m.paidNote
+                    : messages.checkout.card
                   : messages.checkout.cashOnDelivery}
               </dd>
             </div>

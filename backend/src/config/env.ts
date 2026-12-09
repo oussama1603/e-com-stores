@@ -38,6 +38,24 @@ const envSchema = z.object({
     .trim()
     .optional()
     .transform((v) => v || undefined),
+  // Card payments with Stripe Checkout, in test mode only. Without a key, stores offer cash on delivery.
+  STRIPE_SECRET_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined)
+    .refine((v) => v === undefined || /^(sk|rk)_test_/.test(v), {
+      error: 'STRIPE_SECRET_KEY must be a test key (sk_test_... or rk_test_...)',
+    }),
+  /** Signing secret of the webhook endpoint (whsec_...). Without it payments are confirmed by polling. */
+  STRIPE_WEBHOOK_SECRET: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
+  /** Where storefronts are served, to build the pages Stripe sends shoppers back to. */
+  STOREFRONT_ROOT_DOMAIN: z.string().trim().min(1).default('localhost:3000'),
+  STOREFRONT_PROTOCOL: z.enum(['http', 'https']).default('http'),
   /** Set to false to turn off website screenshots (they need Playwright's Chromium). */
   WEBSITE_SCREENSHOTS: z
     .enum(['true', 'false'])

@@ -138,7 +138,11 @@
     "deliveryType": "التوصيل",
     "deliveryHome": "التوصيل إلى المنزل",
     "deliveryOffice": "الاستلام من مكتب التوصيل",
-    "deliveryUnavailable": "غير متوفر في هذه الولاية"
+    "deliveryUnavailable": "غير متوفر في هذه الولاية",
+    "paymentDescription": "الطلب رقم {number} من {store}",
+    "redirecting": "جارٍ فتح صفحة الدفع",
+    "paymentUnavailable": "الدفع بالبطاقة غير متاح حاليًا. حاول مجددًا أو اختر طريقة دفع أخرى.",
+    "testModeHint": "وضع الاختبار: ادفع بالبطاقة 4242 4242 4242 4242 وأي تاريخ مستقبلي وأي رمز CVC."
   },
   "confirmation": {
     "title": "شكرًا لطلبك",
@@ -151,7 +155,15 @@
     "shippingTo": "الشحن إلى",
     "shippingMethod": "طريقة الشحن",
     "items": "المنتجات",
-    "phoneNote": "سنتصل بك على الرقم {phone} لتأكيد طلبك."
+    "phoneNote": "سنتصل بك على الرقم {phone} لتأكيد طلبك.",
+    "payNow": "ادفع الآن",
+    "paymentPendingTitle": "أكمل الدفع",
+    "paymentPendingBody": "طلبك {number} محجوز لمدة 30 دقيقة. ادفع الآن لتأكيده.",
+    "paymentCancelled": "لم تكتمل عملية الدفع. يمكنك المحاولة مجددًا.",
+    "paymentChecking": "نحن نؤكد عملية الدفع. حدّث هذه الصفحة بعد قليل.",
+    "paidNote": "تم استلام الدفع بالبطاقة.",
+    "cancelledTitle": "تم إلغاء الطلب",
+    "cancelledBody": "تم إلغاء الطلب {number} لأنه لم يُدفع في الوقت المحدد. لم يُخصم أي مبلغ."
   },
   "contact": {
     "title": "اتصل بنا",

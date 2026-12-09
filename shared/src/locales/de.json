@@ -130,7 +130,11 @@
     "deliveryType": "Lieferung",
     "deliveryHome": "Lieferung nach Hause",
     "deliveryOffice": "Abholung im Lieferbüro",
-    "deliveryUnavailable": "In dieser Wilaya nicht verfügbar"
+    "deliveryUnavailable": "In dieser Wilaya nicht verfügbar",
+    "paymentDescription": "Bestellung Nr. {number} bei {store}",
+    "redirecting": "Zahlungsseite wird geöffnet",
+    "paymentUnavailable": "Kartenzahlung ist gerade nicht verfügbar. Versuchen Sie es erneut oder wählen Sie eine andere Zahlungsart.",
+    "testModeHint": "Testmodus: Zahlen Sie mit der Karte 4242 4242 4242 4242, einem zukünftigen Datum und beliebiger CVC."
   },
   "confirmation": {
     "title": "Vielen Dank für Ihre Bestellung",
@@ -143,7 +147,15 @@
     "shippingTo": "Lieferung an",
     "shippingMethod": "Versandart",
     "items": "Artikel",
-    "phoneNote": "Wir rufen Sie unter {phone} an, um Ihre Bestellung zu bestätigen."
+    "phoneNote": "Wir rufen Sie unter {phone} an, um Ihre Bestellung zu bestätigen.",
+    "payNow": "Jetzt bezahlen",
+    "paymentPendingTitle": "Zahlung abschließen",
+    "paymentPendingBody": "Ihre Bestellung {number} ist 30 Minuten reserviert. Bezahlen Sie jetzt, um sie zu bestätigen.",
+    "paymentCancelled": "Die Zahlung wurde nicht abgeschlossen. Sie können es erneut versuchen.",
+    "paymentChecking": "Wir bestätigen Ihre Zahlung. Aktualisieren Sie diese Seite gleich.",
+    "paidNote": "Kartenzahlung erhalten.",
+    "cancelledTitle": "Bestellung storniert",
+    "cancelledBody": "Bestellung {number} wurde storniert, weil sie nicht rechtzeitig bezahlt wurde. Es wurde nichts belastet."
   },
   "contact": {
     "title": "Kontakt",

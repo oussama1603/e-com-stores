@@ -130,7 +130,11 @@
     "deliveryType": "Delivery",
     "deliveryHome": "Home delivery",
     "deliveryOffice": "Pick up at the delivery office",
-    "deliveryUnavailable": "Not available in this wilaya"
+    "deliveryUnavailable": "Not available in this wilaya",
+    "paymentDescription": "Order #{number} at {store}",
+    "redirecting": "Opening the payment page",
+    "paymentUnavailable": "Card payment is not available right now. Try again or choose another payment method.",
+    "testModeHint": "Test mode: pay with card 4242 4242 4242 4242, any future date and any CVC."
   },
   "confirmation": {
     "title": "Thank you for your order",
@@ -143,7 +147,15 @@
     "shippingTo": "Shipping to",
     "shippingMethod": "Shipping method",
     "items": "Items",
-    "phoneNote": "We will call you at {phone} to confirm your order."
+    "phoneNote": "We will call you at {phone} to confirm your order.",
+    "payNow": "Pay now",
+    "paymentPendingTitle": "Complete your payment",
+    "paymentPendingBody": "Your order {number} is reserved for 30 minutes. Pay now to confirm it.",
+    "paymentCancelled": "The payment was not completed. You can try again.",
+    "paymentChecking": "We are confirming your payment. Refresh this page in a moment.",
+    "paidNote": "Payment received by card.",
+    "cancelledTitle": "Order cancelled",
+    "cancelledBody": "Order {number} was cancelled because it was not paid in time. Nothing was charged."
   },
   "contact": {
     "title": "Contact us",

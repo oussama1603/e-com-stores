@@ -130,7 +130,11 @@
     "deliveryType": "Livraison",
     "deliveryHome": "Livraison à domicile",
     "deliveryOffice": "Retrait au bureau de livraison",
-    "deliveryUnavailable": "Non disponible dans cette wilaya"
+    "deliveryUnavailable": "Non disponible dans cette wilaya",
+    "paymentDescription": "Commande n° {number} chez {store}",
+    "redirecting": "Ouverture de la page de paiement",
+    "paymentUnavailable": "Le paiement par carte est indisponible pour le moment. Réessayez ou choisissez un autre moyen de paiement.",
+    "testModeHint": "Mode test : payez avec la carte 4242 4242 4242 4242, une date future et n'importe quel CVC."
   },
   "confirmation": {
     "title": "Merci pour votre commande",
@@ -143,7 +147,15 @@
     "shippingTo": "Livraison à",
     "shippingMethod": "Mode de livraison",
     "items": "Articles",
-    "phoneNote": "Nous vous appellerons au {phone} pour confirmer votre commande."
+    "phoneNote": "Nous vous appellerons au {phone} pour confirmer votre commande.",
+    "payNow": "Payer maintenant",
+    "paymentPendingTitle": "Finalisez votre paiement",
+    "paymentPendingBody": "Votre commande {number} est réservée pendant 30 minutes. Payez maintenant pour la confirmer.",
+    "paymentCancelled": "Le paiement n'a pas abouti. Vous pouvez réessayer.",
+    "paymentChecking": "Nous confirmons votre paiement. Actualisez cette page dans un instant.",
+    "paidNote": "Paiement par carte reçu.",
+    "cancelledTitle": "Commande annulée",
+    "cancelledBody": "La commande {number} a été annulée car elle n'a pas été payée à temps. Aucun montant n'a été débité."
   },
   "contact": {
     "title": "Nous contacter",

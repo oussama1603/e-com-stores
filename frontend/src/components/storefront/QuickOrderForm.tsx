@@ -4,9 +4,9 @@ import type { StorefrontProduct } from '@multistore/shared';
 import { Loader2, TriangleAlert, Zap } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { ApiError } from '@/lib/api-error';
 import { cn } from '@/lib/cn';
 import { storefrontClient } from '@/lib/storefront-client';
+import { goToOrder, orderErrorMessage, returnVia } from './CheckoutParts';
 import { useStorefront } from './StorefrontProvider';
 import { headingFont, sfButton, sfCard } from './ui';
 import {
@@ -18,7 +18,8 @@ import {
 
 /**
  * "Order now" for DZD stores: one product, ordered straight from its page
- * with a name, a phone number and a wilaya. Payment is cash on delivery.
+ * with a name, a phone number and a wilaya. Payment is cash on delivery,
+ * or card when the store only takes cards.
  */
 export function QuickOrderForm({
   product,
@@ -27,7 +28,7 @@ export function QuickOrderForm({
   product: StorefrontProduct;
   quantity: number;
 }) {
-  const { store, messages, href, money } = useStorefront();
+  const { store, messages, href, money, basePath } = useStorefront();
   const router = useRouter();
   const form = useWilayaForm();
   const { price } = useWilayaDelivery(form);
@@ -43,18 +44,15 @@ export function QuickOrderForm({
       const order = await storefrontClient.placeOrder(store.slug, {
         mode: 'wilaya',
         items: [{ productId: product.id, quantity }],
-        paymentMethod: 'CASH_ON_DELIVERY',
+        paymentMethod: store.payments.cashOnDelivery ? 'CASH_ON_DELIVERY' : 'CARD',
+        returnVia: returnVia(basePath),
         ...values,
       });
       setPlaced(true);
-      router.push(href(`/orders/${order.token}`));
+      goToOrder(order, href, router.push);
     } catch (err) {
-      if (err instanceof ApiError && err.code === 'CART_CHANGED') {
-        setError(messages.checkout.cartChanged);
-        router.refresh();
-      } else {
-        setError(messages.checkout.error);
-      }
+      setError(orderErrorMessage(err, messages.checkout));
+      router.refresh();
     }
   };
 

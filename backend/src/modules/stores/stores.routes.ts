@@ -4,6 +4,8 @@ import { requireAuth } from '../../middleware/auth.js';
 import { loadOwnedStore } from '../../middleware/store-ownership.js';
 import { validateBody } from '../../middleware/validate.js';
 import { categoriesRouter } from '../categories/categories.routes.js';
+import { checkoutSettingsRouter } from '../checkout-settings/checkout-settings.routes.js';
+import { getPaymentCapabilities } from '../payments/payments.service.js';
 import { designRouter } from '../design/design.routes.js';
 import { getCapabilities } from '../design/design.service.js';
 import { productsRouter } from '../products/products.routes.js';
@@ -19,6 +21,10 @@ storesRouter.get('/', controller.list);
 storesRouter.get('/design-capabilities', async (_req, res) => {
   res.json({ data: await getCapabilities() });
 });
+// Online payment providers this server is set up for, for the Shipping & payments tab.
+storesRouter.get('/payment-capabilities', (_req, res) => {
+  res.json({ data: getPaymentCapabilities() });
+});
 storesRouter.post('/', validateBody(createStoreSchema), controller.create);
 
 storesRouter.get('/:storeId', loadOwnedStore, controller.get);
@@ -30,3 +36,4 @@ storesRouter.use('/:storeId/products', loadOwnedStore, productsRouter);
 storesRouter.use('/:storeId/categories', loadOwnedStore, categoriesRouter);
 storesRouter.use('/:storeId/uploads', loadOwnedStore, uploadsRouter);
 storesRouter.use('/:storeId/design', loadOwnedStore, designRouter);
+storesRouter.use('/:storeId', loadOwnedStore, checkoutSettingsRouter);

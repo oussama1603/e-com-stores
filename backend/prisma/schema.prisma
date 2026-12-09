@@ -43,6 +43,27 @@ enum PaymentMethod {
   @@map("payment_method")
 }
 
+enum PaymentProvider {
+  STRIPE
+
+  @@map("payment_provider")
+}
+
+enum PaymentStatus {
+  /**
+   * Waiting for the customer on the provider's payment page.
+   */
+  PENDING
+  SUCCEEDED
+  FAILED
+  /**
+   * The payment page timed out without a payment.
+   */
+  EXPIRED
+
+  @@map("payment_status")
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -194,8 +215,9 @@ model Order {
   createdAt          DateTime      @default(now()) @map("created_at")
   updatedAt          DateTime      @updatedAt @map("updated_at")
 
-  store Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  items OrderItem[]
+  store    Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items    OrderItem[]
+  payments Payment[]
 
   @@unique([storeId, orderNumber])
   @@index([storeId, createdAt])
@@ -220,4 +242,29 @@ model OrderItem {
   @@index([orderId])
   @@index([productId])
   @@map("order_items")
+}
+
+/// One online payment attempt for an order (a Stripe Checkout Session). Cash on delivery has none.
+model Payment {
+  id          String          @id @default(cuid())
+  orderId     String          @map("order_id")
+  provider    PaymentProvider @default(STRIPE)
+  status      PaymentStatus   @default(PENDING)
+  amount      Decimal         @db.Decimal(12, 2)
+  currency    String
+  /// Stripe Checkout Session id (cs_...).
+  externalId  String          @unique @map("external_id")
+  /// Hosted payment page, kept so the customer can return to it until it expires.
+  checkoutUrl String?         @map("checkout_url")
+  expiresAt   DateTime        @map("expires_at")
+  /// Stripe PaymentIntent id (pi_...) once paid, to find the payment in the Stripe dashboard.
+  paymentRef  String?         @map("payment_ref")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@index([status, expiresAt])
+  @@map("payments")
 }

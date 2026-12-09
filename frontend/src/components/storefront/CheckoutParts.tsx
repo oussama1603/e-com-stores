@@ -1,9 +1,10 @@
 'use client';
 
-import type { CartQuote } from '@multistore/shared';
-import { ArrowLeft, Loader2, Lock, TriangleAlert } from 'lucide-react';
+import type { CartQuote, PlacedOrder, StorefrontPaymentMethod } from '@multistore/shared';
+import { ArrowLeft, Banknote, CreditCard, Loader2, Lock, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import type { FormEventHandler, ReactNode } from 'react';
+import { ApiError } from '@/lib/api-error';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
 import { stagger } from '@/lib/motion';
@@ -11,6 +12,7 @@ import { useCart } from './CartProvider';
 import { ProductImage } from './ProductCard';
 import { useStorefront } from './StorefrontProvider';
 import { container, headingFont, sfButton, sfCard } from './ui';
+import type { StorefrontContextValue } from './StorefrontProvider';
 
 /** Pieces shared by the standard and the wilaya checkout. */
 
@@ -173,5 +175,100 @@ export function CheckoutSummary({
         {submitting ? m.processing : m.placeOrder}
       </button>
     </aside>
+  );
+}
+
+/** Payment methods this store offers, cash on delivery first. */
+export function availablePayments(
+  store: StorefrontContextValue['store'],
+): StorefrontPaymentMethod[] {
+  return [
+    ...(store.payments.cashOnDelivery ? (['CASH_ON_DELIVERY'] as const) : []),
+    ...(store.payments.card ? (['CARD'] as const) : []),
+  ];
+}
+
+/** Which storefront address the shopper is on, so Stripe sends them back to it. */
+export function returnVia(basePath: string): 'subdomain' | 'path' {
+  return basePath ? 'path' : 'subdomain';
+}
+
+/** After an order is placed: card orders go to the Stripe page, others to the confirmation. */
+export function goToOrder(
+  order: PlacedOrder,
+  href: (path: string) => string,
+  push: (url: string) => void,
+): void {
+  if (order.paymentUrl) window.location.assign(order.paymentUrl);
+  else push(href(`/orders/${order.token}`));
+}
+
+/** The message to show when placing an order failed. */
+export function orderErrorMessage(
+  error: unknown,
+  m: StorefrontContextValue['messages']['checkout'],
+): string {
+  if (error instanceof ApiError && error.code === 'CART_CHANGED') return m.cartChanged;
+  if (error instanceof ApiError && error.code === 'PAYMENT_UNAVAILABLE')
+    return m.paymentUnavailable;
+  return m.error;
+}
+
+/** Cash on delivery and card choices; a single option is shown as selected. */
+export function PaymentOptions({
+  value,
+  onChange,
+}: {
+  value: StorefrontPaymentMethod;
+  onChange: (method: StorefrontPaymentMethod) => void;
+}) {
+  const { store, messages } = useStorefront();
+  const m = messages.checkout;
+  const options = availablePayments(store);
+  if (options.length === 0) {
+    return <p className="text-sm text-(--sf-muted)">{m.noPayment}</p>;
+  }
+  const details = {
+    CASH_ON_DELIVERY: { icon: Banknote, title: m.cashOnDelivery, hint: m.cashOnDeliveryHint },
+    CARD: { icon: CreditCard, title: m.card, hint: m.cardHint },
+  } as const;
+  return (
+    <fieldset className="space-y-3">
+      <legend className="sr-only">{m.paymentSection}</legend>
+      {options.map((method) => {
+        const { icon: Icon, title, hint } = details[method];
+        const selected = value === method;
+        return (
+          <label
+            key={method}
+            className={cn(
+              'flex cursor-pointer items-start gap-3 rounded-(--sf-radius) border p-4 transition-colors',
+              selected
+                ? 'border-(--sf-primary) bg-(--sf-primary-soft)'
+                : 'border-(--sf-border) hover:border-(--sf-primary)',
+            )}
+          >
+            <input
+              type="radio"
+              name="paymentMethod"
+              value={method}
+              checked={selected}
+              onChange={() => onChange(method)}
+              className="mt-0.5 size-4 accent-(--sf-primary)"
+            />
+            <Icon className="size-5 shrink-0 text-(--sf-primary)" aria-hidden />
+            <span>
+              <span className="block text-sm font-medium">{title}</span>
+              <span className="block text-sm text-(--sf-muted)">{hint}</span>
+              {method === 'CARD' && selected && (
+                <span className="mt-2 block text-xs text-(--sf-muted)" dir="auto">
+                  {m.testModeHint}
+                </span>
+              )}
+            </span>
+          </label>
+        );
+      })}
+    </fieldset>
   );
 }

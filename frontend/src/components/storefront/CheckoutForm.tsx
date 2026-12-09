@@ -2,17 +2,25 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { createStandardCheckoutSchema, interpolate } from '@multistore/shared';
-import { Banknote, Loader2 } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, type FieldError, type UseFormRegisterReturn } from 'react-hook-form';
 import type { z } from 'zod';
-import { ApiError } from '@/lib/api-error';
 import { cn } from '@/lib/cn';
 import { storefrontClient } from '@/lib/storefront-client';
 import { useCart } from './CartProvider';
 import { useStorefront } from './StorefrontProvider';
-import { CheckoutLayout, CheckoutPanel, CheckoutSummary } from './CheckoutParts';
+import {
+  availablePayments,
+  CheckoutLayout,
+  CheckoutPanel,
+  CheckoutSummary,
+  goToOrder,
+  orderErrorMessage,
+  PaymentOptions,
+  returnVia,
+} from './CheckoutParts';
 import { useCartQuote } from './use-cart-quote';
 import { container, sfInput } from './ui';
 
@@ -60,7 +68,7 @@ function Field({
 }
 
 export function CheckoutForm() {
-  const { store, messages, href, money } = useStorefront();
+  const { store, messages, href, money, basePath } = useStorefront();
   const { lines, ready, clear } = useCart();
   const router = useRouter();
   const m = messages.checkout;
@@ -73,24 +81,26 @@ export function CheckoutForm() {
   type FormOutput = z.output<typeof schema>;
 
   const methods = store.shippingMethods;
-  const payments = store.payments.cashOnDelivery ? (['CASH_ON_DELIVERY'] as const) : [];
+  const payments = availablePayments(store);
 
   const {
     register,
     handleSubmit,
     watch,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormInput, unknown, FormOutput>({
     resolver: zodResolver(schema),
     defaultValues: {
       shippingMethodId: methods[0]?.id ?? '',
-      paymentMethod: 'CASH_ON_DELIVERY',
+      paymentMethod: payments[0] ?? 'CASH_ON_DELIVERY',
       customer: { name: '', email: '', phone: '' },
       address: { line1: '', line2: '', city: '', region: '', postalCode: '', country: '' },
     },
   });
 
   const shippingMethodId = watch('shippingMethodId');
+  const paymentMethod = watch('paymentMethod');
   const {
     quote,
     loading,
@@ -124,18 +134,15 @@ export function CheckoutForm() {
       const order = await storefrontClient.placeOrder(store.slug, {
         mode: 'standard',
         ...values,
+        returnVia: returnVia(basePath),
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
       });
       setPlaced(true);
       clear();
-      router.push(href(`/orders/${order.token}`));
+      goToOrder(order, href, router.push);
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'CART_CHANGED') {
-        setFormError(m.cartChanged);
-        void refresh();
-      } else {
-        setFormError(m.error);
-      }
+      setFormError(orderErrorMessage(error, m));
+      void refresh();
     }
   };
 
@@ -281,23 +288,10 @@ export function CheckoutForm() {
       </CheckoutPanel>
 
       <CheckoutPanel index={3} title={m.paymentSection}>
-        {payments.length === 0 ? (
-          <p className="text-sm text-(--sf-muted)">{m.noPayment}</p>
-        ) : (
-          <label className="flex cursor-pointer items-start gap-3 rounded-(--sf-radius) border border-(--sf-primary) bg-(--sf-primary-soft) p-4">
-            <input
-              type="radio"
-              value="CASH_ON_DELIVERY"
-              {...register('paymentMethod')}
-              className="mt-0.5 size-4 accent-(--sf-primary)"
-            />
-            <Banknote className="size-5 shrink-0 text-(--sf-primary)" aria-hidden />
-            <span>
-              <span className="block text-sm font-medium">{m.cashOnDelivery}</span>
-              <span className="block text-sm text-(--sf-muted)">{m.cashOnDeliveryHint}</span>
-            </span>
-          </label>
-        )}
+        <PaymentOptions
+          value={paymentMethod}
+          onChange={(method) => setValue('paymentMethod', method)}
+        />
       </CheckoutPanel>
     </CheckoutLayout>
   );
