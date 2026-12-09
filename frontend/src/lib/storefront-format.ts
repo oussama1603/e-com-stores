@@ -46,12 +46,3 @@ export function storeHref(basePath: string, path = '/'): string {
   if (path === '/' || path === '') return basePath || '/';
   return `${basePath}${path.startsWith('/') ? path : `/${path}`}`;
 }
-
-/**
- * A path inside the store to return to after signing in, such as "/checkout".
- * Anything else (full URLs, "//host", odd characters) falls back to "/account".
- */
-export function safeStorePath(value: unknown, fallback = '/account'): string {
-  if (typeof value !== 'string') return fallback;
-  return /^\/(?!\/)[a-z0-9/-]{0,100}$/i.test(value) ? value : fallback;
-}

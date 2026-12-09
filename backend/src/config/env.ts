@@ -12,11 +12,6 @@ const envSchema = z.object({
     .regex(/^\d+[smhd]$/, { error: 'JWT_EXPIRES_IN must look like 15m, 12h or 7d' })
     .default('7d'),
   COOKIE_NAME: z.string().min(1).default('ms_session'),
-  /** How long a storefront customer stays signed in. */
-  CUSTOMER_SESSION_EXPIRES_IN: z
-    .string()
-    .regex(/^\d+[smhd]$/, { error: 'CUSTOMER_SESSION_EXPIRES_IN must look like 12h or 30d' })
-    .default('30d'),
   FRONTEND_URL: z.url().default('http://localhost:3000'),
   STORAGE_DRIVER: z.enum(['local', 's3']).default('local'),
   UPLOAD_DIR: z.string().min(1).default('uploads'),

@@ -1,11 +1,7 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import {
-  createStandardCheckoutSchema,
-  interpolate,
-  type CustomerAddress,
-} from '@multistore/shared';
+import { createStandardCheckoutSchema, interpolate } from '@multistore/shared';
 import { Banknote, Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -16,14 +12,7 @@ import { cn } from '@/lib/cn';
 import { storefrontClient } from '@/lib/storefront-client';
 import { useCart } from './CartProvider';
 import { useStorefront } from './StorefrontProvider';
-import {
-  CheckoutLayout,
-  CheckoutPanel,
-  CheckoutSummary,
-  initialAddress,
-  SavedAddressPicker,
-  type CheckoutAccount,
-} from './CheckoutParts';
+import { CheckoutLayout, CheckoutPanel, CheckoutSummary } from './CheckoutParts';
 import { useCartQuote } from './use-cart-quote';
 import { container, sfInput } from './ui';
 
@@ -70,18 +59,7 @@ function Field({
   );
 }
 
-function addressFields(address: CustomerAddress | null) {
-  return {
-    line1: address?.line1 ?? '',
-    line2: address?.line2 ?? '',
-    city: address?.city ?? '',
-    region: address?.region ?? '',
-    postalCode: address?.postalCode ?? '',
-    country: address?.country ?? '',
-  };
-}
-
-export function CheckoutForm({ account }: { account: CheckoutAccount }) {
+export function CheckoutForm() {
   const { store, messages, href, money } = useStorefront();
   const { lines, ready, clear } = useCart();
   const router = useRouter();
@@ -97,42 +75,20 @@ export function CheckoutForm({ account }: { account: CheckoutAccount }) {
   const methods = store.shippingMethods;
   const payments = store.payments.cashOnDelivery ? (['CASH_ON_DELIVERY'] as const) : [];
 
-  // Signed-in customers start with their default address and their own details.
-  const initial = initialAddress(account);
-  const [addressId, setAddressId] = useState(initial?.id ?? 'new');
-  const [saveAddress, setSaveAddress] = useState(true);
-
   const {
     register,
     handleSubmit,
     watch,
-    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormInput, unknown, FormOutput>({
     resolver: zodResolver(schema),
     defaultValues: {
       shippingMethodId: methods[0]?.id ?? '',
       paymentMethod: 'CASH_ON_DELIVERY',
-      customer: {
-        name: initial?.fullName || account?.customer.name || '',
-        email: account?.customer.email ?? '',
-        phone: initial?.phone || account?.customer.phone || '',
-      },
-      address: addressFields(initial),
+      customer: { name: '', email: '', phone: '' },
+      address: { line1: '', line2: '', city: '', region: '', postalCode: '', country: '' },
     },
   });
-
-  const pickAddress = (id: string) => {
-    setAddressId(id);
-    const address = account?.addresses.find((a) => a.id === id) ?? null;
-    for (const [key, value] of Object.entries(addressFields(address))) {
-      setValue(`address.${key as keyof ReturnType<typeof addressFields>}`, value, {
-        shouldValidate: false,
-      });
-    }
-    if (address?.fullName) setValue('customer.name', address.fullName);
-    if (address?.phone) setValue('customer.phone', address.phone);
-  };
 
   const shippingMethodId = watch('shippingMethodId');
   const {
@@ -168,7 +124,6 @@ export function CheckoutForm({ account }: { account: CheckoutAccount }) {
       const order = await storefrontClient.placeOrder(store.slug, {
         mode: 'standard',
         ...values,
-        saveAddress: Boolean(account) && addressId === 'new' && saveAddress,
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
       });
       setPlaced(true);
@@ -188,7 +143,6 @@ export function CheckoutForm({ account }: { account: CheckoutAccount }) {
 
   return (
     <CheckoutLayout
-      account={account}
       error={formError}
       onSubmit={handleSubmit(onSubmit)}
       summary={
@@ -233,13 +187,6 @@ export function CheckoutForm({ account }: { account: CheckoutAccount }) {
       </CheckoutPanel>
 
       <CheckoutPanel index={1} title={m.shippingSection}>
-        <SavedAddressPicker
-          account={account}
-          value={addressId}
-          onChange={pickAddress}
-          save={saveAddress}
-          onSaveChange={setSaveAddress}
-        />
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             id={fieldId('line1')}

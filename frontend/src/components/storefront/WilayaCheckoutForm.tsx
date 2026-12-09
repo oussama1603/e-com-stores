@@ -7,14 +7,7 @@ import { ApiError } from '@/lib/api-error';
 import { cn } from '@/lib/cn';
 import { storefrontClient } from '@/lib/storefront-client';
 import { useCart } from './CartProvider';
-import {
-  CheckoutLayout,
-  CheckoutPanel,
-  CheckoutSummary,
-  initialAddress,
-  SavedAddressPicker,
-  type CheckoutAccount,
-} from './CheckoutParts';
+import { CheckoutLayout, CheckoutPanel, CheckoutSummary } from './CheckoutParts';
 import { useStorefront } from './StorefrontProvider';
 import { useCartQuote } from './use-cart-quote';
 import { container } from './ui';
@@ -22,38 +15,16 @@ import {
   WilayaFields,
   useWilayaDelivery,
   useWilayaForm,
-  wilayaCustomer,
   type WilayaFormValues,
-  type WilayaPrefill,
 } from './WilayaFields';
 
 /** Cart checkout for DZD stores: delivery per wilaya, at home or at the office. */
-export function WilayaCheckoutForm({ account }: { account: CheckoutAccount }) {
+export function WilayaCheckoutForm() {
   const { store, messages, href } = useStorefront();
   const { lines, ready, clear } = useCart();
   const router = useRouter();
   const m = messages.checkout;
-  // Signed-in customers start with their default address, or at least their name and phone.
-  const initial = initialAddress(account);
-  const prefill: WilayaPrefill | null = initial
-    ? initial
-    : account
-      ? { fullName: account.customer.name, phone: account.customer.phone ?? '', wilaya: null }
-      : null;
-  const form = useWilayaForm(prefill ?? undefined);
-  const [addressId, setAddressId] = useState(initial?.id ?? 'new');
-  const [saveAddress, setSaveAddress] = useState(true);
-
-  const pickAddress = (id: string) => {
-    setAddressId(id);
-    const address = account?.addresses.find((a) => a.id === id);
-    if (!address) return;
-    const customer = wilayaCustomer(address);
-    form.setValue('customer.firstName', customer.firstName);
-    form.setValue('customer.lastName', customer.lastName);
-    form.setValue('customer.phone', customer.phone);
-    form.setValue('delivery.wilaya', address.wilaya ? String(address.wilaya) : '');
-  };
+  const form = useWilayaForm();
   const { code, type, price } = useWilayaDelivery(form);
   const {
     quote,
@@ -88,7 +59,6 @@ export function WilayaCheckoutForm({ account }: { account: CheckoutAccount }) {
         mode: 'wilaya',
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
         paymentMethod: 'CASH_ON_DELIVERY',
-        saveAddress: Boolean(account) && addressId === 'new' && saveAddress,
         ...values,
       });
       setPlaced(true);
@@ -106,7 +76,6 @@ export function WilayaCheckoutForm({ account }: { account: CheckoutAccount }) {
 
   return (
     <CheckoutLayout
-      account={account}
       error={formError}
       onSubmit={form.handleSubmit(onSubmit)}
       summary={
@@ -120,13 +89,6 @@ export function WilayaCheckoutForm({ account }: { account: CheckoutAccount }) {
       }
     >
       <CheckoutPanel index={0} title={m.shippingSection}>
-        <SavedAddressPicker
-          account={account}
-          value={addressId}
-          onChange={pickAddress}
-          save={saveAddress}
-          onSaveChange={setSaveAddress}
-        />
         <WilayaFields form={form} idPrefix="checkout" />
       </CheckoutPanel>
       <CheckoutPanel index={1} title={m.paymentSection}>

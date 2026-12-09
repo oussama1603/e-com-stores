@@ -1,7 +1,7 @@
 'use client';
 
-import type { CartQuote, CustomerAddress, StorefrontCustomer } from '@multistore/shared';
-import { ArrowLeft, Loader2, Lock, TriangleAlert, UserRound } from 'lucide-react';
+import type { CartQuote } from '@multistore/shared';
+import { ArrowLeft, Loader2, Lock, TriangleAlert } from 'lucide-react';
 import Link from 'next/link';
 import type { FormEventHandler, ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -10,8 +10,7 @@ import { stagger } from '@/lib/motion';
 import { useCart } from './CartProvider';
 import { ProductImage } from './ProductCard';
 import { useStorefront } from './StorefrontProvider';
-import { addressLines } from './account/address-lines';
-import { container, headingFont, sfButton, sfCard, sfInput } from './ui';
+import { container, headingFont, sfButton, sfCard } from './ui';
 
 /** Pieces shared by the standard and the wilaya checkout. */
 
@@ -37,10 +36,8 @@ export function CheckoutLayout({
   error,
   onSubmit,
   summary,
-  account,
   children,
 }: {
-  account: CheckoutAccount;
   error: string | null;
   onSubmit: FormEventHandler<HTMLFormElement>;
   summary: ReactNode;
@@ -58,9 +55,6 @@ export function CheckoutLayout({
         {m.backToCart}
       </Link>
       <h1 className={cn(headingFont, 'text-3xl font-semibold tracking-tight')}>{m.title}</h1>
-      <div className="mt-2">
-        <CheckoutAccountNote account={account} />
-      </div>
 
       <form noValidate onSubmit={onSubmit} className="mt-8 grid gap-8 lg:grid-cols-[1fr_380px]">
         <div className="space-y-6">
@@ -179,98 +173,5 @@ export function CheckoutSummary({
         {submitting ? m.processing : m.placeOrder}
       </button>
     </aside>
-  );
-}
-
-/** What the checkout knows about a signed-in customer; null for guests. */
-export type CheckoutAccount = {
-  customer: StorefrontCustomer;
-  addresses: CustomerAddress[];
-} | null;
-
-/** The default saved address, else the newest one. */
-export function initialAddress(account: CheckoutAccount): CustomerAddress | null {
-  return account?.addresses.find((a) => a.isDefault) ?? account?.addresses[0] ?? null;
-}
-
-/** "Signed in as ..." for customers, a sign-in link for guests. */
-export function CheckoutAccountNote({ account }: { account: CheckoutAccount }) {
-  const { messages, href, t } = useStorefront();
-  const m = messages.account;
-  return (
-    <p className="flex items-center gap-2 text-sm text-(--sf-muted)">
-      <UserRound className="size-4 shrink-0" aria-hidden />
-      {account ? (
-        t(m.signedInAs, { email: account.customer.email })
-      ) : (
-        <span>
-          {m.checkoutSignIn}{' '}
-          <Link
-            href={`${href('/account/login')}?next=${encodeURIComponent('/checkout')}`}
-            className="font-medium text-(--sf-primary)"
-          >
-            {m.signIn}
-          </Link>
-        </span>
-      )}
-    </p>
-  );
-}
-
-/**
- * Lets a signed-in customer fill the address from their address book, and
- * offers to save a new one. Renders nothing for guests.
- */
-export function SavedAddressPicker({
-  account,
-  value,
-  onChange,
-  save,
-  onSaveChange,
-}: {
-  account: CheckoutAccount;
-  /** A saved address id, or "new". */
-  value: string;
-  onChange: (id: string) => void;
-  save: boolean;
-  onSaveChange: (save: boolean) => void;
-}) {
-  const { store, messages } = useStorefront();
-  const m = messages.account;
-  if (!account) return null;
-  return (
-    <div className="mb-5 space-y-4">
-      {account.addresses.length > 0 && (
-        <div>
-          <label htmlFor="checkout-saved-address" className="mb-1.5 block text-sm font-medium">
-            {m.savedAddress}
-          </label>
-          <select
-            id="checkout-saved-address"
-            value={value}
-            onChange={(e) => onChange(e.target.value)}
-            className={cn(sfInput, 'cursor-pointer')}
-          >
-            {account.addresses.map((address) => (
-              <option key={address.id} value={address.id}>
-                {addressLines(address, store.language).join(', ')}
-              </option>
-            ))}
-            <option value="new">{m.newAddress}</option>
-          </select>
-        </div>
-      )}
-      {value === 'new' && (
-        <label className="flex cursor-pointer items-center gap-2 text-sm">
-          <input
-            type="checkbox"
-            checked={save}
-            onChange={(e) => onSaveChange(e.target.checked)}
-            className="size-4 accent-(--sf-primary)"
-          />
-          {m.saveAddress}
-        </label>
-      )}
-    </div>
   );
 }

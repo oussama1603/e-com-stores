@@ -88,7 +88,6 @@ model Store {
   products        Product[]
   orders          Order[]
   shippingMethods ShippingMethod[]
-  customers       Customer[]
 
   @@index([ownerId, createdAt])
   @@map("stores")
@@ -171,55 +170,9 @@ model ProductImage {
   @@map("product_images")
 }
 
-/// A shopper's account in one store. The same email can have separate accounts in different stores.
-model Customer {
-  id           String   @id @default(cuid())
-  storeId      String   @map("store_id")
-  email        String
-  name         String
-  phone        String?
-  passwordHash String   @map("password_hash")
-  createdAt    DateTime @default(now()) @map("created_at")
-  updatedAt    DateTime @updatedAt @map("updated_at")
-
-  store     Store             @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  addresses CustomerAddress[]
-  orders    Order[]
-
-  @@unique([storeId, email])
-  @@index([storeId, createdAt])
-  @@map("customers")
-}
-
-/// Saved delivery address. Wilaya stores (DZD) fill wilaya and leave the street fields empty.
-model CustomerAddress {
-  id         String   @id @default(cuid())
-  customerId String   @map("customer_id")
-  fullName   String   @map("full_name")
-  phone      String   @default("")
-  line1      String   @default("")
-  line2      String   @default("")
-  city       String   @default("")
-  region     String   @default("")
-  postalCode String   @default("") @map("postal_code")
-  country    String   @default("")
-  /// Wilaya code (1 to 58) for Algerian stores.
-  wilaya     Int?
-  isDefault  Boolean  @default(false) @map("is_default")
-  createdAt  DateTime @default(now()) @map("created_at")
-  updatedAt  DateTime @updatedAt @map("updated_at")
-
-  customer Customer @relation(fields: [customerId], references: [id], onDelete: Cascade)
-
-  @@index([customerId, createdAt])
-  @@map("customer_addresses")
-}
-
 model Order {
   id                 String        @id @default(cuid())
   storeId            String        @map("store_id")
-  /// Set when the order was placed while signed in; guest orders have none.
-  customerId         String?       @map("customer_id")
   /// Sequential per store, shown to customers.
   orderNumber        Int           @map("order_number")
   /// Unguessable id in the customer's confirmation link; never shown in the admin.
@@ -241,13 +194,11 @@ model Order {
   createdAt          DateTime      @default(now()) @map("created_at")
   updatedAt          DateTime      @updatedAt @map("updated_at")
 
-  store    Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
-  customer Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
-  items    OrderItem[]
+  store Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items OrderItem[]
 
   @@unique([storeId, orderNumber])
   @@index([storeId, createdAt])
-  @@index([customerId, createdAt])
   @@index([storeId, status])
   @@map("orders")
 }

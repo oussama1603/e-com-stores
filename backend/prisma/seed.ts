@@ -1,6 +1,6 @@
 /**
- * Development seed: one demo user with five stores, categories, products,
- * about three months of orders and one shopper account. Safe to re-run: the demo user (and, through
+ * Development seed: one demo user with four stores, categories, products and
+ * about three months of orders. Safe to re-run: the demo user (and, through
  * cascades, everything it owns) is deleted and recreated each time.
  */
 import { createStoreBlueprint } from '@multistore/shared';
@@ -12,14 +12,6 @@ import { slugify } from '../src/utils/slug.js';
 export const DEMO_USER = {
   name: 'Demo Owner',
   email: 'demo@multistore.test',
-  password: 'Demo12345',
-} as const;
-
-/** A shopper account in Northwind Outfitters, owning that store's orders placed under her email. */
-export const DEMO_CUSTOMER = {
-  store: 'northwind-outfitters',
-  name: 'Sarah Johnson',
-  email: 'sarah.johnson@example.com',
   password: 'Demo12345',
 } as const;
 
@@ -575,53 +567,7 @@ async function main() {
     );
   }
 
-  await seedDemoCustomer();
-
   console.log(`\nDemo login: ${DEMO_USER.email} / ${DEMO_USER.password}`);
-  console.log(
-    `Demo shopper (${DEMO_CUSTOMER.store}): ${DEMO_CUSTOMER.email} / ${DEMO_CUSTOMER.password}`,
-  );
-}
-
-async function seedDemoCustomer() {
-  const store = await prisma.store.findUniqueOrThrow({ where: { slug: DEMO_CUSTOMER.store } });
-  const customer = await prisma.customer.create({
-    data: {
-      storeId: store.id,
-      name: DEMO_CUSTOMER.name,
-      email: DEMO_CUSTOMER.email,
-      phone: '+1 303 555 0142',
-      passwordHash: await hashPassword(DEMO_CUSTOMER.password),
-      addresses: {
-        create: [
-          {
-            fullName: DEMO_CUSTOMER.name,
-            phone: '+1 303 555 0142',
-            line1: '1450 Larimer Street',
-            line2: 'Apt 4B',
-            city: 'Denver',
-            region: 'CO',
-            postalCode: '80202',
-            country: 'United States',
-            isDefault: true,
-          },
-          {
-            fullName: DEMO_CUSTOMER.name,
-            line1: '210 Pearl Street',
-            city: 'Boulder',
-            region: 'CO',
-            postalCode: '80302',
-            country: 'United States',
-          },
-        ],
-      },
-    },
-  });
-  const { count } = await prisma.order.updateMany({
-    where: { storeId: store.id, customerEmail: DEMO_CUSTOMER.email },
-    data: { customerId: customer.id },
-  });
-  console.log(`Seeded shopper "${DEMO_CUSTOMER.email}" with ${count} orders and 2 addresses`);
 }
 
 main()

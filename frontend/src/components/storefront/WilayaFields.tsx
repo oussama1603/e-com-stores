@@ -25,29 +25,16 @@ export type WilayaFormValues = z.output<Schema>;
 export type WilayaForm = UseFormReturn<WilayaFormInput, unknown, WilayaFormValues>;
 
 /** Form state for a wilaya order: name, phone, wilaya and delivery type. */
-export function useWilayaForm(initial?: WilayaPrefill): WilayaForm {
+export function useWilayaForm(): WilayaForm {
   const { messages } = useStorefront();
   const schema = useMemo(() => wilayaFormSchema(messages.validation), [messages.validation]);
   return useForm<WilayaFormInput, unknown, WilayaFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
-      customer: wilayaCustomer(initial),
-      delivery: { wilaya: initial?.wilaya ? String(initial.wilaya) : '', type: 'HOME' },
+      customer: { firstName: '', lastName: '', phone: '' },
+      delivery: { wilaya: '', type: 'HOME' },
     },
   });
-}
-
-/** Saved details used to fill the form: a name, a phone and a wilaya code. */
-export interface WilayaPrefill {
-  fullName: string;
-  phone: string;
-  wilaya: number | null;
-}
-
-/** Splits "Amine Benali" into first and last name for the form. */
-export function wilayaCustomer(prefill?: WilayaPrefill | null) {
-  const [firstName = '', ...rest] = (prefill?.fullName ?? '').trim().split(/\s+/);
-  return { firstName, lastName: rest.join(' '), phone: prefill?.phone ?? '' };
 }
 
 /** The selected wilaya's prices and the price of the chosen delivery type. */
