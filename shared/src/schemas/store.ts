@@ -1,6 +1,13 @@
 import { z } from 'zod';
-import { isCurrencyForLanguage, LANGUAGE_CODES, STORE_STATUSES } from '../constants/index.js';
+import {
+  getDefaultCurrency,
+  isCurrencyForLanguage,
+  LANGUAGE_CODES,
+  STORE_STATUSES,
+  usesWilayaDelivery,
+} from '../constants/index.js';
 import { paginationQuerySchema } from './common.js';
+import { wilayaRatesSchema } from './shipping.js';
 
 export const languageSchema = z.enum(LANGUAGE_CODES, { error: 'Choose a supported language' });
 export const storeStatusSchema = z.enum(STORE_STATUSES);
@@ -14,15 +21,25 @@ export const storeNameSchema = z
 /**
  * The store builder asks for a name and a language. Languages used in several
  * countries (Arabic) also ask for a currency; when it is left out, the
- * language's default is used.
+ * language's default is used. Stores in Algerian dinars also need their
+ * delivery prices per wilaya, read from the owner's price file.
  */
 export const createStoreSchema = z
   .object({
     name: storeNameSchema,
     language: languageSchema,
     currency: z.string().trim().toUpperCase().optional(),
+    wilayaRates: wilayaRatesSchema.optional(),
   })
   .superRefine((value, ctx) => {
+    const currency = value.currency || getDefaultCurrency(value.language);
+    if (usesWilayaDelivery(currency) && !value.wilayaRates) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['wilayaRates'],
+        message: 'Upload your delivery price file',
+      });
+    }
     if (value.currency && !isCurrencyForLanguage(value.language, value.currency)) {
       ctx.addIssue({
         code: 'custom',

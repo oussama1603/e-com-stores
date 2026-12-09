@@ -265,10 +265,21 @@ Stores that sell in Algerian dinars deliver per wilaya instead of using shipping
 - "Order now" opens a form on the product page: first name, last name, phone, wilaya, and home
   delivery or pickup at the delivery office. The order is placed from there, with no cart.
 - The cart checkout asks for the same details.
-- Each of the 58 wilayas has a home price and an office price. Defaults by zone (Algiers, north,
-  highlands, south, far south) are in `shared/src/constants/algeria.ts`; a store can override
-  them per wilaya in the store's "Shipping & payments" tab (saved in `settings.wilayaDelivery`;
-  an unticked type is stored as null and is not offered).
+- Each of the 58 wilayas has a home delivery price and a stop desk (office pickup) price. The
+  shopper pays the price of the wilaya and delivery type they choose.
+- **Delivery price file.** Creating a store in DZD requires the owner's price file (the API
+  answers `400` on `wilayaRates` without it). Owners can upload a new file later in the store's
+  "Shipping & payments" tab, or edit single prices there.
+  - Formats: Excel `.xlsx` or `.csv` (separated by `;`, `,` or tab). Old `.xls` files must be
+    saved as `.xlsx` first. "Download template" gives a ready CSV with all 58 wilayas.
+  - One row per wilaya. The wilaya can be its number (`16`, `16 - Alger`) or its name in French
+    or Arabic. Columns are found from their titles (`Domicile`, `Home`, `منزل` / `Stop desk`,
+    `Bureau`, `Office`, `مكتب`); without titles, the first price is home and the second is stop
+    desk. Prices may be written `1400`, `1 400`, `1.400` or `1400 DA`.
+  - An empty cell, `-` or `x` means that delivery type is not offered there. Wilayas missing from
+    the file get no delivery, and the checkout does not let shoppers pick them.
+  - The file is read in the browser (`shared/src/constants/wilaya-price-file.ts`) and the owner
+    sees a summary and any problems before anything is saved. Only the prices are sent.
 - Phone numbers must be Algerian (`05`, `06`, `07` mobiles or landlines, with or without
   `+213`). These orders have no email address.
 
@@ -290,8 +301,8 @@ Each store has a "Shipping & payments" tab in the admin:
   Card is only offered when the API has a Stripe key.
 - **Shipping methods** (every currency except DZD): name, description, price (0 shows as
   Free), optional delivery estimate in days, on/off, order shown at checkout.
-- **Delivery prices by wilaya** (DZD stores): home and office price for each of the 58
-  wilayas, with a button to go back to the default prices.
+- **Delivery prices by wilaya** (DZD stores): home and stop desk price for each of the 58
+  wilayas. Upload a new price file, download the current prices as a file, or edit a price.
 
 Admin API, under `/api/stores/<storeId>/`: `GET|POST shipping-methods`,
 `PUT shipping-methods/order`, `PUT|DELETE shipping-methods/<id>`, `PUT payment-settings` and

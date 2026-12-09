@@ -10,6 +10,7 @@ import {
   getLanguage,
   slugify,
   SUPPORTED_LANGUAGES,
+  usesWilayaDelivery,
   type ApiSuccess,
   type CreateStoreInput,
   type DesignCapabilities,
@@ -40,6 +41,7 @@ import { applyApiErrors } from '@/lib/form-errors';
 import { setPendingSource } from '@/components/design/DesignStudio';
 import { SourcePicker, sourceUnavailable } from '@/components/design/SourcePicker';
 import { checkSource, EMPTY_SOURCE, type SourceDraft } from '@/lib/design-client';
+import { WilayaPriceFileInput } from '@/components/checkout-settings/WilayaPriceFileInput';
 import { StorePreview } from './StorePreview';
 
 const DEFAULT_THEME = createDefaultTheme();
@@ -148,7 +150,7 @@ export function CreateStoreForm({
     setValue,
     trigger,
     watch,
-    formState: { errors, isSubmitting, isSubmitSuccessful },
+    formState: { errors, isSubmitting, isSubmitSuccessful, isSubmitted },
   } = useForm<CreateStoreInput>({
     resolver: zodResolver(createStoreSchema),
     defaultValues: { name: '', language: 'en', currency: getDefaultCurrency('en') },
@@ -158,6 +160,7 @@ export function CreateStoreForm({
   const language = watch('language');
   const currency = watch('currency');
   const currencyChoices = getLanguage(language).currencies;
+  const wilayaDelivery = usesWilayaDelivery(currency || getDefaultCurrency(language));
 
   // What the server will generate for this language, shown before submitting.
   const blueprint = useMemo(
@@ -173,7 +176,8 @@ export function CreateStoreForm({
   const submitStore = handleSubmit(async (values) => {
     setFormError(null);
     try {
-      const { data: store } = await api.post<ApiSuccess<StoreDetail>>('/api/stores', values);
+      const body = wilayaDelivery ? values : { ...values, wilayaRates: undefined };
+      const { data: store } = await api.post<ApiSuccess<StoreDetail>>('/api/stores', body);
       if (referenceCheck) {
         // The store exists now with the default template; the AI design follows
         // on the Design tab, and a failed AI call cannot undo the store.
@@ -185,7 +189,9 @@ export function CreateStoreForm({
         router.push(`/stores/${store.id}?created=1`);
       }
     } catch (error) {
-      setFormError(applyApiErrors(error, setError, ['name', 'language', 'currency']));
+      setFormError(
+        applyApiErrors(error, setError, ['name', 'language', 'currency', 'wilayaRates']),
+      );
     }
   });
 
@@ -330,6 +336,21 @@ export function CreateStoreForm({
           ) : null}
         </Section>
 
+        {wilayaDelivery ? (
+          <Section
+            title="Delivery prices"
+            description="Upload the price list of your delivery company. Customers pay the home or stop desk price of their wilaya."
+          >
+            <WilayaPriceFileInput
+              disabled={busy}
+              error={errors.wilayaRates?.message}
+              onChange={(rates) =>
+                setValue('wilayaRates', rates ?? undefined, { shouldValidate: isSubmitted })
+              }
+            />
+          </Section>
+        ) : null}
+
         <Section title="Design" description="How the storefront looks when it opens.">
           <div role="radiogroup" aria-label="Design" className="flex flex-col gap-3">
             <DesignOption
@@ -400,12 +421,20 @@ export function CreateStoreForm({
             <IncludedItem icon={<LayoutTemplate />} title="Storefront pages">
               Home, product listing, product details, cart, checkout and order confirmation.
             </IncludedItem>
-            <IncludedItem icon={<Truck />} title="Shipping methods">
-              Standard ({formatMoney(blueprint.shippingMethods[0]?.price ?? 0, blueprint.currency)},
-              3 to 5 days) and express (
-              {formatMoney(blueprint.shippingMethods[1]?.price ?? 0, blueprint.currency)}, 1 to 2
-              days). You can change prices later.
-            </IncludedItem>
+            {wilayaDelivery ? (
+              <IncludedItem icon={<Truck />} title="Delivery per wilaya">
+                Home delivery and stop desk prices from your file. You can change them later in
+                Shipping &amp; payments.
+              </IncludedItem>
+            ) : (
+              <IncludedItem icon={<Truck />} title="Shipping methods">
+                Standard (
+                {formatMoney(blueprint.shippingMethods[0]?.price ?? 0, blueprint.currency)}, 3 to 5
+                days) and express (
+                {formatMoney(blueprint.shippingMethods[1]?.price ?? 0, blueprint.currency)}, 1 to 2
+                days). You can change prices later.
+              </IncludedItem>
+            )}
             <IncludedItem icon={<CreditCard />} title="Payments">
               Cash on delivery, ready from day one. Card payments can be turned on later.
             </IncludedItem>

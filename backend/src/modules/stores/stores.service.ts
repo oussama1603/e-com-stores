@@ -4,6 +4,8 @@ import {
   isReservedSubdomain,
   parseStoreSettings,
   parseStoreTheme,
+  toWilayaOverrides,
+  usesWilayaDelivery,
   type CreateStoreInput,
   type LanguageCode,
   type Paginated,
@@ -161,7 +163,11 @@ export async function createStore(ownerId: string, input: CreateStoreInput): Pro
           subdomain: address,
           currency: blueprint.currency,
           theme: blueprint.theme,
-          settings: blueprint.settings,
+          // Algerian stores start with the prices from the owner's delivery price file.
+          settings:
+            usesWilayaDelivery(blueprint.currency) && input.wilayaRates
+              ? { ...blueprint.settings, wilayaDelivery: toWilayaOverrides(input.wilayaRates) }
+              : blueprint.settings,
           shippingMethods: { create: blueprint.shippingMethods },
         },
         include: detailInclude,

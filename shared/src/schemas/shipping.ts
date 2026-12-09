@@ -64,18 +64,21 @@ const wilayaPrice = z
   .nullable();
 
 /** Home and office prices for all 58 wilayas; null turns that delivery type off. */
-export const wilayaPricesSchema = z.object({
-  rates: z
-    .array(
-      z.object({
-        code: z.number().int().min(1).max(ALGERIA_WILAYAS.length),
-        home: wilayaPrice,
-        office: wilayaPrice,
-      }),
-    )
-    .length(ALGERIA_WILAYAS.length, { error: 'Send a price for every wilaya' })
-    .refine((rates) => new Set(rates.map((r) => r.code)).size === rates.length, {
-      error: 'Each wilaya must appear once',
+export const wilayaRatesSchema = z
+  .array(
+    z.object({
+      code: z.number().int().min(1).max(ALGERIA_WILAYAS.length),
+      home: wilayaPrice,
+      office: wilayaPrice,
     }),
-});
+  )
+  .length(ALGERIA_WILAYAS.length, { error: 'Send a price for every wilaya' })
+  .refine((rates) => new Set(rates.map((r) => r.code)).size === rates.length, {
+    error: 'Each wilaya must appear once',
+  })
+  .refine((rates) => rates.some((r) => r.home !== null || r.office !== null), {
+    error: 'Deliver to at least one wilaya',
+  });
+
+export const wilayaPricesSchema = z.object({ rates: wilayaRatesSchema });
 export type WilayaPricesInput = z.infer<typeof wilayaPricesSchema>;

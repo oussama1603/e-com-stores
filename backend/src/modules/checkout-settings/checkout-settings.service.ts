@@ -3,10 +3,9 @@
  * methods checkout offers, and per-wilaya delivery prices (DZD stores).
  */
 import {
-  ALGERIA_WILAYAS,
-  DEFAULT_WILAYA_PRICES,
   parseStoreSettings,
   storeSettingsSchema,
+  toWilayaOverrides,
   usesWilayaDelivery,
   type PaymentSettingsInput,
   type ShippingMethod,
@@ -143,14 +142,7 @@ export async function updateWilayaPrices(
   if (!usesWilayaDelivery(store.currency)) {
     throw HttpError.badRequest('Only stores that sell in Algerian dinars deliver per wilaya');
   }
-  const overrides: WilayaRateOverrides = {};
-  for (const rate of input.rates) {
-    const wilaya = ALGERIA_WILAYAS.find((w) => w.code === rate.code)!;
-    const fallback = DEFAULT_WILAYA_PRICES[wilaya.zone];
-    if (rate.home !== fallback.home || rate.office !== fallback.office) {
-      overrides[String(rate.code)] = { home: rate.home, office: rate.office };
-    }
-  }
+  const overrides = toWilayaOverrides(input.rates);
   const next = await saveSettings(store, (s) => ({ ...s, wilayaDelivery: overrides }));
   return next.wilayaDelivery;
 }

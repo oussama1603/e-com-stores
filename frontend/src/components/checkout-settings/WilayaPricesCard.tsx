@@ -4,9 +4,10 @@ import {
   ALGERIA_WILAYAS,
   DEFAULT_WILAYA_PRICES,
   getWilayaRates,
+  type WilayaRate,
   type WilayaRateOverrides,
 } from '@multistore/shared';
-import { Search } from 'lucide-react';
+import { Download, Search, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -16,6 +17,7 @@ import { api } from '@/lib/api-client';
 import { errorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/cn';
 import { SettingsCard } from './SettingsCard';
+import { downloadPriceTemplate, WilayaPriceFileInput } from './WilayaPriceFileInput';
 
 const ZONE_LABELS: Record<string, string> = {
   algiers: 'Algiers',
@@ -41,8 +43,8 @@ const cell = (price: number | null, fallback: number): PriceCell => ({
   text: String(price ?? fallback),
 });
 
-function toRows(overrides: WilayaRateOverrides): Row[] {
-  return getWilayaRates(overrides).map((rate) => {
+function toRows(rates: WilayaRate[]): Row[] {
+  return rates.map((rate) => {
     const zone = ALGERIA_WILAYAS.find((w) => w.code === rate.code)!.zone;
     const fallback = DEFAULT_WILAYA_PRICES[zone];
     return {
@@ -71,7 +73,9 @@ export function WilayaPricesCard({
 }) {
   const router = useRouter();
   const toast = useToast();
-  const initial = useMemo(() => toRows(overrides), [overrides]);
+  const initial = useMemo(() => toRows(getWilayaRates(overrides)), [overrides]);
+  const [importing, setImporting] = useState(false);
+  const [imported, setImported] = useState<WilayaRate[] | null>(null);
   const [rows, setRows] = useState<Row[]>(initial);
   const [filter, setFilter] = useState('');
   const [saving, setSaving] = useState(false);
@@ -148,12 +152,9 @@ export function WilayaPricesCard({
   return (
     <SettingsCard
       title="Delivery prices by wilaya"
-      description="Prices in DZD for home delivery and pickup at the delivery office. Untick a box to stop offering that delivery type in a wilaya."
+      description="Prices in DZD for home delivery and stop desk pickup. Upload a new price file or edit a price below; untick a box to stop offering that delivery type in a wilaya."
       footer={
         <>
-          <Button variant="outline" disabled={saving} onClick={() => setRows(toRows({}))}>
-            Reset to default prices
-          </Button>
           <Button variant="outline" disabled={!dirty || saving} onClick={() => setRows(initial)}>
             Discard changes
           </Button>
@@ -166,6 +167,58 @@ export function WilayaPricesCard({
       <div className="flex flex-col gap-4">
         {error ? <Alert tone="error">{error}</Alert> : null}
         {invalid ? <Alert tone="warning">Some prices are empty or not valid numbers.</Alert> : null}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            size="sm"
+            variant={importing ? 'secondary' : 'outline'}
+            icon={<Upload className="size-4" />}
+            disabled={saving}
+            onClick={() => {
+              setImporting((v) => !v);
+              setImported(null);
+            }}
+          >
+            Upload price file
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<Download className="size-4" />}
+            onClick={() => downloadPriceTemplate(getWilayaRates(overrides))}
+          >
+            Download current prices
+          </Button>
+        </div>
+        {importing ? (
+          <div className="enter-up flex flex-col gap-3 rounded-lg border border-violet-200 bg-violet-50/30 p-4">
+            <WilayaPriceFileInput disabled={saving} onChange={setImported} />
+            <div className="flex flex-wrap justify-end gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setImporting(false);
+                  setImported(null);
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                size="sm"
+                disabled={!imported}
+                onClick={() => {
+                  if (!imported) return;
+                  setRows(toRows(imported));
+                  setImporting(false);
+                  setImported(null);
+                  toast.success('Prices filled in from the file', 'Check them, then save.');
+                }}
+              >
+                Use these prices
+              </Button>
+            </div>
+          </div>
+        ) : null}
         <div className="relative max-w-xs">
           <Search
             className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
@@ -187,7 +240,7 @@ export function WilayaPricesCard({
                 <th className="px-4 py-2.5 text-start">Wilaya</th>
                 <th className="px-4 py-2.5 text-start">Zone</th>
                 <th className="px-4 py-2.5 text-start">Home</th>
-                <th className="px-4 py-2.5 text-start">Office</th>
+                <th className="px-4 py-2.5 text-start">Stop desk</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -205,7 +258,9 @@ export function WilayaPricesCard({
                     </td>
                     <td className="px-4 py-2 text-slate-500">{ZONE_LABELS[w.zone]}</td>
                     <td className="px-4 py-2">{priceInput(row, 'home', `${w.name} home`)}</td>
-                    <td className="px-4 py-2">{priceInput(row, 'office', `${w.name} office`)}</td>
+                    <td className="px-4 py-2">
+                      {priceInput(row, 'office', `${w.name} stop desk`)}
+                    </td>
                   </tr>
                 );
               })}
