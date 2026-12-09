@@ -141,7 +141,7 @@ with everything a working shop needs (`shared/src/store-defaults.ts`):
 - an address: a slug that doubles as the subdomain, made from the name. Names with no Latin
   letters get `store-<code>`; taken and reserved names (`www`, `api`, `admin` and others) get a
   short code added.
-- the currency of the language (USD, EUR, SAR or ILS), which the owner can change later.
+- the currency of the language (USD, EUR or SAR), which the owner can change later.
 - the blue and white theme.
 - footer pages (About, Terms, Privacy, Shipping and returns) written in the store language.
 - standard and express shipping methods, named in the store language and priced in its currency.

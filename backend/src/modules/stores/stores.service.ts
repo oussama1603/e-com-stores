@@ -130,7 +130,7 @@ async function isAddressTaken(candidate: string): Promise<boolean> {
 
 /** The address a store name starts from, before checking that it is free. */
 function addressBase(name: string): string {
-  // Names with no Latin letters (Arabic, Hebrew, ...) slugify to nothing: give them
+  // Names with no Latin letters (such as Arabic) slugify to nothing: give them
   // "store-<random>" instead of a bare "store".
   const fromName = slugify(name, '');
   if (!fromName) return `store-${randomSuffix()}`;

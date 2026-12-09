@@ -12,12 +12,11 @@ import de from './de.json' with { type: 'json' };
 import en from './en.json' with { type: 'json' };
 import es from './es.json' with { type: 'json' };
 import fr from './fr.json' with { type: 'json' };
-import he from './he.json' with { type: 'json' };
 
 export type Messages = typeof en;
 export type PluralMessage = Partial<Record<Intl.LDMLPluralRule, string>> & { other: string };
 
-const MESSAGES: Record<LanguageCode, Messages> = { en, ar, fr, es, he, de };
+const MESSAGES: Record<LanguageCode, Messages> = { en, ar, fr, es, de };
 
 export function getMessages(language: string): Messages {
   return MESSAGES[language as LanguageCode] ?? en;

@@ -1,6 +1,6 @@
 /**
  * Turns text into a URL-safe slug. Accents are removed; scripts without a
- * Latin form (Arabic, Hebrew, ...) produce an empty result, so callers pass
+ * Latin form (such as Arabic) produce an empty result, so callers pass
  * a fallback.
  */
 export function slugify(input: string, fallback = 'item'): string {

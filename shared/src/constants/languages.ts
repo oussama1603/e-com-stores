@@ -15,7 +15,6 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'ar', defaultCurrency: 'SAR', name: 'Arabic', nativeName: 'العربية', dir: 'rtl' },
   { code: 'fr', defaultCurrency: 'EUR', name: 'French', nativeName: 'Français', dir: 'ltr' },
   { code: 'es', defaultCurrency: 'EUR', name: 'Spanish', nativeName: 'Español', dir: 'ltr' },
-  { code: 'he', defaultCurrency: 'ILS', name: 'Hebrew', nativeName: 'עברית', dir: 'rtl' },
   { code: 'de', defaultCurrency: 'EUR', name: 'German', nativeName: 'Deutsch', dir: 'ltr' },
 ] as const;
 

@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 export const THEME_VERSION = 1;
 
-/** Fonts the storefront can load. Arabic and Hebrew text falls back to a matching script font. */
+/** Fonts the storefront can load. Arabic text falls back to a matching script font. */
 export const THEME_FONTS = [
   { key: 'inter', label: 'Inter', category: 'sans' },
   { key: 'dm-sans', label: 'DM Sans', category: 'sans' },

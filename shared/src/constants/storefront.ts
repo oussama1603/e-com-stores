@@ -45,6 +45,5 @@ export const DEFAULT_SHIPPING_PRICES: Record<string, { standard: number; express
   USD: { standard: 4.99, express: 12.99 },
   EUR: { standard: 4.99, express: 12.99 },
   SAR: { standard: 20, express: 45 },
-  ILS: { standard: 25, express: 55 },
 };
 export const FALLBACK_SHIPPING_PRICES = { standard: 5, express: 15 };
