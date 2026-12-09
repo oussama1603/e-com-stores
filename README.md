@@ -153,10 +153,9 @@ Storefronts and the home page add a few more expressive effects on top (all in
   and `.fade-swap` are the decorative helpers used by the hero, cart badge, stock dot and gallery.
 - The home page intro (`components/landing/OrderJourney.tsx`) is an animated scene built with
   HTML and CSS, not a video file: an order is placed, the owner is told (with a Google Sheet
-  row), it is packed, shipped and delivered. One play lasts 16 seconds. It plays twice, then
-  stops on "Delivered!" with a Replay button. A Pause / Play button is always shown over the
-  scene (clicking the scene works too), and it pauses while scrolled out of view. With reduced
-  motion it shows a still frame of the packed box.
+  row), it is packed, shipped and delivered. It loops every 16 seconds without stopping and has
+  no controls. Only visitors whose device asks for reduced motion see a still frame of the
+  packed box instead.
 
 ## Database
 
