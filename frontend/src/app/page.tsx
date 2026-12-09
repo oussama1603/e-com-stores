@@ -66,7 +66,7 @@ const FEATURES = [
   {
     icon: Globe2,
     title: 'Any language, any direction',
-    text: 'English, French, Arabic, Spanish and German storefronts, with full right-to-left support.',
+    text: 'English, French, Arabic, Spanish, German, Portuguese and Lithuanian storefronts, with full right-to-left support.',
   },
   {
     icon: Truck,
@@ -202,7 +202,7 @@ export default async function LandingPage() {
               </div>
               <dl style={stagger(4)} className="enter-up mt-12 grid max-w-md grid-cols-3 gap-6">
                 {[
-                  ['5', 'languages'],
+                  ['7', 'languages'],
                   ['2', 'ways to get paid'],
                   ['∞', 'stores per account'],
                 ].map(([value, label]) => (

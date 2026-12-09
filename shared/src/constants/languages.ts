@@ -26,6 +26,14 @@ export const SUPPORTED_LANGUAGES = [
   { code: 'fr', currencies: ['EUR'], name: 'French', nativeName: 'Français', dir: 'ltr' },
   { code: 'es', currencies: ['EUR'], name: 'Spanish', nativeName: 'Español', dir: 'ltr' },
   { code: 'de', currencies: ['EUR'], name: 'German', nativeName: 'Deutsch', dir: 'ltr' },
+  {
+    code: 'pt',
+    currencies: ['EUR', 'BRL'],
+    name: 'Portuguese',
+    nativeName: 'Português',
+    dir: 'ltr',
+  },
+  { code: 'lt', currencies: ['EUR'], name: 'Lithuanian', nativeName: 'Lietuvių', dir: 'ltr' },
 ] as const satisfies readonly {
   code: string;
   currencies: readonly [CurrencyCode, ...CurrencyCode[]];

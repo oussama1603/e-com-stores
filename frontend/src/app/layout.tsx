@@ -5,7 +5,7 @@ import { ToastProvider } from '@/components/providers/ToastProvider';
 import '@/styles/bootstrap.scss';
 import './globals.css';
 
-const inter = Inter({ subsets: ['latin'], variable: '--font-inter', display: 'swap' });
+const inter = Inter({ subsets: ['latin', 'latin-ext'], variable: '--font-inter', display: 'swap' });
 
 export const metadata: Metadata = {
   title: { default: 'Multistore', template: '%s | Multistore' },

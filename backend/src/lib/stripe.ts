@@ -45,5 +45,5 @@ export function toStripeAmount(cents: number, currency: string): number {
 
 /** Checkout page languages Stripe offers for our store languages ("auto" otherwise). */
 export function stripeLocale(language: string): Stripe.Checkout.SessionCreateParams.Locale {
-  return (['en', 'fr', 'es', 'de'] as const).find((l) => l === language) ?? 'auto';
+  return (['en', 'fr', 'es', 'de', 'pt', 'lt'] as const).find((l) => l === language) ?? 'auto';
 }

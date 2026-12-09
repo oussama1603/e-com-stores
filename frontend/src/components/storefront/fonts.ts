@@ -18,44 +18,44 @@ import type { ThemeFontKey } from '@multistore/shared';
 const inter = Inter({
   display: 'swap',
   preload: false,
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   variable: '--sf-font-inter',
 });
 const dmSans = DM_Sans({
   display: 'swap',
   preload: false,
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   variable: '--sf-font-dm-sans',
 });
 const poppins = Poppins({
   display: 'swap',
   preload: false,
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   weight: ['400', '500', '600', '700'],
   variable: '--sf-font-poppins',
 });
 const montserrat = Montserrat({
   display: 'swap',
   preload: false,
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   variable: '--sf-font-montserrat',
 });
 const playfair = Playfair_Display({
   display: 'swap',
   preload: false,
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   variable: '--sf-font-playfair',
 });
 const lora = Lora({
   display: 'swap',
   preload: false,
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   variable: '--sf-font-lora',
 });
 const merriweather = Merriweather({
   display: 'swap',
   preload: false,
-  subsets: ['latin'],
+  subsets: ['latin', 'latin-ext'],
   weight: ['400', '700'],
   variable: '--sf-font-merriweather',
 });

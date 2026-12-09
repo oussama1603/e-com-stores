@@ -189,7 +189,8 @@ with everything a working shop needs (`shared/src/store-defaults.ts`):
 - an address: a slug that doubles as the subdomain, made from the name. Names with no Latin
   letters get `store-<code>`; taken and reserved names (`www`, `api`, `admin` and others) get a
   short code added.
-- a currency: USD for English and EUR for French, Spanish and German. Arabic stores choose one
+- a currency: USD for English and EUR for French, Spanish, German and Lithuanian. Portuguese
+  stores choose EUR (default) or BRL (Brazilian real). Arabic stores choose one
   of 13 Arab currencies (SAR by default, also AED, KWD, QAR, BHD, OMR, JOD, IQD, EGP, LYD, TND,
   DZD and MAD). The list and each currency's starting shipping prices are in
   `shared/src/constants/currencies.ts`; the owner can change the currency later.
@@ -449,7 +450,11 @@ The **Orders** and **Customers** tabs of a store (`/stores/<id>/orders`, `/store
 Storefront text lives in `shared/src/locales/<code>.json`. `en.json` is the reference: every
 other file is type-checked against it, so `npm run typecheck` fails when a key is missing.
 Plural strings are objects keyed by `Intl.PluralRules` categories (`one`, `other`, and for
-Arabic also `zero`, `two`, `few` and `many`).
+Arabic also `zero`, `two`, `few` and `many`; for Lithuanian `few` and `many`).
+
+Store languages: English (`en`), Arabic (`ar`, right to left), French (`fr`), Spanish (`es`),
+German (`de`), Portuguese (`pt`) and Lithuanian (`lt`). Storefront fonts load the
+`latin-ext` subset too, so Lithuanian letters (ą, č, ė, š, ž...) use the theme font.
 
 To add a language:
 
@@ -457,6 +462,8 @@ To add a language:
    direction and the currencies it offers (the first is the default).
 2. Copy `en.json` to `<code>.json` and translate it.
 3. Register the file in `shared/src/locales/index.ts`.
+4. If Stripe's payment page speaks it, add the code to `stripeLocale` in
+   `backend/src/lib/stripe.ts`.
 
 ## File uploads
 

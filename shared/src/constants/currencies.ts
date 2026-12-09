@@ -6,6 +6,8 @@
 export const CURRENCIES = [
   { code: 'USD', name: 'US dollar', shipping: { standard: 4.99, express: 12.99 } },
   { code: 'EUR', name: 'Euro', shipping: { standard: 4.99, express: 12.99 } },
+  // Offered to Portuguese stores, next to the euro.
+  { code: 'BRL', name: 'Brazilian real', shipping: { standard: 24.9, express: 59.9 } },
   // Arab currencies, offered to Arabic stores.
   { code: 'SAR', name: 'Saudi riyal', shipping: { standard: 20, express: 45 } },
   { code: 'AED', name: 'UAE dirham', shipping: { standard: 20, express: 45 } },
