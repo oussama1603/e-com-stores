@@ -1,0 +1,173 @@
+// Multi-store e-commerce platform schema.
+// Tables and columns use snake_case in PostgreSQL; Prisma models use camelCase.
+
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum StoreStatus {
+  ACTIVE
+  INACTIVE
+
+  @@map("store_status")
+}
+
+enum ProductStatus {
+  ACTIVE
+  DRAFT
+
+  @@map("product_status")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  DELIVERED
+  CANCELLED
+
+  @@map("order_status")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String   @map("password_hash")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  stores Store[]
+
+  @@map("users")
+}
+
+model Store {
+  id           String      @id @default(cuid())
+  ownerId      String      @map("owner_id")
+  name         String
+  slug         String      @unique
+  /// Language code from shared/src/constants/languages.ts, e.g. "en" or "ar".
+  language     String
+  currency     String      @default("USD")
+  status       StoreStatus @default(ACTIVE)
+  /// Last order number issued; incremented atomically at checkout.
+  orderCounter Int         @default(0) @map("order_counter")
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  categories Category[]
+  products   Product[]
+  orders     Order[]
+
+  @@index([ownerId, createdAt])
+  @@map("stores")
+}
+
+model Category {
+  id        String   @id @default(cuid())
+  storeId   String   @map("store_id")
+  name      String
+  slug      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  store    Store     @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  products Product[]
+
+  @@unique([storeId, slug])
+  @@map("categories")
+}
+
+model Product {
+  id          String        @id @default(cuid())
+  storeId     String        @map("store_id")
+  categoryId  String?       @map("category_id")
+  name        String
+  slug        String
+  description String        @default("")
+  price       Decimal       @db.Decimal(12, 2)
+  stock       Int           @default(0)
+  sku         String
+  status      ProductStatus @default(DRAFT)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+
+  store      Store          @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  category   Category?      @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  images     ProductImage[]
+  orderItems OrderItem[]
+
+  @@unique([storeId, sku])
+  @@unique([storeId, slug])
+  @@index([storeId, status])
+  @@index([storeId, createdAt])
+  @@index([storeId, stock])
+  @@index([categoryId])
+  @@map("products")
+}
+
+model ProductImage {
+  id         String   @id @default(cuid())
+  productId  String   @map("product_id")
+  url        String
+  /// Storage provider key, used to delete the file.
+  storageKey String   @map("storage_key")
+  position   Int      @default(0)
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, position])
+  @@map("product_images")
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  storeId         String      @map("store_id")
+  /// Sequential per store, shown to customers.
+  orderNumber     Int         @map("order_number")
+  customerName    String      @map("customer_name")
+  customerEmail   String      @map("customer_email")
+  customerPhone   String?     @map("customer_phone")
+  shippingAddress Json        @map("shipping_address")
+  status          OrderStatus @default(PENDING)
+  subtotal        Decimal     @db.Decimal(12, 2)
+  total           Decimal     @db.Decimal(12, 2)
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  store Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  items OrderItem[]
+
+  @@unique([storeId, orderNumber])
+  @@index([storeId, createdAt])
+  @@index([storeId, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          String  @id @default(cuid())
+  orderId     String  @map("order_id")
+  /// Null once the product is deleted; the snapshot fields keep the history.
+  productId   String? @map("product_id")
+  productName String  @map("product_name")
+  sku         String
+  unitPrice   Decimal @map("unit_price") @db.Decimal(12, 2)
+  quantity    Int
+  lineTotal   Decimal @map("line_total") @db.Decimal(12, 2)
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}

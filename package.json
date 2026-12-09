@@ -1,0 +1,41 @@
+{
+  "name": "multistore",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-store e-commerce management platform",
+  "workspaces": [
+    "shared",
+    "backend",
+    "frontend"
+  ],
+  "engines": {
+    "node": ">=20.19"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w shared",
+    "dev": "npm run build:shared && concurrently -k -n shared,api,web -c blue,cyan,magenta \"npm run dev -w shared\" \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w shared && npm run build -w backend && npm run build -w frontend",
+    "typecheck": "npm run build:shared && npm run typecheck -w backend && npm run typecheck -w frontend",
+    "format": "prettier --write .",
+    "db:generate": "npm run db:generate -w backend",
+    "db:migrate": "npm run db:migrate -w backend",
+    "db:deploy": "npm run db:deploy -w backend",
+    "db:seed": "npm run db:seed -w backend",
+    "db:reset": "npm run db:reset -w backend",
+    "db:studio": "npm run db:studio -w backend",
+    "start": "concurrently -k -n api,web -c cyan,magenta \"npm run start -w backend\" \"npm run start -w frontend\""
+  },
+  "overrides": {
+    "effect": "^3.22.6"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1",
+    "prettier": "^3.6.2",
+    "typescript": "~5.9.3"
+  },
+  "allowScripts": {
+    "prisma@7.10.1": true,
+    "@prisma/engines@7.10.1": true,
+    "esbuild@0.28.2": true
+  }
+}

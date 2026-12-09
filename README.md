@@ -1,0 +1,130 @@
+# Multistore
+
+A platform for creating, managing and monitoring several online stores from one admin area.
+
+| Folder      | What it is                                                   |
+| ----------- | ------------------------------------------------------------ |
+| `backend/`  | Express 5 REST API (TypeScript), Prisma 7 ORM, PostgreSQL    |
+| `frontend/` | Next.js 16 App Router app: admin area and public storefronts |
+| `shared/`   | Zod schemas, types and constants used by both apps           |
+
+## Requirements
+
+- Node.js 20.19 or newer (developed on Node 26)
+- PostgreSQL 16 or newer, either installed locally or through Docker
+
+## Setup
+
+1. Install dependencies (this also generates the Prisma client):
+
+   ```bash
+   npm install
+   ```
+
+2. Start PostgreSQL. Pick one:
+
+   - **Local install**: create an empty database, for example with pgAdmin or:
+     ```bash
+     psql -U postgres -c "CREATE DATABASE multistore;"
+     ```
+   - **Docker**: `docker compose up -d` starts PostgreSQL on port **5433**
+     (user, password and database are all `multistore`).
+
+3. Create the env files from the examples:
+
+   ```bash
+   cp backend/.env.example backend/.env
+   cp frontend/.env.example frontend/.env.local
+   node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"   # paste as JWT_SECRET
+   ```
+
+   In `backend/.env`, `DATABASE_URL` must be a full connection string:
+   `postgresql://USER:PASSWORD@HOST:PORT/DATABASE?schema=public`. If the password contains
+   characters such as `@`, `:`, `/` or `#`, URL-encode them (for example `@` becomes `%40`).
+
+4. Apply migrations and load the sample data:
+
+   ```bash
+   npm run db:deploy
+   npm run db:seed
+   ```
+
+5. Start everything in watch mode (shared package, API and web app):
+
+   ```bash
+   npm run dev
+   ```
+
+   - Web app: http://localhost:3000 (sign in with the demo account below)
+   - API: http://localhost:4000. http://localhost:4000/api/health should return
+     `"database": "ok"`.
+
+## Sample data
+
+`npm run db:seed` creates a demo account. It is safe to run again; it replaces the demo data.
+
+- Email: `demo@multistore.test`
+- Password: `Demo12345`
+
+It owns four stores: Northwind Outfitters (English), an Arabic store (RTL), Maison Lumiere
+(French) and Atelier Berlin (German, inactive). Together they hold 29 products, some of them low
+on stock, and about three months of orders.
+
+## Scripts (run from the repository root)
+
+| Script               | What it does                                                      |
+| -------------------- | ----------------------------------------------------------------- |
+| `npm run dev`        | Builds `shared`, then runs `shared`, API and web app with reload  |
+| `npm run build`      | Production build of all three packages                            |
+| `npm start`          | Runs the production builds of the API and web app                 |
+| `npm run typecheck`  | Type-checks everything                                            |
+| `npm run db:migrate` | Creates and applies a new migration after editing `schema.prisma` |
+| `npm run db:deploy`  | Applies existing migrations (CI and production)                   |
+| `npm run db:seed`    | Loads the sample data                                             |
+| `npm run db:reset`   | Drops the database, re-applies migrations and re-seeds            |
+| `npm run db:studio`  | Opens Prisma Studio to browse the data                            |
+
+## API conventions
+
+- Every route is under `/api`.
+- Success: `{ "data": ... }`. Lists add `{ "meta": { page, pageSize, total, totalPages } }`.
+- Errors: `{ "error": { "code", "message", "fields"? } }`, where `fields` maps each invalid field
+  to its messages.
+- Request bodies are validated with the Zod schemas in `shared/`, which the frontend also uses.
+
+## Authentication
+
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/me`.
+- Passwords are hashed with bcrypt (12 rounds). Sign-in and sign-up are rate limited per IP.
+- The session is a JWT in an httpOnly, SameSite=Lax cookie (`COOKIE_NAME`). The browser only
+  talks to the Next.js origin, which proxies `/api` and `/uploads` to Express, so the cookie is
+  first-party and no CORS setup is needed.
+- `frontend/src/proxy.ts` sends visitors without a session cookie to `/login`. The admin layout
+  then verifies the session with the API on every request.
+
+## Styling
+
+Tailwind CSS v4 is the main styling system. Bootstrap (through react-bootstrap) is used only
+for modals, dropdowns, toasts and spinners. To keep them from conflicting:
+
+- Only those Bootstrap components are compiled (`frontend/src/styles/bootstrap.scss`). Bootstrap's
+  grid and utility classes are left out, so no class names collide with Tailwind.
+- Tailwind's preflight is off; Bootstrap reboot is the base reset.
+- Bootstrap sits in its own CSS cascade layer, ordered before Tailwind utilities, so a Tailwind
+  class always overrides a Bootstrap style.
+
+## Database
+
+Tables: `users`, `stores`, `categories`, `products`, `product_images`, `orders`, `order_items`.
+Deleting a user deletes their stores, and deleting a store deletes its categories, products and
+orders. Order items keep a copy of the product name, SKU and price, so deleting or editing a
+product does not change past orders.
+
+A store's language is a plain string checked against `shared/src/constants/languages.ts`.
+Adding a language needs no migration.
+
+## File uploads
+
+Uploads go through the `StorageProvider` interface in `backend/src/storage/`. In development,
+`LocalStorageProvider` writes to `backend/uploads/` and the API serves those files at `/uploads`.
+`s3.storage.ts` describes how to add S3. Callers do not need to change.
