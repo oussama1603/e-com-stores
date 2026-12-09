@@ -1,0 +1,177 @@
+{
+  "common": {
+    "home": "Accueil",
+    "shop": "Boutique",
+    "search": "Rechercher",
+    "searchPlaceholder": "Rechercher des produits",
+    "cart": "Panier",
+    "account": "Compte",
+    "contact": "Contact",
+    "menu": "Menu",
+    "close": "Fermer",
+    "loading": "Chargement",
+    "retry": "Réessayer",
+    "backHome": "Retour à l'accueil",
+    "errorTitle": "Une erreur est survenue",
+    "errorBody": "Impossible de charger cette page. Veuillez réessayer dans un instant.",
+    "notFoundTitle": "Page introuvable",
+    "notFoundBody": "La page que vous cherchez n'existe pas ou a été déplacée."
+  },
+  "home": {
+    "heroTitle": "Bienvenue chez {store}",
+    "heroSubtitle": "Des produits choisis avec soin, livrés chez vous.",
+    "heroCta": "Découvrir",
+    "featuredTitle": "Produits à la une",
+    "featuredCta": "Voir tous les produits",
+    "categoriesTitle": "Acheter par catégorie",
+    "bannerTitle": "Des nouveautés chaque semaine",
+    "bannerText": "Revenez souvent pour découvrir les derniers ajouts à notre collection.",
+    "bannerCta": "Parcourir la boutique",
+    "featureShippingTitle": "Livraison rapide",
+    "featureShippingText": "Des options de livraison claires au paiement.",
+    "featureReturnsTitle": "Retours faciles",
+    "featureReturnsText": "Vous avez changé d'avis ? Le retour est simple.",
+    "featureSecureTitle": "Paiement sécurisé",
+    "featureSecureText": "Payez par carte ou à la livraison.",
+    "emptyTitle": "Les produits arrivent bientôt",
+    "emptyBody": "Cette boutique se prépare. Revenez bientôt."
+  },
+  "catalog": {
+    "title": "Tous les produits",
+    "productCount": {
+      "one": "{count} produit",
+      "other": "{count} produits"
+    },
+    "filters": "Filtres",
+    "category": "Catégorie",
+    "allCategories": "Toutes les catégories",
+    "sort": "Trier par",
+    "sortNewest": "Nouveautés",
+    "sortPriceAsc": "Prix croissant",
+    "sortPriceDesc": "Prix décroissant",
+    "sortName": "Nom",
+    "inStockOnly": "En stock uniquement",
+    "noResultsTitle": "Aucun produit trouvé",
+    "noResultsBody": "Essayez une autre recherche ou retirez des filtres.",
+    "clearFilters": "Effacer les filtres",
+    "previous": "Précédent",
+    "next": "Suivant"
+  },
+  "product": {
+    "addToCart": "Ajouter au panier",
+    "addedToCart": "Ajouté au panier",
+    "inStock": "En stock",
+    "lowStock": "Plus que {count} en stock",
+    "outOfStock": "Rupture de stock",
+    "quantity": "Quantité",
+    "description": "Description",
+    "sku": "Référence",
+    "relatedTitle": "Vous aimerez aussi"
+  },
+  "cart": {
+    "title": "Votre panier",
+    "emptyTitle": "Votre panier est vide",
+    "emptyBody": "Ajoutez des produits pour commencer.",
+    "continueShopping": "Continuer vos achats",
+    "subtotal": "Sous-total",
+    "shipping": "Livraison",
+    "shippingAtCheckout": "Calculée au paiement",
+    "total": "Total",
+    "checkout": "Passer commande",
+    "remove": "Retirer",
+    "itemCount": {
+      "one": "{count} article",
+      "other": "{count} articles"
+    }
+  },
+  "checkout": {
+    "title": "Paiement",
+    "contactSection": "Coordonnées",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "fullName": "Nom complet",
+    "shippingSection": "Adresse de livraison",
+    "address1": "Adresse",
+    "address2": "Appartement, bâtiment (facultatif)",
+    "city": "Ville",
+    "region": "Région",
+    "postalCode": "Code postal",
+    "country": "Pays",
+    "shippingMethod": "Mode de livraison",
+    "deliveryEstimate": "{min} à {max} jours ouvrés",
+    "paymentSection": "Paiement",
+    "cashOnDelivery": "Paiement à la livraison",
+    "cashOnDeliveryHint": "Payez à la réception de votre commande.",
+    "card": "Carte bancaire",
+    "cardHint": "Vous serez redirigé vers une page de paiement sécurisée.",
+    "orderSummary": "Récapitulatif",
+    "placeOrder": "Valider la commande",
+    "processing": "Commande en cours",
+    "free": "Gratuit"
+  },
+  "confirmation": {
+    "title": "Merci pour votre commande",
+    "body": "Votre commande {number} a bien été reçue.",
+    "emailNote": "Une confirmation sera envoyée à {email}.",
+    "continue": "Continuer vos achats"
+  },
+  "account": {
+    "title": "Mon compte",
+    "signIn": "Se connecter",
+    "signOut": "Se déconnecter",
+    "register": "Créer un compte",
+    "name": "Nom",
+    "email": "E-mail",
+    "password": "Mot de passe",
+    "noAccount": "Nouveau client ?",
+    "haveAccount": "Vous avez déjà un compte ?",
+    "orders": "Historique des commandes",
+    "noOrders": "Vous n'avez pas encore passé de commande.",
+    "addresses": "Adresses enregistrées",
+    "noAddresses": "Vous n'avez aucune adresse enregistrée.",
+    "addAddress": "Ajouter une adresse",
+    "defaultAddress": "Par défaut"
+  },
+  "contact": {
+    "title": "Nous contacter",
+    "body": "Une question sur une commande ou un produit ? Nous sommes là pour vous aider.",
+    "email": "E-mail",
+    "phone": "Téléphone",
+    "address": "Adresse"
+  },
+  "footer": {
+    "about": "À propos",
+    "terms": "Conditions générales de vente",
+    "privacy": "Politique de confidentialité",
+    "shippingReturns": "Livraison et retours",
+    "contact": "Contact",
+    "rights": "{year} {store}. Tous droits réservés."
+  },
+  "offline": {
+    "title": "Nous revenons bientôt",
+    "body": "{store} est fermée pour le moment. Revenez plus tard."
+  },
+  "validation": {
+    "required": "Ce champ est obligatoire",
+    "invalidEmail": "Saisissez une adresse e-mail valide",
+    "passwordTooShort": "Utilisez au moins 8 caractères"
+  },
+  "defaults": {
+    "shipping": {
+      "standardName": "Livraison standard",
+      "standardDescription": "Livrée par notre transporteur habituel.",
+      "expressName": "Livraison express",
+      "expressDescription": "Préparation prioritaire et livraison plus rapide."
+    },
+    "pages": {
+      "aboutTitle": "À propos",
+      "aboutBody": "{store} est une boutique en ligne indépendante. Nous choisissons chaque produit avec soin et voulons rendre la commande simple, de la visite à la livraison.\n\nMerci de votre confiance.",
+      "termsTitle": "Conditions générales de vente",
+      "termsBody": "Ces conditions s'appliquent à toute commande passée auprès de {store}. En passant commande, vous les acceptez.\n\nLes prix sont indiqués dans la devise de la boutique, taxes applicables comprises. Une commande est confirmée dès que nous l'avons acceptée et, pour un paiement par carte, dès réception du paiement.\n\nNous pouvons modifier ces conditions. La version publiée sur cette page au moment de votre commande s'applique.",
+      "privacyTitle": "Politique de confidentialité",
+      "privacyBody": "{store} ne collecte que les informations nécessaires au traitement de vos commandes : votre nom, vos coordonnées et votre adresse de livraison.\n\nNous les utilisons pour livrer vos commandes et vous contacter à leur sujet. Nous ne vendons pas vos données personnelles. Les paiements par carte sont traités par notre prestataire de paiement ; nous ne conservons jamais les numéros de carte.\n\nVous pouvez à tout moment nous demander d'accéder à vos données, de les corriger ou de les supprimer.",
+      "shippingReturnsTitle": "Livraison et retours",
+      "shippingReturnsBody": "Les commandes sont préparées rapidement et expédiées avec le mode choisi au paiement. Les délais estimés sont affichés avant le paiement.\n\nSi vous n'êtes pas satisfait, contactez-nous dans les 14 jours suivant la livraison pour organiser un retour. Les articles doivent être inutilisés et dans leur emballage d'origine."
+    }
+  }
+}

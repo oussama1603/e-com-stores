@@ -19,7 +19,7 @@ export async function create(req: Request, res: Response): Promise<void> {
 }
 
 export async function get(req: Request, res: Response): Promise<void> {
-  res.json({ data: await storesService.getStoreSummary(ownedStore(req).id) });
+  res.json({ data: await storesService.getStoreDetail(ownedStore(req).id) });
 }
 
 export async function update(req: Request, res: Response): Promise<void> {

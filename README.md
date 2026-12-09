@@ -115,13 +115,58 @@ for modals, dropdowns, toasts and spinners. To keep them from conflicting:
 
 ## Database
 
-Tables: `users`, `stores`, `categories`, `products`, `product_images`, `orders`, `order_items`.
-Deleting a user deletes their stores, and deleting a store deletes its categories, products and
-orders. Order items keep a copy of the product name, SKU and price, so deleting or editing a
+Tables: `users`, `stores`, `shipping_methods`, `categories`, `products`, `product_images`,
+`orders`, `order_items`. Deleting a user deletes their stores, and deleting a store deletes its
+shipping methods, categories, products and orders. Order items keep a copy of the product name, SKU and price, so deleting or editing a
 product does not change past orders.
 
 A store's language is a plain string checked against `shared/src/constants/languages.ts`.
 Adding a language needs no migration.
+
+Each store also keeps two JSON documents, both validated with Zod before they are saved:
+
+- `theme`: colors, fonts, corner radius, spacing, header, product card and footer styles, and the
+  ordered list of home page sections (`shared/src/schemas/theme.ts`).
+- `settings`: public contact details, payment options and the footer pages
+  (`shared/src/schemas/store-settings.ts`).
+
+A stored value that is missing or invalid is read as the default, so a storefront never breaks
+on bad data.
+
+## Store builder
+
+"Create store" asks only for a name and a language. In one transaction the API creates the store
+with everything a working shop needs (`shared/src/store-defaults.ts`):
+
+- an address: a slug that doubles as the subdomain, made from the name. Names with no Latin
+  letters get `store-<code>`; taken and reserved names (`www`, `api`, `admin` and others) get a
+  short code added.
+- the currency of the language (USD, EUR, SAR or ILS), which the owner can change later.
+- the blue and white theme.
+- footer pages (About, Terms, Privacy, Shipping and returns) written in the store language.
+- standard and express shipping methods, named in the store language and priced in its currency.
+- cash on delivery turned on.
+
+### Storefront addresses
+
+Every store answers on `<subdomain>.<STOREFRONT_ROOT_DOMAIN>`, with
+`<STOREFRONT_ROOT_DOMAIN>/store/<slug>` as a fallback. In development that is
+`http://<subdomain>.localhost:3000`; browsers resolve `*.localhost` on their own, so no hosts
+file is needed. Set `STOREFRONT_ROOT_DOMAIN` and `STOREFRONT_PROTOCOL` in `frontend/.env.local`.
+
+### Translations
+
+Storefront text lives in `shared/src/locales/<code>.json`. `en.json` is the reference: every
+other file is type-checked against it, so `npm run typecheck` fails when a key is missing.
+Plural strings are objects keyed by `Intl.PluralRules` categories (`one`, `other`, and for
+Arabic also `zero`, `two`, `few` and `many`).
+
+To add a language:
+
+1. Add it to `SUPPORTED_LANGUAGES` in `shared/src/constants/languages.ts`, with its text
+   direction and default currency.
+2. Copy `en.json` to `<code>.json` and translate it.
+3. Register the file in `shared/src/locales/index.ts`.
 
 ## File uploads
 

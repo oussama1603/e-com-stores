@@ -1,0 +1,177 @@
+{
+  "common": {
+    "home": "Startseite",
+    "shop": "Shop",
+    "search": "Suchen",
+    "searchPlaceholder": "Produkte suchen",
+    "cart": "Warenkorb",
+    "account": "Konto",
+    "contact": "Kontakt",
+    "menu": "Menü",
+    "close": "Schließen",
+    "loading": "Wird geladen",
+    "retry": "Erneut versuchen",
+    "backHome": "Zur Startseite",
+    "errorTitle": "Etwas ist schiefgelaufen",
+    "errorBody": "Diese Seite konnte nicht geladen werden. Bitte versuchen Sie es gleich noch einmal.",
+    "notFoundTitle": "Seite nicht gefunden",
+    "notFoundBody": "Die gesuchte Seite existiert nicht oder wurde verschoben."
+  },
+  "home": {
+    "heroTitle": "Willkommen bei {store}",
+    "heroSubtitle": "Sorgfältig ausgewählte Produkte, direkt zu Ihnen geliefert.",
+    "heroCta": "Jetzt einkaufen",
+    "featuredTitle": "Ausgewählte Produkte",
+    "featuredCta": "Alle Produkte ansehen",
+    "categoriesTitle": "Nach Kategorie einkaufen",
+    "bannerTitle": "Jede Woche Neuheiten",
+    "bannerText": "Schauen Sie regelmäßig vorbei, um die neuesten Produkte unserer Kollektion zu entdecken.",
+    "bannerCta": "Zum Shop",
+    "featureShippingTitle": "Schnelle Lieferung",
+    "featureShippingText": "Klare Versandoptionen an der Kasse.",
+    "featureReturnsTitle": "Einfache Rückgabe",
+    "featureReturnsText": "Meinung geändert? Die Rückgabe ist unkompliziert.",
+    "featureSecureTitle": "Sichere Zahlung",
+    "featureSecureText": "Zahlen Sie per Karte oder per Nachnahme.",
+    "emptyTitle": "Produkte sind unterwegs",
+    "emptyBody": "Dieser Shop wird gerade eingerichtet. Schauen Sie bald wieder vorbei."
+  },
+  "catalog": {
+    "title": "Alle Produkte",
+    "productCount": {
+      "one": "{count} Produkt",
+      "other": "{count} Produkte"
+    },
+    "filters": "Filter",
+    "category": "Kategorie",
+    "allCategories": "Alle Kategorien",
+    "sort": "Sortieren nach",
+    "sortNewest": "Neueste",
+    "sortPriceAsc": "Preis aufsteigend",
+    "sortPriceDesc": "Preis absteigend",
+    "sortName": "Name",
+    "inStockOnly": "Nur verfügbare Artikel",
+    "noResultsTitle": "Keine Produkte gefunden",
+    "noResultsBody": "Versuchen Sie eine andere Suche oder entfernen Sie Filter.",
+    "clearFilters": "Filter zurücksetzen",
+    "previous": "Zurück",
+    "next": "Weiter"
+  },
+  "product": {
+    "addToCart": "In den Warenkorb",
+    "addedToCart": "Zum Warenkorb hinzugefügt",
+    "inStock": "Auf Lager",
+    "lowStock": "Nur noch {count} verfügbar",
+    "outOfStock": "Ausverkauft",
+    "quantity": "Menge",
+    "description": "Beschreibung",
+    "sku": "Artikelnummer",
+    "relatedTitle": "Das könnte Ihnen auch gefallen"
+  },
+  "cart": {
+    "title": "Ihr Warenkorb",
+    "emptyTitle": "Ihr Warenkorb ist leer",
+    "emptyBody": "Legen Sie Produkte in den Warenkorb, um zu beginnen.",
+    "continueShopping": "Weiter einkaufen",
+    "subtotal": "Zwischensumme",
+    "shipping": "Versand",
+    "shippingAtCheckout": "Wird an der Kasse berechnet",
+    "total": "Gesamt",
+    "checkout": "Zur Kasse",
+    "remove": "Entfernen",
+    "itemCount": {
+      "one": "{count} Artikel",
+      "other": "{count} Artikel"
+    }
+  },
+  "checkout": {
+    "title": "Kasse",
+    "contactSection": "Kontakt",
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "fullName": "Vollständiger Name",
+    "shippingSection": "Lieferadresse",
+    "address1": "Adresse",
+    "address2": "Adresszusatz (optional)",
+    "city": "Stadt",
+    "region": "Bundesland oder Region",
+    "postalCode": "Postleitzahl",
+    "country": "Land",
+    "shippingMethod": "Versandart",
+    "deliveryEstimate": "{min} bis {max} Werktage",
+    "paymentSection": "Zahlung",
+    "cashOnDelivery": "Nachnahme",
+    "cashOnDeliveryHint": "Bezahlen Sie bei Lieferung.",
+    "card": "Karte",
+    "cardHint": "Sie werden zu einer sicheren Zahlungsseite weitergeleitet.",
+    "orderSummary": "Bestellübersicht",
+    "placeOrder": "Bestellung aufgeben",
+    "processing": "Bestellung wird aufgegeben",
+    "free": "Kostenlos"
+  },
+  "confirmation": {
+    "title": "Vielen Dank für Ihre Bestellung",
+    "body": "Ihre Bestellung {number} ist eingegangen.",
+    "emailNote": "Eine Bestätigung wird an {email} gesendet.",
+    "continue": "Weiter einkaufen"
+  },
+  "account": {
+    "title": "Mein Konto",
+    "signIn": "Anmelden",
+    "signOut": "Abmelden",
+    "register": "Konto erstellen",
+    "name": "Name",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "noAccount": "Neu hier?",
+    "haveAccount": "Sie haben bereits ein Konto?",
+    "orders": "Bestellverlauf",
+    "noOrders": "Sie haben noch keine Bestellungen aufgegeben.",
+    "addresses": "Gespeicherte Adressen",
+    "noAddresses": "Sie haben keine gespeicherten Adressen.",
+    "addAddress": "Adresse hinzufügen",
+    "defaultAddress": "Standard"
+  },
+  "contact": {
+    "title": "Kontakt",
+    "body": "Fragen zu einer Bestellung oder einem Produkt? Wir helfen Ihnen gern.",
+    "email": "E-Mail",
+    "phone": "Telefon",
+    "address": "Adresse"
+  },
+  "footer": {
+    "about": "Über uns",
+    "terms": "Allgemeine Geschäftsbedingungen",
+    "privacy": "Datenschutzerklärung",
+    "shippingReturns": "Versand und Rückgabe",
+    "contact": "Kontakt",
+    "rights": "{year} {store}. Alle Rechte vorbehalten."
+  },
+  "offline": {
+    "title": "Wir sind bald zurück",
+    "body": "{store} ist derzeit geschlossen. Bitte besuchen Sie uns später wieder."
+  },
+  "validation": {
+    "required": "Dieses Feld ist erforderlich",
+    "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein",
+    "passwordTooShort": "Verwenden Sie mindestens 8 Zeichen"
+  },
+  "defaults": {
+    "shipping": {
+      "standardName": "Standardversand",
+      "standardDescription": "Zustellung durch unseren Standardversanddienst.",
+      "expressName": "Expressversand",
+      "expressDescription": "Bevorzugte Bearbeitung und schnellere Lieferung."
+    },
+    "pages": {
+      "aboutTitle": "Über uns",
+      "aboutBody": "{store} ist ein unabhängiger Onlineshop. Wir wählen jedes Produkt sorgfältig aus und möchten das Einkaufen einfach machen, vom Stöbern bis zur Lieferung.\n\nVielen Dank für Ihren Einkauf.",
+      "termsTitle": "Allgemeine Geschäftsbedingungen",
+      "termsBody": "Diese Bedingungen gelten für alle Bestellungen bei {store}. Mit Ihrer Bestellung stimmen Sie ihnen zu.\n\nDie Preise werden in der Währung des Shops angezeigt und enthalten die geltenden Steuern. Eine Bestellung ist bestätigt, sobald wir sie angenommen haben und, bei Kartenzahlung, sobald die Zahlung eingegangen ist.\n\nWir können diese Bedingungen ändern. Es gilt die Fassung, die zum Zeitpunkt Ihrer Bestellung auf dieser Seite veröffentlicht ist.",
+      "privacyTitle": "Datenschutzerklärung",
+      "privacyBody": "{store} erhebt nur die Daten, die zur Bearbeitung Ihrer Bestellungen nötig sind: Ihren Namen, Ihre Kontaktdaten und Ihre Lieferadresse.\n\nWir nutzen diese Daten, um Ihre Bestellungen zu liefern und Sie dazu zu kontaktieren. Wir verkaufen Ihre personenbezogenen Daten nicht. Kartenzahlungen wickelt unser Zahlungsanbieter ab; wir speichern niemals Kartennummern.\n\nSie können jederzeit Auskunft, Berichtigung oder Löschung Ihrer Daten verlangen.",
+      "shippingReturnsTitle": "Versand und Rückgabe",
+      "shippingReturnsBody": "Bestellungen werden zügig vorbereitet und mit der an der Kasse gewählten Versandart verschickt. Die voraussichtliche Lieferzeit wird vor der Zahlung angezeigt.\n\nWenn Sie nicht zufrieden sind, kontaktieren Sie uns innerhalb von 14 Tagen nach Lieferung, um eine Rücksendung zu vereinbaren. Die Artikel müssen unbenutzt und originalverpackt sein."
+    }
+  }
+}

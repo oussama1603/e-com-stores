@@ -3,6 +3,7 @@
  * about three months of orders. Safe to re-run: the demo user (and, through
  * cascades, everything it owns) is deleted and recreated each time.
  */
+import { createStoreBlueprint } from '@multistore/shared';
 import type { OrderStatus, ProductStatus, StoreStatus } from '../src/generated/prisma/client.js';
 import { hashPassword } from '../src/lib/password.js';
 import { prisma } from '../src/lib/prisma.js';
@@ -372,14 +373,20 @@ const toCents = (amount: number) => Math.round(amount * 100);
 const fromCents = (cents: number) => (cents / 100).toFixed(2);
 
 async function seedStore(ownerId: string, def: SeedStore, random: ReturnType<typeof createRandom>) {
+  // Same starting configuration as a store made with the store builder.
+  const blueprint = createStoreBlueprint(def.name, def.language);
   const store = await prisma.store.create({
     data: {
       ownerId,
       name: def.name,
       slug: def.slug,
+      subdomain: def.slug,
       language: def.language,
       currency: def.currency,
       status: def.status,
+      theme: blueprint.theme,
+      settings: blueprint.settings,
+      shippingMethods: { create: blueprint.shippingMethods },
       // Spread creation dates so the store list has a visible order.
       createdAt: new Date(Date.now() - random.int(95, 180) * 86_400_000),
     },

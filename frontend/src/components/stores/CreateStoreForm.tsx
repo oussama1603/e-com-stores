@@ -1,0 +1,276 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import {
+  createDefaultTheme,
+  createStoreSchema,
+  createStoreBlueprint,
+  slugify,
+  SUPPORTED_LANGUAGES,
+  type ApiSuccess,
+  type CreateStoreInput,
+  type StoreDetail,
+} from '@multistore/shared';
+import {
+  CreditCard,
+  FileText,
+  Globe2,
+  LayoutTemplate,
+  Palette,
+  Store as StoreIcon,
+  Truck,
+} from 'lucide-react';
+import { useRouter } from 'next/navigation';
+import { useMemo, useState, type ReactNode } from 'react';
+import { useForm } from 'react-hook-form';
+import { useToast } from '@/components/providers/ToastProvider';
+import { Alert } from '@/components/ui/Alert';
+import { Button, ButtonLink } from '@/components/ui/Button';
+import { TextField } from '@/components/ui/TextField';
+import { api } from '@/lib/api-client';
+import { cn } from '@/lib/cn';
+import { formatMoney } from '@/lib/format';
+import { applyApiErrors } from '@/lib/form-errors';
+import { StorePreview } from './StorePreview';
+
+const DEFAULT_THEME = createDefaultTheme();
+
+function Section({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) {
+  return (
+    <section className="rounded-xl border border-slate-200 bg-white shadow-card">
+      <div className="border-b border-slate-100 px-5 py-4 sm:px-6">
+        <h2 className="text-base font-semibold text-slate-900">{title}</h2>
+        <p className="mt-0.5 text-sm text-slate-500">{description}</p>
+      </div>
+      <div className="px-5 py-5 sm:px-6">{children}</div>
+    </section>
+  );
+}
+
+function IncludedItem({
+  icon,
+  title,
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  children: ReactNode;
+}) {
+  return (
+    <li className="flex gap-3">
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 [&>svg]:size-4">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-slate-900">{title}</p>
+        <p className="text-sm text-slate-500">{children}</p>
+      </div>
+    </li>
+  );
+}
+
+export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
+  const router = useRouter();
+  const toast = useToast();
+  const [formError, setFormError] = useState<string | null>(null);
+  const {
+    register,
+    handleSubmit,
+    setError,
+    watch,
+    formState: { errors, isSubmitting, isSubmitSuccessful },
+  } = useForm<CreateStoreInput>({
+    resolver: zodResolver(createStoreSchema),
+    defaultValues: { name: '', language: 'en' },
+  });
+
+  const name = watch('name');
+  const language = watch('language');
+
+  // What the server will generate for this language, shown before submitting.
+  const blueprint = useMemo(
+    () => createStoreBlueprint(name.trim() || 'Store', language),
+    [name, language],
+  );
+  const addressPreview = slugify(name, '') || 'your-store';
+  const languageName = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.name ?? 'English';
+
+  const onSubmit = handleSubmit(async (values) => {
+    setFormError(null);
+    try {
+      const { data: store } = await api.post<ApiSuccess<StoreDetail>>('/api/stores', values);
+      toast.success('Store created', `${store.name} is ready to sell.`);
+      router.push(`/stores/${store.id}?created=1`);
+    } catch (error) {
+      setFormError(applyApiErrors(error, setError, ['name', 'language']));
+    }
+  });
+
+  // Stays disabled after success while the next page loads, so the store is not created twice.
+  const busy = isSubmitting || isSubmitSuccessful;
+
+  return (
+    <form
+      noValidate
+      onSubmit={(e) => void onSubmit(e)}
+      className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
+    >
+      <div className="flex min-w-0 flex-col gap-6">
+        {formError ? <Alert tone="error">{formError}</Alert> : null}
+
+        <Section
+          title="Store name"
+          description="Shown in the storefront header, emails and invoices."
+        >
+          <TextField
+            label="Name"
+            placeholder="e.g. Northwind Outfitters"
+            icon={<StoreIcon />}
+            autoFocus
+            autoComplete="off"
+            dir="auto"
+            maxLength={60}
+            error={errors.name?.message}
+            {...register('name')}
+          />
+          <div className="mt-4 flex items-start gap-2.5 rounded-lg bg-slate-50 px-3.5 py-3">
+            <Globe2 className="mt-0.5 size-4 shrink-0 text-slate-400" aria-hidden />
+            <div className="min-w-0 text-sm">
+              <p className="text-slate-500">Storefront address</p>
+              <p className="truncate font-medium text-slate-900" dir="ltr">
+                {addressPreview}.{rootDomain}
+              </p>
+              <p className="mt-0.5 text-xs text-slate-500">
+                Made from the name. If it is already taken, a short code is added.
+              </p>
+            </div>
+          </div>
+        </Section>
+
+        <Section
+          title="Storefront language"
+          description="Every page of the storefront is written in this language."
+        >
+          <fieldset>
+            <legend className="sr-only">Storefront language</legend>
+            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+              {SUPPORTED_LANGUAGES.map((option) => {
+                const checked = language === option.code;
+                return (
+                  <label
+                    key={option.code}
+                    className={cn(
+                      'flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors duration-150',
+                      checked
+                        ? 'border-blue-500 bg-blue-50/60 ring-1 ring-blue-500'
+                        : 'border-slate-200 hover:border-slate-300',
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      value={option.code}
+                      className="mt-1 size-4 accent-blue-600"
+                      {...register('language')}
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="text-sm font-medium text-slate-900"
+                          dir={option.dir}
+                          lang={option.code}
+                        >
+                          {option.nativeName}
+                        </span>
+                        {option.dir === 'rtl' ? (
+                          <span className="rounded border border-slate-200 bg-white px-1.5 text-[11px] font-medium text-slate-500">
+                            RTL
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="mt-0.5 block text-xs text-slate-500">
+                        {option.name}, prices in {option.defaultCurrency}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+          {errors.language?.message ? (
+            <p className="mt-2 text-sm text-red-600">{errors.language.message}</p>
+          ) : null}
+        </Section>
+
+        <Section title="Design" description="How the storefront looks when it opens.">
+          <div className="flex items-center gap-4 rounded-lg border border-blue-500 bg-blue-50/60 p-3.5 ring-1 ring-blue-500">
+            <div className="flex shrink-0 overflow-hidden rounded-md border border-slate-200">
+              {[
+                DEFAULT_THEME.colors.primary,
+                DEFAULT_THEME.colors.primaryHover,
+                DEFAULT_THEME.colors.primarySoft,
+                DEFAULT_THEME.colors.background,
+              ].map((color) => (
+                <span key={color} className="h-9 w-5" style={{ background: color }} />
+              ))}
+            </div>
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-slate-900">Blue and white template</p>
+              <p className="text-sm text-slate-500">
+                A clean layout with a hero, categories, featured products and a banner.
+              </p>
+            </div>
+          </div>
+        </Section>
+      </div>
+
+      <aside className="flex flex-col gap-6 lg:sticky lg:top-24">
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-card">
+          <h2 className="mb-3 text-sm font-semibold text-slate-900">Preview</h2>
+          <StorePreview name={name} language={language} theme={DEFAULT_THEME} />
+        </section>
+
+        <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-card">
+          <h2 className="mb-4 text-sm font-semibold text-slate-900">Included in your store</h2>
+          <ul className="flex flex-col gap-4">
+            <IncludedItem icon={<LayoutTemplate />} title="Storefront pages">
+              Home, product listing, product details, cart, checkout and order confirmation.
+            </IncludedItem>
+            <IncludedItem icon={<Truck />} title="Shipping methods">
+              Standard ({formatMoney(blueprint.shippingMethods[0]?.price ?? 0, blueprint.currency)},
+              3 to 5 days) and express (
+              {formatMoney(blueprint.shippingMethods[1]?.price ?? 0, blueprint.currency)}, 1 to 2
+              days). You can change prices later.
+            </IncludedItem>
+            <IncludedItem icon={<CreditCard />} title="Payments">
+              Cash on delivery, ready from day one. Card payments can be turned on later.
+            </IncludedItem>
+            <IncludedItem icon={<FileText />} title="Footer pages">
+              About, terms, privacy, and shipping and returns, written in {languageName} and ready
+              to edit.
+            </IncludedItem>
+            <IncludedItem icon={<Palette />} title="Theme">
+              Colors, fonts and home page sections you can adjust at any time.
+            </IncludedItem>
+          </ul>
+        </section>
+      </aside>
+
+      <div className="sticky bottom-0 z-20 -mx-4 flex justify-end gap-2 border-t border-slate-200 bg-white/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6 lg:col-span-2 lg:-mx-8 lg:px-8">
+        <ButtonLink href="/stores" variant="outline">
+          Cancel
+        </ButtonLink>
+        <Button type="submit" loading={busy}>
+          {busy ? 'Creating your store' : 'Create store'}
+        </Button>
+      </div>
+    </form>
+  );
+}

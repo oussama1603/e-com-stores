@@ -1,8 +1,14 @@
 import {
+  createStoreBlueprint,
   isLanguageCode,
+  isReservedSubdomain,
+  parseStoreSettings,
+  parseStoreTheme,
   type CreateStoreInput,
   type LanguageCode,
   type Paginated,
+  type ShippingMethod,
+  type StoreDetail,
   type StoreListQuery,
   type StoreSummary,
   type UpdateStoreInput,
@@ -25,6 +31,7 @@ function toSummary(store: StoreWithCounts): StoreSummary {
     id: store.id,
     name: store.name,
     slug: store.slug,
+    subdomain: store.subdomain,
     // Stored as text; anything unexpected falls back to English rather than breaking the UI.
     language: (isLanguageCode(store.language) ? store.language : 'en') as LanguageCode,
     currency: store.currency,
@@ -33,6 +40,38 @@ function toSummary(store: StoreWithCounts): StoreSummary {
     orderCount: store._count.orders,
     createdAt: store.createdAt.toISOString(),
     updatedAt: store.updatedAt.toISOString(),
+  };
+}
+
+const detailInclude = {
+  ...summaryInclude,
+  shippingMethods: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] },
+} satisfies Prisma.StoreInclude;
+
+type StoreWithDetail = Prisma.StoreGetPayload<{ include: typeof detailInclude }>;
+
+function toShippingMethod(row: StoreWithDetail['shippingMethods'][number]): ShippingMethod {
+  return {
+    id: row.id,
+    name: row.name,
+    description: row.description,
+    price: Number(row.price.toString()),
+    minDays: row.minDays,
+    maxDays: row.maxDays,
+    isActive: row.isActive,
+    position: row.position,
+  };
+}
+
+function toDetail(store: StoreWithDetail): StoreDetail {
+  return {
+    ...toSummary(store),
+    customDomain: store.customDomain,
+    logoUrl: store.logoUrl,
+    theme: parseStoreTheme(store.theme),
+    hasThemeDraft: store.themeDraft !== null,
+    settings: parseStoreSettings(store.settings, store.language, store.name),
+    shippingMethods: store.shippingMethods.map(toShippingMethod),
   };
 }
 
@@ -69,33 +108,64 @@ export async function listStores(
   return paginated(rows.map(toSummary), query.page, query.pageSize, total);
 }
 
-export async function getStoreSummary(storeId: string): Promise<StoreSummary> {
+export async function getStoreDetail(storeId: string): Promise<StoreDetail> {
   const store = await prisma.store.findUniqueOrThrow({
     where: { id: storeId },
-    include: summaryInclude,
+    include: detailInclude,
   });
-  return toSummary(store);
+  return toDetail(store);
 }
 
-async function isSlugTaken(slug: string): Promise<boolean> {
-  return (await prisma.store.count({ where: { slug } })) > 0;
+/**
+ * A new store's slug doubles as its subdomain, so a candidate must be free as
+ * both and must not be a label the platform keeps for itself.
+ */
+async function isAddressTaken(candidate: string): Promise<boolean> {
+  if (isReservedSubdomain(candidate)) return true;
+  const count = await prisma.store.count({
+    where: { OR: [{ slug: candidate }, { subdomain: candidate }] },
+  });
+  return count > 0;
 }
 
-export async function createStore(ownerId: string, input: CreateStoreInput): Promise<StoreSummary> {
+/** The address a store name starts from, before checking that it is free. */
+function addressBase(name: string): string {
   // Names with no Latin letters (Arabic, Hebrew, ...) slugify to nothing: give them
   // "store-<random>" instead of a bare "store".
-  const fromName = slugify(input.name, '');
-  const base = fromName || `store-${randomSuffix()}`;
+  const fromName = slugify(name, '');
+  if (!fromName) return `store-${randomSuffix()}`;
+  // A subdomain needs at least 3 characters.
+  return fromName.length < 3 ? `${fromName}-store` : fromName;
+}
 
-  // The unique index is the real guarantee; retry once if two requests race for a slug.
+/**
+ * The instant store builder: creates the store together with everything a
+ * working shop needs (theme, settings and footer pages in its language,
+ * shipping methods in its currency) in one transaction.
+ */
+export async function createStore(ownerId: string, input: CreateStoreInput): Promise<StoreDetail> {
+  const base = addressBase(input.name);
+  const blueprint = createStoreBlueprint(input.name, input.language);
+
+  // The unique indexes are the real guarantee; retry once if two requests race for an address.
   for (let attempt = 0; ; attempt++) {
-    const slug = await uniqueSlug(base, isSlugTaken);
+    const address = await uniqueSlug(base, isAddressTaken);
     try {
       const store = await prisma.store.create({
-        data: { ownerId, name: input.name, language: input.language, slug },
-        include: summaryInclude,
+        data: {
+          ownerId,
+          name: input.name,
+          language: input.language,
+          slug: address,
+          subdomain: address,
+          currency: blueprint.currency,
+          theme: blueprint.theme,
+          settings: blueprint.settings,
+          shippingMethods: { create: blueprint.shippingMethods },
+        },
+        include: detailInclude,
       });
-      return toSummary(store);
+      return toDetail(store);
     } catch (error) {
       const isSlugConflict =
         error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';

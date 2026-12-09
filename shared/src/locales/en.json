@@ -1,0 +1,177 @@
+{
+  "common": {
+    "home": "Home",
+    "shop": "Shop",
+    "search": "Search",
+    "searchPlaceholder": "Search products",
+    "cart": "Cart",
+    "account": "Account",
+    "contact": "Contact",
+    "menu": "Menu",
+    "close": "Close",
+    "loading": "Loading",
+    "retry": "Try again",
+    "backHome": "Back to home",
+    "errorTitle": "Something went wrong",
+    "errorBody": "We could not load this page. Please try again in a moment.",
+    "notFoundTitle": "Page not found",
+    "notFoundBody": "The page you are looking for does not exist or has moved."
+  },
+  "home": {
+    "heroTitle": "Welcome to {store}",
+    "heroSubtitle": "Discover products picked with care, delivered to your door.",
+    "heroCta": "Shop now",
+    "featuredTitle": "Featured products",
+    "featuredCta": "View all products",
+    "categoriesTitle": "Shop by category",
+    "bannerTitle": "New arrivals every week",
+    "bannerText": "Come back often to find the latest additions to our collection.",
+    "bannerCta": "Browse the shop",
+    "featureShippingTitle": "Fast delivery",
+    "featureShippingText": "Clear shipping options at checkout.",
+    "featureReturnsTitle": "Easy returns",
+    "featureReturnsText": "Changed your mind? Returns are simple.",
+    "featureSecureTitle": "Secure payment",
+    "featureSecureText": "Pay by card or cash on delivery.",
+    "emptyTitle": "Products are on their way",
+    "emptyBody": "This store is getting ready. Check back soon."
+  },
+  "catalog": {
+    "title": "All products",
+    "productCount": {
+      "one": "{count} product",
+      "other": "{count} products"
+    },
+    "filters": "Filters",
+    "category": "Category",
+    "allCategories": "All categories",
+    "sort": "Sort by",
+    "sortNewest": "Newest",
+    "sortPriceAsc": "Price: low to high",
+    "sortPriceDesc": "Price: high to low",
+    "sortName": "Name",
+    "inStockOnly": "In stock only",
+    "noResultsTitle": "No products found",
+    "noResultsBody": "Try another search or remove some filters.",
+    "clearFilters": "Clear filters",
+    "previous": "Previous",
+    "next": "Next"
+  },
+  "product": {
+    "addToCart": "Add to cart",
+    "addedToCart": "Added to cart",
+    "inStock": "In stock",
+    "lowStock": "Only {count} left",
+    "outOfStock": "Out of stock",
+    "quantity": "Quantity",
+    "description": "Description",
+    "sku": "SKU",
+    "relatedTitle": "You may also like"
+  },
+  "cart": {
+    "title": "Your cart",
+    "emptyTitle": "Your cart is empty",
+    "emptyBody": "Add some products to get started.",
+    "continueShopping": "Continue shopping",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "shippingAtCheckout": "Calculated at checkout",
+    "total": "Total",
+    "checkout": "Checkout",
+    "remove": "Remove",
+    "itemCount": {
+      "one": "{count} item",
+      "other": "{count} items"
+    }
+  },
+  "checkout": {
+    "title": "Checkout",
+    "contactSection": "Contact",
+    "email": "Email",
+    "phone": "Phone",
+    "fullName": "Full name",
+    "shippingSection": "Shipping address",
+    "address1": "Address",
+    "address2": "Apartment, suite (optional)",
+    "city": "City",
+    "region": "State or region",
+    "postalCode": "Postal code",
+    "country": "Country",
+    "shippingMethod": "Shipping method",
+    "deliveryEstimate": "{min} to {max} business days",
+    "paymentSection": "Payment",
+    "cashOnDelivery": "Cash on delivery",
+    "cashOnDeliveryHint": "Pay when your order arrives.",
+    "card": "Card",
+    "cardHint": "You will be redirected to a secure payment page.",
+    "orderSummary": "Order summary",
+    "placeOrder": "Place order",
+    "processing": "Placing your order",
+    "free": "Free"
+  },
+  "confirmation": {
+    "title": "Thank you for your order",
+    "body": "Your order {number} has been received.",
+    "emailNote": "A confirmation will be sent to {email}.",
+    "continue": "Continue shopping"
+  },
+  "account": {
+    "title": "My account",
+    "signIn": "Sign in",
+    "signOut": "Sign out",
+    "register": "Create account",
+    "name": "Name",
+    "email": "Email",
+    "password": "Password",
+    "noAccount": "New here?",
+    "haveAccount": "Already have an account?",
+    "orders": "Order history",
+    "noOrders": "You have not placed any orders yet.",
+    "addresses": "Saved addresses",
+    "noAddresses": "You have no saved addresses.",
+    "addAddress": "Add address",
+    "defaultAddress": "Default"
+  },
+  "contact": {
+    "title": "Contact us",
+    "body": "Questions about an order or a product? We are happy to help.",
+    "email": "Email",
+    "phone": "Phone",
+    "address": "Address"
+  },
+  "footer": {
+    "about": "About us",
+    "terms": "Terms of service",
+    "privacy": "Privacy policy",
+    "shippingReturns": "Shipping and returns",
+    "contact": "Contact",
+    "rights": "{year} {store}. All rights reserved."
+  },
+  "offline": {
+    "title": "We will be back soon",
+    "body": "{store} is closed for now. Please visit again later."
+  },
+  "validation": {
+    "required": "This field is required",
+    "invalidEmail": "Enter a valid email address",
+    "passwordTooShort": "Use at least 8 characters"
+  },
+  "defaults": {
+    "shipping": {
+      "standardName": "Standard delivery",
+      "standardDescription": "Delivered by our standard carrier.",
+      "expressName": "Express delivery",
+      "expressDescription": "Priority handling and faster delivery."
+    },
+    "pages": {
+      "aboutTitle": "About us",
+      "aboutBody": "{store} is an independent online shop. We choose every product with care and aim to make ordering simple, from browsing to delivery.\n\nThank you for shopping with us.",
+      "termsTitle": "Terms of service",
+      "termsBody": "These terms apply to every order placed with {store}. By placing an order you agree to them.\n\nPrices are shown in the store currency and include the taxes that apply. An order is confirmed once we have accepted it and, for card payments, once the payment has been received.\n\nWe may update these terms. The version published on this page at the time of your order applies.",
+      "privacyTitle": "Privacy policy",
+      "privacyBody": "{store} collects only the information needed to process your orders: your name, contact details and delivery address.\n\nWe use this information to deliver your orders and to contact you about them. We do not sell your personal data. Card payments are handled by our payment provider; we never store card numbers.\n\nYou can ask us at any time to access, correct or delete your data.",
+      "shippingReturnsTitle": "Shipping and returns",
+      "shippingReturnsBody": "Orders are prepared promptly and shipped with the method you choose at checkout. Delivery estimates are shown before you pay.\n\nIf you are not satisfied, contact us within 14 days of delivery to arrange a return. Items must be unused and in their original packaging."
+    }
+  }
+}

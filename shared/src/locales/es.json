@@ -1,0 +1,177 @@
+{
+  "common": {
+    "home": "Inicio",
+    "shop": "Tienda",
+    "search": "Buscar",
+    "searchPlaceholder": "Buscar productos",
+    "cart": "Carrito",
+    "account": "Cuenta",
+    "contact": "Contacto",
+    "menu": "Menú",
+    "close": "Cerrar",
+    "loading": "Cargando",
+    "retry": "Reintentar",
+    "backHome": "Volver al inicio",
+    "errorTitle": "Algo salió mal",
+    "errorBody": "No pudimos cargar esta página. Inténtalo de nuevo en un momento.",
+    "notFoundTitle": "Página no encontrada",
+    "notFoundBody": "La página que buscas no existe o se ha movido."
+  },
+  "home": {
+    "heroTitle": "Bienvenido a {store}",
+    "heroSubtitle": "Productos elegidos con cuidado, entregados en tu puerta.",
+    "heroCta": "Comprar ahora",
+    "featuredTitle": "Productos destacados",
+    "featuredCta": "Ver todos los productos",
+    "categoriesTitle": "Comprar por categoría",
+    "bannerTitle": "Novedades cada semana",
+    "bannerText": "Vuelve a menudo para descubrir lo último de nuestra colección.",
+    "bannerCta": "Explorar la tienda",
+    "featureShippingTitle": "Envío rápido",
+    "featureShippingText": "Opciones de envío claras al pagar.",
+    "featureReturnsTitle": "Devoluciones fáciles",
+    "featureReturnsText": "¿Cambiaste de opinión? Devolver es sencillo.",
+    "featureSecureTitle": "Pago seguro",
+    "featureSecureText": "Paga con tarjeta o contra reembolso.",
+    "emptyTitle": "Los productos llegarán pronto",
+    "emptyBody": "Esta tienda se está preparando. Vuelve pronto."
+  },
+  "catalog": {
+    "title": "Todos los productos",
+    "productCount": {
+      "one": "{count} producto",
+      "other": "{count} productos"
+    },
+    "filters": "Filtros",
+    "category": "Categoría",
+    "allCategories": "Todas las categorías",
+    "sort": "Ordenar por",
+    "sortNewest": "Más recientes",
+    "sortPriceAsc": "Precio: de menor a mayor",
+    "sortPriceDesc": "Precio: de mayor a menor",
+    "sortName": "Nombre",
+    "inStockOnly": "Solo con stock",
+    "noResultsTitle": "No se encontraron productos",
+    "noResultsBody": "Prueba otra búsqueda o quita algunos filtros.",
+    "clearFilters": "Borrar filtros",
+    "previous": "Anterior",
+    "next": "Siguiente"
+  },
+  "product": {
+    "addToCart": "Añadir al carrito",
+    "addedToCart": "Añadido al carrito",
+    "inStock": "En stock",
+    "lowStock": "Solo quedan {count}",
+    "outOfStock": "Agotado",
+    "quantity": "Cantidad",
+    "description": "Descripción",
+    "sku": "Referencia",
+    "relatedTitle": "También te puede gustar"
+  },
+  "cart": {
+    "title": "Tu carrito",
+    "emptyTitle": "Tu carrito está vacío",
+    "emptyBody": "Añade productos para empezar.",
+    "continueShopping": "Seguir comprando",
+    "subtotal": "Subtotal",
+    "shipping": "Envío",
+    "shippingAtCheckout": "Se calcula al pagar",
+    "total": "Total",
+    "checkout": "Finalizar compra",
+    "remove": "Eliminar",
+    "itemCount": {
+      "one": "{count} artículo",
+      "other": "{count} artículos"
+    }
+  },
+  "checkout": {
+    "title": "Finalizar compra",
+    "contactSection": "Contacto",
+    "email": "Correo electrónico",
+    "phone": "Teléfono",
+    "fullName": "Nombre completo",
+    "shippingSection": "Dirección de envío",
+    "address1": "Dirección",
+    "address2": "Piso, puerta (opcional)",
+    "city": "Ciudad",
+    "region": "Provincia o región",
+    "postalCode": "Código postal",
+    "country": "País",
+    "shippingMethod": "Método de envío",
+    "deliveryEstimate": "De {min} a {max} días hábiles",
+    "paymentSection": "Pago",
+    "cashOnDelivery": "Pago contra reembolso",
+    "cashOnDeliveryHint": "Paga cuando recibas tu pedido.",
+    "card": "Tarjeta",
+    "cardHint": "Serás redirigido a una página de pago segura.",
+    "orderSummary": "Resumen del pedido",
+    "placeOrder": "Realizar pedido",
+    "processing": "Procesando tu pedido",
+    "free": "Gratis"
+  },
+  "confirmation": {
+    "title": "Gracias por tu pedido",
+    "body": "Hemos recibido tu pedido {number}.",
+    "emailNote": "Enviaremos una confirmación a {email}.",
+    "continue": "Seguir comprando"
+  },
+  "account": {
+    "title": "Mi cuenta",
+    "signIn": "Iniciar sesión",
+    "signOut": "Cerrar sesión",
+    "register": "Crear cuenta",
+    "name": "Nombre",
+    "email": "Correo electrónico",
+    "password": "Contraseña",
+    "noAccount": "¿Eres nuevo?",
+    "haveAccount": "¿Ya tienes una cuenta?",
+    "orders": "Historial de pedidos",
+    "noOrders": "Aún no has realizado ningún pedido.",
+    "addresses": "Direcciones guardadas",
+    "noAddresses": "No tienes direcciones guardadas.",
+    "addAddress": "Añadir dirección",
+    "defaultAddress": "Predeterminada"
+  },
+  "contact": {
+    "title": "Contáctanos",
+    "body": "¿Tienes preguntas sobre un pedido o un producto? Estaremos encantados de ayudarte.",
+    "email": "Correo electrónico",
+    "phone": "Teléfono",
+    "address": "Dirección"
+  },
+  "footer": {
+    "about": "Sobre nosotros",
+    "terms": "Términos del servicio",
+    "privacy": "Política de privacidad",
+    "shippingReturns": "Envíos y devoluciones",
+    "contact": "Contacto",
+    "rights": "{year} {store}. Todos los derechos reservados."
+  },
+  "offline": {
+    "title": "Volvemos pronto",
+    "body": "{store} está cerrada por ahora. Vuelve más tarde."
+  },
+  "validation": {
+    "required": "Este campo es obligatorio",
+    "invalidEmail": "Introduce un correo electrónico válido",
+    "passwordTooShort": "Usa al menos 8 caracteres"
+  },
+  "defaults": {
+    "shipping": {
+      "standardName": "Envío estándar",
+      "standardDescription": "Entregado por nuestro transportista habitual.",
+      "expressName": "Envío urgente",
+      "expressDescription": "Preparación prioritaria y entrega más rápida."
+    },
+    "pages": {
+      "aboutTitle": "Sobre nosotros",
+      "aboutBody": "{store} es una tienda en línea independiente. Elegimos cada producto con cuidado y queremos que comprar sea sencillo, desde la visita hasta la entrega.\n\nGracias por confiar en nosotros.",
+      "termsTitle": "Términos del servicio",
+      "termsBody": "Estos términos se aplican a todos los pedidos realizados en {store}. Al hacer un pedido, los aceptas.\n\nLos precios se muestran en la moneda de la tienda e incluyen los impuestos aplicables. Un pedido se confirma cuando lo aceptamos y, en los pagos con tarjeta, cuando recibimos el pago.\n\nPodemos actualizar estos términos. Se aplica la versión publicada en esta página en el momento de tu pedido.",
+      "privacyTitle": "Política de privacidad",
+      "privacyBody": "{store} solo recoge la información necesaria para procesar tus pedidos: tu nombre, tus datos de contacto y tu dirección de envío.\n\nUsamos esta información para entregar tus pedidos y contactarte sobre ellos. No vendemos tus datos personales. Los pagos con tarjeta los gestiona nuestro proveedor de pagos; nunca guardamos números de tarjeta.\n\nPuedes pedirnos en cualquier momento acceder a tus datos, corregirlos o eliminarlos.",
+      "shippingReturnsTitle": "Envíos y devoluciones",
+      "shippingReturnsBody": "Preparamos los pedidos con rapidez y los enviamos con el método que elijas al pagar. Los plazos estimados se muestran antes del pago.\n\nSi no estás satisfecho, contáctanos en los 14 días siguientes a la entrega para organizar una devolución. Los artículos deben estar sin usar y en su embalaje original."
+    }
+  }
+}

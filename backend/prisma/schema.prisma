@@ -50,26 +50,60 @@ model User {
 }
 
 model Store {
-  id           String      @id @default(cuid())
-  ownerId      String      @map("owner_id")
-  name         String
-  slug         String      @unique
+  id             String      @id @default(cuid())
+  ownerId        String      @map("owner_id")
+  name           String
+  /// Used by the /store/[slug] fallback address. Never changes after creation.
+  slug           String      @unique
+  /// Host label for <subdomain>.<root domain>. Starts equal to the slug.
+  subdomain      String      @unique
+  /// Optional custom domain such as shop.example.com, connected later.
+  customDomain   String?     @unique @map("custom_domain")
   /// Language code from shared/src/constants/languages.ts, e.g. "en" or "ar".
-  language     String
-  currency     String      @default("USD")
-  status       StoreStatus @default(ACTIVE)
+  language       String
+  currency       String      @default("USD")
+  status         StoreStatus @default(ACTIVE)
+  /// Published storefront theme. Shape: storeThemeSchema in shared/src/schemas/theme.ts.
+  theme          Json        @default("{}")
+  /// Unpublished theme shown in the preview, e.g. from the AI designer.
+  themeDraft     Json?       @map("theme_draft")
+  /// Contact info, payment options and footer pages. Shape: storeSettingsSchema.
+  settings       Json        @default("{}")
+  logoUrl        String?     @map("logo_url")
+  logoStorageKey String?     @map("logo_storage_key")
   /// Last order number issued; incremented atomically at checkout.
-  orderCounter Int         @default(0) @map("order_counter")
-  createdAt    DateTime    @default(now()) @map("created_at")
-  updatedAt    DateTime    @updatedAt @map("updated_at")
+  orderCounter   Int         @default(0) @map("order_counter")
+  createdAt      DateTime    @default(now()) @map("created_at")
+  updatedAt      DateTime    @updatedAt @map("updated_at")
 
-  owner      User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  categories Category[]
-  products   Product[]
-  orders     Order[]
+  owner           User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  categories      Category[]
+  products        Product[]
+  orders          Order[]
+  shippingMethods ShippingMethod[]
 
   @@index([ownerId, createdAt])
   @@map("stores")
+}
+
+model ShippingMethod {
+  id          String   @id @default(cuid())
+  storeId     String   @map("store_id")
+  name        String
+  description String   @default("")
+  price       Decimal  @db.Decimal(12, 2)
+  /// Delivery estimate in business days, shown as "3 to 5 days".
+  minDays     Int?     @map("min_days")
+  maxDays     Int?     @map("max_days")
+  isActive    Boolean  @default(true) @map("is_active")
+  position    Int      @default(0)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
+
+  @@index([storeId, position])
+  @@map("shipping_methods")
 }
 
 model Category {

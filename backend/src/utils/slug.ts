@@ -1,21 +1,7 @@
 import { randomBytes } from 'node:crypto';
 
-/**
- * Turns text into a URL-safe slug. Accents are removed; scripts without a
- * Latin form (Arabic, Hebrew, ...) produce an empty result, so callers pass
- * a fallback.
- */
-export function slugify(input: string, fallback = 'item'): string {
-  const slug = input
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 48)
-    .replace(/-+$/g, '');
-  return slug || fallback;
-}
+// slugify is shared with the frontend, which previews store addresses.
+export { slugify } from '@multistore/shared';
 
 /** A short lowercase random suffix, e.g. "k3f9x2". */
 export function randomSuffix(length = 6): string {
