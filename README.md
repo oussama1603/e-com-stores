@@ -135,6 +135,8 @@ Motion follows one set of rules (tokens in `app/globals.css`, helpers in `lib/mo
 - Cards, panels and list items enter from `opacity: 0; transform: translateY(8px)`. Add the
   `enter-up` class and `style={stagger(index)}` so each sibling starts 40ms after the previous
   (`animation-delay: calc(var(--i) * 40ms)`, capped after 12 items).
+- Pages have no loading placeholders (no `loading.tsx`): when a link is clicked, the current
+  page stays on screen until the next one is ready, then it changes.
 - Route changes fade and slide the content area with React's `<ViewTransition>`
   (`components/ui/PageTransition.tsx`); the header and sidebar stay still.
 - The active item in the sidebar and in the store tabs is marked by an indicator that slides to
