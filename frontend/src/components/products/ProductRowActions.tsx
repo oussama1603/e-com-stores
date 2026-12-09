@@ -62,8 +62,8 @@ export function ProductRowActions({ product }: { product: Product }) {
         <span className="font-medium text-slate-900" dir="auto">
           {product.name}
         </span>{' '}
-        ({product.sku}) and its images will be permanently deleted. Past orders keep their copy of
-        the product details. This cannot be undone.
+        {product.sku ? `(${product.sku}) ` : ''}and its images will be permanently deleted. Past
+        orders keep their copy of the product details. This cannot be undone.
       </ConfirmDialog>
     </>
   );

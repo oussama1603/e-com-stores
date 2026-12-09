@@ -32,6 +32,7 @@ import {
   type StorefrontProductQuery,
   type StorefrontStore,
 } from '@multistore/shared';
+import { queueStoreExport } from '../order-sheets/order-sheets.service.js';
 import { env } from '../../config/env.js';
 import { Prisma, type Store } from '../../generated/prisma/client.js';
 import { verifyThemePreview } from '../../lib/jwt.js';
@@ -244,7 +245,7 @@ function mergeItems(items: CartQuoteInput['items']): Map<string, number> {
 }
 
 interface PricedLine extends CartQuoteLine {
-  sku: string;
+  sku: string | null;
   unitCents: number;
 }
 
@@ -496,6 +497,8 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
       );
     }
   }
+  // Card orders go to the owner's Google Sheet once paid (see payments.service).
+  if (!card) queueStoreExport(store.id);
   return { orderNumber: placed.orderNumber, token: placed.accessToken, paymentUrl };
 }
 

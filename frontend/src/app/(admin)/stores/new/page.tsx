@@ -1,4 +1,4 @@
-import type { ApiSuccess, DesignCapabilities } from '@multistore/shared';
+import type { ApiSuccess, DesignCapabilities, SheetCapabilities } from '@multistore/shared';
 import { ChevronLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -17,6 +17,9 @@ export default async function NewStorePage() {
   )
     .then((r) => r.data)
     .catch(() => ({ ai: false, provider: 'none', url: false, figma: false }));
+  const sheets = await serverFetch<ApiSuccess<SheetCapabilities>>('/api/stores/sheet-capabilities')
+    .then((r) => r.data)
+    .catch(() => ({ available: false, serviceAccountEmail: null }));
 
   return (
     <>
@@ -31,7 +34,7 @@ export default async function NewStorePage() {
         title="Create a store"
         description="Pick a name and a language. Your storefront is ready the moment you create it."
       />
-      <CreateStoreForm rootDomain={rootDomain} capabilities={capabilities} />
+      <CreateStoreForm rootDomain={rootDomain} capabilities={capabilities} sheets={sheets} />
     </>
   );
 }

@@ -15,6 +15,9 @@ backend/src/generated/
 .env.*
 !.env.example
 
+# Google service account keys (GOOGLE_SERVICE_ACCOUNT_KEY_FILE)
+*service-account*.json
+
 # Local uploads
 backend/uploads/*
 !backend/uploads/.gitkeep

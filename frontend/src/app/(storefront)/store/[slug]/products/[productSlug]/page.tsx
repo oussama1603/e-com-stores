@@ -95,9 +95,11 @@ export default async function ProductPage({ params }: Props) {
               <p className="whitespace-pre-line text-(--sf-muted)">{product.description}</p>
             </section>
           )}
-          <p className="mt-6 text-xs text-(--sf-muted)">
-            {messages.product.sku}: <span dir="ltr">{product.sku}</span>
-          </p>
+          {product.sku && (
+            <p className="mt-6 text-xs text-(--sf-muted)">
+              {messages.product.sku}: <span dir="ltr">{product.sku}</span>
+            </p>
+          )}
         </div>
       </div>
 

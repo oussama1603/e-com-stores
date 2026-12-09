@@ -172,7 +172,9 @@ export default async function ProductsPage({
                           >
                             {product.name}
                           </Link>
-                          <p className="text-xs text-slate-500">{product.sku}</p>
+                          {product.sku ? (
+                            <p className="text-xs text-slate-500">{product.sku}</p>
+                          ) : null}
                         </div>
                       </div>
                     </td>

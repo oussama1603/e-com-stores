@@ -3,7 +3,9 @@ import { createApp } from './app.js';
 import { env } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { prisma } from './lib/prisma.js';
+import { getSheetsAccount } from './lib/google-sheets.js';
 import { getStripe } from './lib/stripe.js';
+import { sweepOrderSheets } from './modules/order-sheets/order-sheets.service.js';
 import { sweepExpiredPayments } from './modules/payments/payments.service.js';
 
 async function main(): Promise<void> {
@@ -26,8 +28,19 @@ async function main(): Promise<void> {
     : null;
   paymentSweep?.unref();
 
+  // Sends orders that could not reach Google Sheets when they were placed.
+  const sheetSweep = getSheetsAccount()
+    ? setInterval(() => {
+        sweepOrderSheets().catch((err: unknown) =>
+          logger.error({ err }, 'Could not send orders to Google Sheets'),
+        );
+      }, 2 * 60_000)
+    : null;
+  sheetSweep?.unref();
+
   const shutdown = (signal: string) => {
     if (paymentSweep) clearInterval(paymentSweep);
+    if (sheetSweep) clearInterval(sheetSweep);
     logger.info(`${signal} received, shutting down`);
     server.close(() => {
       prisma

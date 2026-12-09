@@ -342,6 +342,45 @@ How it works:
   a card order shows "Card payment is not available right now" and nothing is reserved; use cash
   on delivery for those stores.
 
+### Product SKU
+
+Every product can have a SKU (stock keeping unit), in every store. It is optional: leave it
+empty if you do not use product codes. When set, it must be unique within the store and may
+contain letters, numbers, dashes and underscores (saved in capitals). Orders keep a copy of the
+SKU, the product list can be searched by it, and it is shown on the product page and in the
+Google Sheet.
+
+### Orders in Google Sheets (optional)
+
+A store can copy its orders to a Google Sheet the owner owns. The owner chooses this when
+creating the store ("Orders in Google Sheets") or later in the store's Settings tab.
+
+How it works:
+
+- The owner creates a Google Sheet, shares it with the platform's service account email (shown
+  on the form) as an **Editor**, and pastes its link. The link is checked right away; on
+  success an orders tab ("Orders", in the store language) is added with a title row.
+- Each order becomes one row: order number, date, customer, phone, email, wilaya or city,
+  address, delivery, products, SKU, quantity, subtotal, shipping, total, currency and payment.
+  Values are written as is (`RAW`), so phone numbers keep their leading 0.
+- Cash on delivery orders are sent when they are placed, card orders once paid. Only orders
+  placed after the sheet was connected are sent. Later status changes are not synced.
+- If Google is unreachable or the sheet is no longer shared, the order stays queued, the
+  Settings tab shows the problem, and the API retries every 2 minutes.
+
+Setup (once, for the whole platform):
+
+1. In the Google Cloud console, create a project, enable the **Google Sheets API**, and create
+   a **service account**. Under the service account, go to Keys > Add key > JSON.
+2. Save the downloaded file in `backend/`, for example as `backend/google-service-account.json`
+   (files named `*service-account*.json` are ignored by git; never commit it).
+3. In `backend/.env` set `GOOGLE_SERVICE_ACCOUNT_KEY_FILE=google-service-account.json` and,
+   for dates in local time, `ORDER_SHEET_TIMEZONE=Africa/Algiers`. Restart the API.
+
+Admin API: `GET /api/stores/sheet-capabilities`, `PUT /api/stores/<storeId>/order-sheet`
+(`{ url }`) and `DELETE /api/stores/<storeId>/order-sheet`; `POST /api/stores` accepts an
+optional `orderSheetUrl`.
+
 ### Translations
 
 Storefront text lives in `shared/src/locales/<code>.json`. `en.json` is the reference: every

@@ -15,6 +15,7 @@ import {
   type PaymentCapabilities,
   type StorefrontAddressKind,
 } from '@multistore/shared';
+import { queueOrderExport } from '../order-sheets/order-sheets.service.js';
 import type Stripe from 'stripe';
 import { env } from '../../config/env.js';
 import { Prisma, type Store } from '../../generated/prisma/client.js';
@@ -183,6 +184,7 @@ async function applySession(session: Stripe.Checkout.Session): Promise<void> {
         );
       }
     });
+    queueOrderExport(payment.orderId);
     return;
   }
 

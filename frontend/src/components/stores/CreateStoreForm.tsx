@@ -14,10 +14,12 @@ import {
   type ApiSuccess,
   type CreateStoreInput,
   type DesignCapabilities,
+  type SheetCapabilities,
   type StoreDetail,
 } from '@multistore/shared';
 import {
   CreditCard,
+  FileSpreadsheet,
   FileText,
   Globe2,
   LayoutTemplate,
@@ -42,6 +44,7 @@ import { setPendingSource } from '@/components/design/DesignStudio';
 import { SourcePicker, sourceUnavailable } from '@/components/design/SourcePicker';
 import { checkSource, EMPTY_SOURCE, type SourceDraft } from '@/lib/design-client';
 import { WilayaPriceFileInput } from '@/components/checkout-settings/WilayaPriceFileInput';
+import { SheetSetupSteps } from '@/components/order-sheets/SheetSetupSteps';
 import { StorePreview } from './StorePreview';
 
 const DEFAULT_THEME = createDefaultTheme();
@@ -133,14 +136,17 @@ function DesignOption({
 export function CreateStoreForm({
   rootDomain,
   capabilities,
+  sheets,
 }: {
   rootDomain: string;
   capabilities: DesignCapabilities;
+  sheets: SheetCapabilities;
 }) {
   const router = useRouter();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
   const [useReference, setUseReference] = useState(false);
+  const [useSheet, setUseSheet] = useState(false);
   const [source, setSource] = useState<SourceDraft>(EMPTY_SOURCE);
   const [sourceError, setSourceError] = useState<string>();
   const {
@@ -176,7 +182,11 @@ export function CreateStoreForm({
   const submitStore = handleSubmit(async (values) => {
     setFormError(null);
     try {
-      const body = wilayaDelivery ? values : { ...values, wilayaRates: undefined };
+      const body = {
+        ...values,
+        wilayaRates: wilayaDelivery ? values.wilayaRates : undefined,
+        orderSheetUrl: useSheet ? values.orderSheetUrl : undefined,
+      };
       const { data: store } = await api.post<ApiSuccess<StoreDetail>>('/api/stores', body);
       if (referenceCheck) {
         // The store exists now with the default template; the AI design follows
@@ -190,7 +200,13 @@ export function CreateStoreForm({
       }
     } catch (error) {
       setFormError(
-        applyApiErrors(error, setError, ['name', 'language', 'currency', 'wilayaRates']),
+        applyApiErrors(error, setError, [
+          'name',
+          'language',
+          'currency',
+          'wilayaRates',
+          'orderSheetUrl',
+        ]),
       );
     }
   });
@@ -350,6 +366,55 @@ export function CreateStoreForm({
             />
           </Section>
         ) : null}
+
+        <Section
+          title="Orders in Google Sheets"
+          description="Optional. Every new order is added as a row to a Google Sheet you own."
+        >
+          <label
+            className={cn(
+              'flex items-start gap-3 text-sm',
+              sheets.available ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
+            )}
+          >
+            <input
+              type="checkbox"
+              checked={useSheet}
+              disabled={!sheets.available || busy}
+              onChange={(e) => setUseSheet(e.target.checked)}
+              className="mt-0.5 size-4 accent-violet-600"
+            />
+            <span>
+              <span className="block font-medium text-slate-900">
+                Send my orders to a Google Sheet
+              </span>
+              <span className="block text-slate-500">
+                {sheets.available
+                  ? 'Order number, date, customer, phone, address, products with their SKU, and totals. You can also do this later in Settings.'
+                  : 'Needs GOOGLE_SERVICE_ACCOUNT_KEY_FILE on the server. You can connect a sheet later in Settings.'}
+              </span>
+            </span>
+          </label>
+          {useSheet && sheets.serviceAccountEmail ? (
+            <div className="enter-up mt-5 border-t border-slate-100 pt-5">
+              <SheetSetupSteps email={sheets.serviceAccountEmail}>
+                <TextField
+                  label="Google Sheet link"
+                  className="[&_label]:sr-only"
+                  placeholder="https://docs.google.com/spreadsheets/d/..."
+                  dir="ltr"
+                  icon={<FileSpreadsheet />}
+                  error={errors.orderSheetUrl?.message}
+                  {...register('orderSheetUrl', { shouldUnregister: true })}
+                />
+              </SheetSetupSteps>
+              <p className="mt-3 text-xs text-slate-500">
+                The link is checked when you create the store, so sharing mistakes show up right
+                away.
+              </p>
+            </div>
+          ) : null}
+        </Section>
 
         <Section title="Design" description="How the storefront looks when it opens.">
           <div role="radiogroup" aria-label="Design" className="flex flex-col gap-3">

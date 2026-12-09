@@ -56,6 +56,31 @@ const envSchema = z.object({
   /** Where storefronts are served, to build the pages Stripe sends shoppers back to. */
   STOREFRONT_ROOT_DOMAIN: z.string().trim().min(1).default('localhost:3000'),
   STOREFRONT_PROTOCOL: z.enum(['http', 'https']).default('http'),
+  /**
+   * JSON key file of a Google Cloud service account, to write orders to the
+   * Google Sheets owners share with it. Without it, the Google Sheets option is off.
+   */
+  GOOGLE_SERVICE_ACCOUNT_KEY_FILE: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
+  /** Time zone of the order dates written to Google Sheets (IANA name). */
+  ORDER_SHEET_TIMEZONE: z
+    .string()
+    .trim()
+    .default('UTC')
+    .refine(
+      (zone) => {
+        try {
+          new Intl.DateTimeFormat('en', { timeZone: zone });
+          return true;
+        } catch {
+          return false;
+        }
+      },
+      { error: 'ORDER_SHEET_TIMEZONE must be a time zone such as Africa/Algiers or UTC' },
+    ),
   /** Set to false to turn off website screenshots (they need Playwright's Chromium). */
   WEBSITE_SCREENSHOTS: z
     .enum(['true', 'false'])

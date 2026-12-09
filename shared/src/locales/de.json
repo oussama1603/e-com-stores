@@ -203,5 +203,26 @@
       "shippingReturnsTitle": "Versand und Rückgabe",
       "shippingReturnsBody": "Bestellungen werden zügig vorbereitet und mit der an der Kasse gewählten Versandart verschickt. Die voraussichtliche Lieferzeit wird vor der Zahlung angezeigt.\n\nWenn Sie nicht zufrieden sind, kontaktieren Sie uns innerhalb von 14 Tagen nach Lieferung, um eine Rücksendung zu vereinbaren. Die Artikel müssen unbenutzt und originalverpackt sein."
     }
+  },
+  "orderSheet": {
+    "tab": "Bestellungen",
+    "order": "Bestellung",
+    "date": "Datum",
+    "name": "Kunde",
+    "phone": "Telefon",
+    "email": "E-Mail",
+    "place": "Region / Stadt",
+    "address": "Adresse",
+    "delivery": "Versand",
+    "products": "Produkte",
+    "sku": "SKU",
+    "quantity": "Menge",
+    "subtotal": "Zwischensumme",
+    "shipping": "Versandkosten",
+    "total": "Gesamt",
+    "currency": "Währung",
+    "payment": "Zahlung",
+    "cashOnDelivery": "Nachnahme",
+    "cardPaid": "Karte (bezahlt)"
   }
 }

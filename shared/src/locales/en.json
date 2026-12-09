@@ -203,5 +203,26 @@
       "shippingReturnsTitle": "Shipping and returns",
       "shippingReturnsBody": "Orders are prepared promptly and shipped with the method you choose at checkout. Delivery estimates are shown before you pay.\n\nIf you are not satisfied, contact us within 14 days of delivery to arrange a return. Items must be unused and in their original packaging."
     }
+  },
+  "orderSheet": {
+    "tab": "Orders",
+    "order": "Order",
+    "date": "Date",
+    "name": "Customer",
+    "phone": "Phone",
+    "email": "Email",
+    "place": "Wilaya / City",
+    "address": "Address",
+    "delivery": "Delivery",
+    "products": "Products",
+    "sku": "SKU",
+    "quantity": "Quantity",
+    "subtotal": "Subtotal",
+    "shipping": "Shipping",
+    "total": "Total",
+    "currency": "Currency",
+    "payment": "Payment",
+    "cashOnDelivery": "Cash on delivery",
+    "cardPaid": "Card (paid)"
   }
 }

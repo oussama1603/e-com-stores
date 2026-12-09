@@ -71,6 +71,26 @@ export interface StoreDetail extends StoreSummary {
   hasThemeDraft: boolean;
   settings: StoreSettings;
   shippingMethods: ShippingMethod[];
+  /** The Google Sheet new orders are copied to, if the owner connected one. */
+  orderSheet: OrderSheetInfo | null;
+}
+
+export interface OrderSheetInfo {
+  url: string;
+  /** Spreadsheet title when it was connected. */
+  title: string;
+  /** Tab the orders are written to. */
+  tabTitle: string;
+  connectedAt: string;
+  /** Last problem writing to the sheet, cleared after the next success. */
+  lastError: string | null;
+  lastErrorAt: string | null;
+}
+
+/** Whether the platform can write to Google Sheets, and the address to share sheets with. */
+export interface SheetCapabilities {
+  available: boolean;
+  serviceAccountEmail: string | null;
 }
 
 export interface Category {
@@ -98,7 +118,8 @@ export interface Product {
   stock: number;
   /** stock is at or below the server's LOW_STOCK_THRESHOLD. */
   isLowStock: boolean;
-  sku: string;
+  /** Optional stock keeping unit. */
+  sku: string | null;
   status: ProductStatus;
   category: { id: string; name: string } | null;
   images: ProductImage[];
@@ -170,7 +191,7 @@ export interface StorefrontProduct {
   name: string;
   description: string;
   price: number;
-  sku: string;
+  sku: string | null;
   inStock: boolean;
   /** How many can be bought (stock capped at the per-line maximum). */
   maxQuantity: number;

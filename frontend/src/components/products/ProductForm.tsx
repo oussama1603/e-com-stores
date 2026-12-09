@@ -64,7 +64,7 @@ function toFormValues(product?: Product): ProductFormValues {
     description: product.description,
     price: product.price,
     stock: product.stock,
-    sku: product.sku,
+    sku: product.sku ?? '',
     categoryId: product.category?.id ?? null,
     status: product.status,
     images: product.images.map(({ url, storageKey }) => ({ url, storageKey })),
@@ -256,10 +256,10 @@ export function ProductForm({
               {...register('stock', { valueAsNumber: true })}
             />
             <TextField
-              label="SKU"
+              label="SKU (optional)"
               placeholder="e.g. NW-APP-005"
               icon={<Barcode />}
-              hint="Unique within this store. Letters, numbers, dashes and underscores."
+              hint="Your own product code. Unique within this store. Letters, numbers, dashes and underscores."
               error={errors.sku?.message}
               className="[&_input]:uppercase"
               {...register('sku')}

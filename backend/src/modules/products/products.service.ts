@@ -92,14 +92,16 @@ async function assertValidReferences(
   input: ProductInput,
   excludeProductId?: string,
 ): Promise<void> {
-  const skuOwner = await prisma.product.findFirst({
-    where: {
-      storeId,
-      sku: input.sku,
-      ...(excludeProductId ? { NOT: { id: excludeProductId } } : {}),
-    },
-    select: { id: true },
-  });
+  const skuOwner =
+    input.sku &&
+    (await prisma.product.findFirst({
+      where: {
+        storeId,
+        sku: input.sku,
+        ...(excludeProductId ? { NOT: { id: excludeProductId } } : {}),
+      },
+      select: { id: true },
+    }));
   if (skuOwner) {
     throw HttpError.conflict('Another product in this store already uses this SKU', {
       sku: ['Another product in this store already uses this SKU'],
@@ -146,7 +148,7 @@ export async function createProduct(storeId: string, input: ProductInput): Promi
   await assertValidReferences(storeId, input);
 
   const slug = await uniqueSlug(
-    slugify(input.name, input.sku.toLowerCase()),
+    slugify(input.name, input.sku?.toLowerCase() ?? 'product'),
     async (s) => (await prisma.product.count({ where: { storeId, slug: s } })) > 0,
   );
 

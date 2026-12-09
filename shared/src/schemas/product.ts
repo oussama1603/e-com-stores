@@ -30,15 +30,17 @@ export const productInputSchema = z.object({
     .int({ error: 'Stock must be a whole number' })
     .min(0, { error: 'Stock cannot be negative' })
     .max(1_000_000, { error: 'Stock is too large' }),
+  /** Optional stock keeping unit; empty means none. */
   sku: z
     .string()
     .trim()
     .toUpperCase()
-    .min(1, { error: 'SKU is required' })
     .max(40, { error: 'SKU must be at most 40 characters' })
-    .regex(/^[A-Z0-9][A-Z0-9-_]*$/, {
+    .regex(/^([A-Z0-9][A-Z0-9-_]*)?$/, {
       error: 'SKU may contain only letters, numbers, dashes and underscores',
-    }),
+    })
+    .nullish()
+    .transform((value) => value || null),
   categoryId: idSchema.nullable().default(null),
   status: productStatusSchema.default('DRAFT'),
   images: z

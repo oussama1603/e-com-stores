@@ -7,6 +7,7 @@ import {
   usesWilayaDelivery,
 } from '../constants/index.js';
 import { paginationQuerySchema } from './common.js';
+import { spreadsheetUrlSchema } from './order-sheet.js';
 import { wilayaRatesSchema } from './shipping.js';
 
 export const languageSchema = z.enum(LANGUAGE_CODES, { error: 'Choose a supported language' });
@@ -30,6 +31,8 @@ export const createStoreSchema = z
     language: languageSchema,
     currency: z.string().trim().toUpperCase().optional(),
     wilayaRates: wilayaRatesSchema.optional(),
+    /** Optional Google Sheet that receives the store's orders. */
+    orderSheetUrl: spreadsheetUrlSchema.optional(),
   })
   .superRefine((value, ctx) => {
     const currency = value.currency || getDefaultCurrency(value.language);

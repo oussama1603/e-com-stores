@@ -203,5 +203,26 @@
       "shippingReturnsTitle": "Livraison et retours",
       "shippingReturnsBody": "Les commandes sont préparées rapidement et expédiées avec le mode choisi au paiement. Les délais estimés sont affichés avant le paiement.\n\nSi vous n'êtes pas satisfait, contactez-nous dans les 14 jours suivant la livraison pour organiser un retour. Les articles doivent être inutilisés et dans leur emballage d'origine."
     }
+  },
+  "orderSheet": {
+    "tab": "Commandes",
+    "order": "Commande",
+    "date": "Date",
+    "name": "Client",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "place": "Wilaya / Ville",
+    "address": "Adresse",
+    "delivery": "Livraison",
+    "products": "Produits",
+    "sku": "SKU",
+    "quantity": "Quantité",
+    "subtotal": "Sous-total",
+    "shipping": "Frais de livraison",
+    "total": "Total",
+    "currency": "Devise",
+    "payment": "Paiement",
+    "cashOnDelivery": "Paiement à la livraison",
+    "cardPaid": "Carte (payée)"
   }
 }

@@ -203,5 +203,26 @@
       "shippingReturnsTitle": "Envíos y devoluciones",
       "shippingReturnsBody": "Preparamos los pedidos con rapidez y los enviamos con el método que elijas al pagar. Los plazos estimados se muestran antes del pago.\n\nSi no estás satisfecho, contáctanos en los 14 días siguientes a la entrega para organizar una devolución. Los artículos deben estar sin usar y en su embalaje original."
     }
+  },
+  "orderSheet": {
+    "tab": "Pedidos",
+    "order": "Pedido",
+    "date": "Fecha",
+    "name": "Cliente",
+    "phone": "Teléfono",
+    "email": "Correo electrónico",
+    "place": "Provincia / Ciudad",
+    "address": "Dirección",
+    "delivery": "Envío",
+    "products": "Productos",
+    "sku": "SKU",
+    "quantity": "Cantidad",
+    "subtotal": "Subtotal",
+    "shipping": "Gastos de envío",
+    "total": "Total",
+    "currency": "Moneda",
+    "payment": "Pago",
+    "cashOnDelivery": "Pago contra reembolso",
+    "cardPaid": "Tarjeta (pagado)"
   }
 }

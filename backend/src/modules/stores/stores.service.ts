@@ -15,6 +15,7 @@ import {
   type StoreSummary,
   type UpdateStoreInput,
 } from '@multistore/shared';
+import { prepareSheet, toOrderSheetInfo } from '../order-sheets/order-sheets.service.js';
 import { Prisma } from '../../generated/prisma/client.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
@@ -48,6 +49,7 @@ function toSummary(store: StoreWithCounts): StoreSummary {
 const detailInclude = {
   ...summaryInclude,
   shippingMethods: { orderBy: [{ position: 'asc' }, { createdAt: 'asc' }] },
+  orderSheet: true,
 } satisfies Prisma.StoreInclude;
 
 type StoreWithDetail = Prisma.StoreGetPayload<{ include: typeof detailInclude }>;
@@ -74,6 +76,7 @@ function toDetail(store: StoreWithDetail): StoreDetail {
     hasThemeDraft: store.themeDraft !== null,
     settings: parseStoreSettings(store.settings, store.language, store.name),
     shippingMethods: store.shippingMethods.map(toShippingMethod),
+    orderSheet: store.orderSheet ? toOrderSheetInfo(store.orderSheet) : null,
   };
 }
 
@@ -149,6 +152,10 @@ function addressBase(name: string): string {
 export async function createStore(ownerId: string, input: CreateStoreInput): Promise<StoreDetail> {
   const base = addressBase(input.name);
   const blueprint = createStoreBlueprint(input.name, input.language, input.currency);
+  // Checked before the store exists, so a sharing mistake is shown on the form.
+  const sheet = input.orderSheetUrl
+    ? await prepareSheet(input.orderSheetUrl, input.language, 'orderSheetUrl')
+    : null;
 
   // The unique indexes are the real guarantee; retry once if two requests race for an address.
   for (let attempt = 0; ; attempt++) {
@@ -169,6 +176,7 @@ export async function createStore(ownerId: string, input: CreateStoreInput): Pro
               ? { ...blueprint.settings, wilayaDelivery: toWilayaOverrides(input.wilayaRates) }
               : blueprint.settings,
           shippingMethods: { create: blueprint.shippingMethods },
+          ...(sheet ? { orderSheet: { create: sheet } } : {}),
         },
         include: detailInclude,
       });
