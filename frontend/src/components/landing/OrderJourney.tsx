@@ -1,11 +1,18 @@
 'use client';
 
-import { Bell, Check, Package, Pause, Play, Shirt, Sheet } from 'lucide-react';
-import { useState, type CSSProperties } from 'react';
+import { Bell, Check, Package, Pause, Play, RotateCcw, Shirt, Sheet } from 'lucide-react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { cn } from '@/lib/cn';
 import s from './OrderJourney.module.css';
 
 const ACTS = ['Order placed', 'You are told', 'Packed', 'Shipped', 'Delivered'];
+
+/** Length of one loop, matching --dur in the CSS. */
+const LOOP_MS = 16000;
+/** How many times the scene plays before it stops on its own. */
+const PLAYS = 2;
+/** Where the scene rests when it stops: the "Delivered!" frame. */
+const REST_AT = 0.955;
 
 const CONFETTI = [
   { x: '-22cqw', y: '-14cqw', c: '#7c3aed' },
@@ -32,11 +39,59 @@ function Caption({ n, children }: { n: number; children: string }) {
  * file) that follows one order from the shopper's tap to the doorstep.
  */
 export function OrderJourney() {
-  const [paused, setPaused] = useState(false);
+  const ref = useRef<HTMLElement>(null);
+  const [playing, setPlaying] = useState(true);
+  const [ended, setEnded] = useState(false);
+  const [inView, setInView] = useState(true);
+  const [run, setRun] = useState(0);
+  const elapsed = useRef(0);
+  const running = playing && inView && !ended;
+
+  // Pause while the scene is scrolled out of view.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => setInView(!!entry?.isIntersecting), {
+      threshold: 0.2,
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Count play time; after PLAYS loops, stop on the "Delivered!" frame.
+  useEffect(() => {
+    if (!running) return;
+    let last = performance.now();
+    const timer = window.setInterval(() => {
+      const now = performance.now();
+      elapsed.current += now - last;
+      last = now;
+      if (elapsed.current >= LOOP_MS * (PLAYS - 1 + REST_AT)) {
+        ref.current?.getAnimations({ subtree: true }).forEach((animation) => {
+          animation.pause();
+          animation.currentTime = LOOP_MS * REST_AT;
+        });
+        setEnded(true);
+      }
+    }, 200);
+    return () => window.clearInterval(timer);
+  }, [running]);
+
+  const replay = () => {
+    elapsed.current = 0;
+    setEnded(false);
+    setPlaying(true);
+    setRun((n) => n + 1);
+  };
+
+  const toggle = () => (ended ? replay() : setPlaying((p) => !p));
+  const label = ended ? 'Replay' : playing ? 'Pause' : 'Play';
+  const Icon = ended ? RotateCcw : playing ? Pause : Play;
 
   return (
     <figure
-      className={cn(s.player, paused && s.paused, 'm-0')}
+      ref={ref}
+      className={cn(s.player, !running && s.paused, 'm-0')}
       aria-label="Animation: an order is placed, the store owner is notified, the order is packed, shipped and delivered."
     >
       <div className={s.chrome} aria-hidden>
@@ -46,7 +101,7 @@ export function OrderJourney() {
         <span className="ms-2">yourstore.multistore.app</span>
       </div>
 
-      <div className={s.stage} aria-hidden>
+      <div key={`stage-${run}`} className={s.stage} aria-hidden onClick={toggle}>
         {/* Act 1 */}
         <div className={cn(s.scene, s.s1)}>
           <Caption n={1}>A customer orders</Caption>
@@ -187,15 +242,17 @@ export function OrderJourney() {
         </div>
       </div>
 
-      <figcaption className={s.controls}>
-        <button
-          type="button"
-          className={s.playBtn}
-          onClick={() => setPaused((p) => !p)}
-          aria-label={paused ? 'Play animation' : 'Pause animation'}
-        >
-          {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
-        </button>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-label={`${label} animation`}
+        className={cn(s.control, (ended || !playing) && s.controlBig)}
+      >
+        <Icon className="size-4" aria-hidden />
+        <span>{label}</span>
+      </button>
+
+      <figcaption key={`timeline-${run}`} className={s.controls}>
         <div className={s.chips} aria-hidden>
           {ACTS.map((act, index) => (
             <span key={act} className={s.chip}>

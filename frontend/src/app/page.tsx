@@ -203,7 +203,7 @@ export default async function LandingPage() {
               <dl style={stagger(4)} className="enter-up mt-12 grid max-w-md grid-cols-3 gap-6">
                 {[
                   ['5', 'languages'],
-                  ['58', 'wilayas priced'],
+                  ['2', 'ways to get paid'],
                   ['∞', 'stores per account'],
                 ].map(([value, label]) => (
                   <div key={label}>
