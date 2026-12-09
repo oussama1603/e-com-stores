@@ -1,4 +1,5 @@
 /** Shapes of API responses, shared so the frontend client is typed end to end. */
+import type { LanguageCode, StoreStatus } from './constants/index.js';
 
 export interface ApiSuccess<T> {
   data: T;
@@ -22,6 +23,20 @@ export interface AuthUser {
   name: string;
   email: string;
   createdAt: string;
+}
+
+/** A store as listed in "My Stores" and shown in the store header. */
+export interface StoreSummary {
+  id: string;
+  name: string;
+  slug: string;
+  language: LanguageCode;
+  currency: string;
+  status: StoreStatus;
+  productCount: number;
+  orderCount: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface ApiErrorBody {
