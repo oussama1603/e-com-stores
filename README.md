@@ -157,6 +157,37 @@ Every store answers on `<subdomain>.<STOREFRONT_ROOT_DOMAIN>`, with
 `http://<subdomain>.localhost:3000`; browsers resolve `*.localhost` on their own, so no hosts
 file is needed. Set `STOREFRONT_ROOT_DOMAIN` and `STOREFRONT_PROTOCOL` in `frontend/.env.local`.
 
+### Storefront
+
+Each store's shop lives in `frontend/src/app/(storefront)/store/[slug]/`. `proxy.ts` rewrites
+subdomain requests to these routes, so one set of pages serves both addresses.
+
+| Page               | What it shows                                                  |
+| ------------------ | -------------------------------------------------------------- |
+| `/`                | Home: the theme's sections (hero, categories, featured, ...)   |
+| `/products`        | Catalog with search, category, sort, in-stock filter and pages |
+| `/products/<slug>` | Product detail with gallery, stock, add to cart and related    |
+| `/cart`            | Cart, priced by the API                                        |
+| `/checkout`        | Contact, address, shipping method and payment                  |
+| `/orders/<token>`  | Order confirmation (private link)                              |
+| `/contact`         | Contact details from the store settings                        |
+| `/pages/<page>`    | `about`, `terms`, `privacy` and `shipping-returns`             |
+
+- Every color, font, corner radius and spacing comes from the store theme, applied as CSS
+  variables (`--sf-*`, see `components/storefront/theme-style.ts`). Text comes from the store's
+  locale file; Arabic stores render right to left.
+- The cart is kept in the browser (`localStorage`, one per store). Prices, stock and totals
+  always come from the API (`POST /api/storefront/<slug>/cart/quote`), never from the browser.
+- Placing an order (`POST /api/storefront/<slug>/orders`) re-prices the cart and reserves stock
+  in one transaction. When stock ran out in the meantime it answers `409 CART_CHANGED` and the
+  checkout asks the shopper to review the cart. Order placement is rate limited per IP.
+- Cash on delivery works now; card payments come with Stripe in a later stage.
+- An inactive store shows a "closed" page instead of its shop.
+
+Public API (no sign-in): `GET /api/storefront/stores/<slug or subdomain>?by=slug|subdomain`,
+then under `/api/storefront/<slug>/`: `categories`, `products`, `products/<slug>`,
+`pages/<key>`, `cart/quote`, `orders` and `orders/<token>`.
+
 ### Translations
 
 Storefront text lives in `shared/src/locales/<code>.json`. `en.json` is the reference: every

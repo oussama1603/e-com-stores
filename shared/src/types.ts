@@ -1,6 +1,7 @@
 /** Shapes of API responses, shared so the frontend client is typed end to end. */
-import type { LanguageCode, ProductStatus, StoreStatus } from './constants/index.js';
-import type { StoreSettings } from './schemas/store-settings.js';
+import type { LanguageCode, OrderStatus, ProductStatus, StoreStatus } from './constants/index.js';
+import type { StorePageKey, StoreSettings } from './schemas/store-settings.js';
+import type { StorefrontPaymentMethod } from './schemas/storefront.js';
 import type { StoreTheme } from './schemas/theme.js';
 
 export interface ApiSuccess<T> {
@@ -112,4 +113,121 @@ export interface ApiErrorBody {
     /** Field name to messages, for validation errors. */
     fields?: Record<string, string[]>;
   };
+}
+
+/* Storefront (public) responses. They never include owner or internal data. */
+
+export interface StorefrontStore {
+  id: string;
+  name: string;
+  slug: string;
+  subdomain: string;
+  language: LanguageCode;
+  currency: string;
+  /** INACTIVE stores are shown as closed. */
+  status: StoreStatus;
+  logoUrl: string | null;
+  theme: StoreTheme;
+  contact: StoreSettings['contact'];
+  payments: { cashOnDelivery: boolean; card: boolean };
+  /** Footer pages, without their text (fetched per page). */
+  pages: { key: StorePageKey; title: string }[];
+  shippingMethods: StorefrontShippingMethod[];
+}
+
+export interface StorefrontShippingMethod {
+  id: string;
+  name: string;
+  description: string;
+  price: number;
+  minDays: number | null;
+  maxDays: number | null;
+}
+
+export interface StorefrontCategory {
+  id: string;
+  slug: string;
+  name: string;
+  productCount: number;
+  /** First image of one of its products, if any. */
+  imageUrl: string | null;
+}
+
+export interface StorefrontProduct {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  price: number;
+  sku: string;
+  inStock: boolean;
+  /** How many can be bought (stock capped at the per-line maximum). */
+  maxQuantity: number;
+  /** Set when stock is low, to show "only N left". */
+  lowStockCount: number | null;
+  images: { url: string }[];
+  category: { slug: string; name: string } | null;
+}
+
+export interface StorefrontProductDetail extends StorefrontProduct {
+  related: StorefrontProduct[];
+}
+
+export interface StorefrontPage {
+  key: StorePageKey;
+  title: string;
+  body: string;
+}
+
+export type CartLineStatus = 'ok' | 'unavailable' | 'insufficient_stock';
+
+export interface CartQuoteLine {
+  productId: string;
+  slug: string;
+  name: string;
+  imageUrl: string | null;
+  unitPrice: number;
+  /** Requested quantity, lowered to what is available when stock is short. */
+  quantity: number;
+  maxQuantity: number;
+  lineTotal: number;
+  status: CartLineStatus;
+}
+
+export interface CartQuote {
+  lines: CartQuoteLine[];
+  subtotal: number;
+  shipping: { id: string; name: string; price: number } | null;
+  total: number;
+  /** True when every line can be ordered as requested. */
+  ready: boolean;
+}
+
+export interface PlacedOrder {
+  orderNumber: number;
+  /** Secret used in the confirmation link. */
+  token: string;
+}
+
+export interface OrderConfirmation {
+  orderNumber: number;
+  status: OrderStatus;
+  createdAt: string;
+  currency: string;
+  customerName: string;
+  customerEmail: string;
+  shippingAddress: {
+    line1: string;
+    line2?: string;
+    city: string;
+    region?: string;
+    postalCode?: string;
+    country: string;
+  };
+  shippingMethodName: string | null;
+  paymentMethod: StorefrontPaymentMethod;
+  items: { name: string; quantity: number; unitPrice: number; lineTotal: number }[];
+  subtotal: number;
+  shippingCost: number;
+  total: number;
 }

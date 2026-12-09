@@ -15,7 +15,11 @@
     "errorTitle": "Algo salió mal",
     "errorBody": "No pudimos cargar esta página. Inténtalo de nuevo en un momento.",
     "notFoundTitle": "Página no encontrada",
-    "notFoundBody": "La página que buscas no existe o se ha movido."
+    "notFoundBody": "La página que buscas no existe o se ha movido.",
+    "skipToContent": "Ir al contenido",
+    "openMenu": "Abrir menú",
+    "decrease": "Reducir cantidad",
+    "increase": "Aumentar cantidad"
   },
   "home": {
     "heroTitle": "Bienvenido a {store}",
@@ -55,7 +59,9 @@
     "noResultsBody": "Prueba otra búsqueda o quita algunos filtros.",
     "clearFilters": "Borrar filtros",
     "previous": "Anterior",
-    "next": "Siguiente"
+    "next": "Siguiente",
+    "resultsFor": "Resultados para «{query}»",
+    "pageOf": "Página {page} de {total}"
   },
   "product": {
     "addToCart": "Añadir al carrito",
@@ -82,7 +88,9 @@
     "itemCount": {
       "one": "{count} artículo",
       "other": "{count} artículos"
-    }
+    },
+    "unavailable": "Ya no está disponible",
+    "adjusted": "Algunas cantidades se ajustaron al stock disponible."
   },
   "checkout": {
     "title": "Finalizar compra",
@@ -107,13 +115,24 @@
     "orderSummary": "Resumen del pedido",
     "placeOrder": "Realizar pedido",
     "processing": "Procesando tu pedido",
-    "free": "Gratis"
+    "free": "Gratis",
+    "cartChanged": "Algunos artículos de tu carrito cambiaron. Revisa tu pedido.",
+    "error": "No pudimos realizar tu pedido. Inténtalo de nuevo.",
+    "noShipping": "No hay ningún método de envío disponible ahora mismo.",
+    "noPayment": "No hay ningún método de pago disponible ahora mismo.",
+    "backToCart": "Volver al carrito"
   },
   "confirmation": {
     "title": "Gracias por tu pedido",
     "body": "Hemos recibido tu pedido {number}.",
     "emailNote": "Enviaremos una confirmación a {email}.",
-    "continue": "Seguir comprando"
+    "continue": "Seguir comprando",
+    "orderNumber": "Número de pedido",
+    "date": "Fecha",
+    "payment": "Pago",
+    "shippingTo": "Envío a",
+    "shippingMethod": "Método de envío",
+    "items": "Artículos"
   },
   "account": {
     "title": "Mi cuenta",
@@ -137,7 +156,8 @@
     "body": "¿Tienes preguntas sobre un pedido o un producto? Estaremos encantados de ayudarte.",
     "email": "Correo electrónico",
     "phone": "Teléfono",
-    "address": "Dirección"
+    "address": "Dirección",
+    "notProvided": "Pronto añadiremos los datos de contacto."
   },
   "footer": {
     "about": "Sobre nosotros",
@@ -145,7 +165,9 @@
     "privacy": "Política de privacidad",
     "shippingReturns": "Envíos y devoluciones",
     "contact": "Contacto",
-    "rights": "{year} {store}. Todos los derechos reservados."
+    "rights": "{year} {store}. Todos los derechos reservados.",
+    "shop": "Tienda",
+    "information": "Información"
   },
   "offline": {
     "title": "Volvemos pronto",

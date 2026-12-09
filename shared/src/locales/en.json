@@ -15,7 +15,11 @@
     "errorTitle": "Something went wrong",
     "errorBody": "We could not load this page. Please try again in a moment.",
     "notFoundTitle": "Page not found",
-    "notFoundBody": "The page you are looking for does not exist or has moved."
+    "notFoundBody": "The page you are looking for does not exist or has moved.",
+    "skipToContent": "Skip to content",
+    "openMenu": "Open menu",
+    "decrease": "Decrease quantity",
+    "increase": "Increase quantity"
   },
   "home": {
     "heroTitle": "Welcome to {store}",
@@ -55,7 +59,9 @@
     "noResultsBody": "Try another search or remove some filters.",
     "clearFilters": "Clear filters",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "resultsFor": "Results for \"{query}\"",
+    "pageOf": "Page {page} of {total}"
   },
   "product": {
     "addToCart": "Add to cart",
@@ -82,7 +88,9 @@
     "itemCount": {
       "one": "{count} item",
       "other": "{count} items"
-    }
+    },
+    "unavailable": "No longer available",
+    "adjusted": "Some quantities were updated to match the available stock."
   },
   "checkout": {
     "title": "Checkout",
@@ -107,13 +115,24 @@
     "orderSummary": "Order summary",
     "placeOrder": "Place order",
     "processing": "Placing your order",
-    "free": "Free"
+    "free": "Free",
+    "cartChanged": "Some items in your cart changed. Please review your order.",
+    "error": "We could not place your order. Please try again.",
+    "noShipping": "No shipping method is available right now.",
+    "noPayment": "No payment method is available right now.",
+    "backToCart": "Back to cart"
   },
   "confirmation": {
     "title": "Thank you for your order",
     "body": "Your order {number} has been received.",
     "emailNote": "A confirmation will be sent to {email}.",
-    "continue": "Continue shopping"
+    "continue": "Continue shopping",
+    "orderNumber": "Order number",
+    "date": "Date",
+    "payment": "Payment",
+    "shippingTo": "Shipping to",
+    "shippingMethod": "Shipping method",
+    "items": "Items"
   },
   "account": {
     "title": "My account",
@@ -137,7 +156,8 @@
     "body": "Questions about an order or a product? We are happy to help.",
     "email": "Email",
     "phone": "Phone",
-    "address": "Address"
+    "address": "Address",
+    "notProvided": "Contact details will be added soon."
   },
   "footer": {
     "about": "About us",
@@ -145,7 +165,9 @@
     "privacy": "Privacy policy",
     "shippingReturns": "Shipping and returns",
     "contact": "Contact",
-    "rights": "{year} {store}. All rights reserved."
+    "rights": "{year} {store}. All rights reserved.",
+    "shop": "Shop",
+    "information": "Information"
   },
   "offline": {
     "title": "We will be back soon",

@@ -1,0 +1,189 @@
+'use client';
+
+import { Menu, Search, ShoppingBag, X } from 'lucide-react';
+import Link from 'next/link';
+import { useEffect, useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { cn } from '@/lib/cn';
+import { useCart } from './CartProvider';
+import { StoreLogo } from './StoreLogo';
+import { useStorefront } from './StorefrontProvider';
+import { container, sfInput } from './ui';
+
+function SearchForm({ onDone, className }: { onDone?: () => void; className?: string }) {
+  const { messages, href } = useStorefront();
+  const router = useRouter();
+  const [query, setQuery] = useState('');
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    const q = query.trim();
+    router.push(q ? `${href('/products')}?q=${encodeURIComponent(q)}` : href('/products'));
+    onDone?.();
+  };
+
+  return (
+    <form role="search" onSubmit={submit} className={cn('relative', className)}>
+      <Search
+        className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-(--sf-muted)"
+        aria-hidden
+      />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder={messages.common.searchPlaceholder}
+        aria-label={messages.common.search}
+        className={cn(sfInput, 'h-10 ps-9 text-(--sf-text)')}
+      />
+    </form>
+  );
+}
+
+export function StoreHeader() {
+  const { store, messages, href } = useStorefront();
+  const { count } = useCart();
+  const [open, setOpen] = useState(false);
+  const { header } = store.theme;
+  const onPrimary = header.style === 'primary';
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open]);
+
+  const nav = [
+    { label: messages.common.home, path: '/' },
+    { label: messages.common.shop, path: '/products' },
+    { label: messages.common.contact, path: '/contact' },
+  ];
+
+  const linkClass = cn(
+    'text-sm font-medium no-underline transition-colors hover:no-underline',
+    onPrimary
+      ? 'text-(--sf-on-primary) opacity-90 hover:opacity-100'
+      : 'text-(--sf-text) hover:text-(--sf-primary)',
+  );
+
+  const iconButton = cn(
+    'relative inline-flex size-10 items-center justify-center rounded-(--sf-radius) no-underline transition-colors hover:no-underline',
+    onPrimary
+      ? 'text-(--sf-on-primary) hover:bg-white/15'
+      : 'text-(--sf-text) hover:bg-(--sf-primary-soft)',
+  );
+
+  const cartLabel = `${messages.common.cart} (${count})`;
+  const cartLink = (
+    <Link href={href('/cart')} className={iconButton} aria-label={cartLabel}>
+      <ShoppingBag className="size-5" aria-hidden />
+      {count > 0 && (
+        <span
+          className={cn(
+            'absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold',
+            onPrimary
+              ? 'bg-(--sf-on-primary) text-(--sf-primary)'
+              : 'bg-(--sf-primary) text-(--sf-on-primary)',
+          )}
+        >
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+    </Link>
+  );
+
+  const menuButton = (extra?: string) => (
+    <button
+      type="button"
+      className={cn(iconButton, 'cursor-pointer border-0 bg-transparent', extra)}
+      aria-label={messages.common.openMenu}
+      aria-expanded={open}
+      aria-controls="store-menu"
+      onClick={() => setOpen((v) => !v)}
+    >
+      {open ? <X className="size-5" aria-hidden /> : <Menu className="size-5" aria-hidden />}
+    </button>
+  );
+
+  const logo = (
+    <Link
+      href={href('/')}
+      className={cn(
+        'flex min-w-0 items-center no-underline hover:no-underline',
+        onPrimary ? 'text-(--sf-on-primary)' : 'text-(--sf-text)',
+      )}
+    >
+      <StoreLogo store={store} />
+    </Link>
+  );
+
+  const desktopNav = (
+    <nav aria-label={messages.common.menu} className="hidden items-center gap-7 md:flex">
+      {nav.map((item) => (
+        <Link key={item.path} href={href(item.path)} className={linkClass}>
+          {item.label}
+        </Link>
+      ))}
+    </nav>
+  );
+
+  return (
+    <header
+      className={cn(
+        'z-40 border-b',
+        header.sticky && 'sticky top-0',
+        onPrimary
+          ? 'border-transparent bg-(--sf-primary) text-(--sf-on-primary)'
+          : 'border-(--sf-border) bg-(--sf-surface)/95 backdrop-blur',
+      )}
+    >
+      {header.layout === 'centered' ? (
+        <div className={container}>
+          <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
+            <div className="flex items-center">{menuButton('md:hidden')}</div>
+            {logo}
+            <div className="flex items-center justify-end gap-1">{cartLink}</div>
+          </div>
+          <div className="hidden items-center justify-center gap-8 pb-3 md:flex">
+            {desktopNav}
+            {header.showSearch && <SearchForm className="w-64" />}
+          </div>
+        </div>
+      ) : (
+        <div className={cn(container, 'flex h-16 items-center gap-6')}>
+          {logo}
+          {header.layout === 'classic' && desktopNav}
+          <div className="ms-auto flex items-center gap-1">
+            {header.showSearch && header.layout === 'classic' && (
+              <SearchForm className="me-2 hidden w-56 lg:block" />
+            )}
+            {cartLink}
+            {menuButton(header.layout === 'classic' ? 'md:hidden' : undefined)}
+          </div>
+        </div>
+      )}
+
+      {open && (
+        <div
+          id="store-menu"
+          className="border-t border-(--sf-border) bg-(--sf-surface) text-(--sf-text) shadow-sm"
+        >
+          <div className={cn(container, 'flex flex-col gap-1 py-4')}>
+            {header.showSearch && <SearchForm onDone={() => setOpen(false)} className="mb-3" />}
+            {nav.map((item) => (
+              <Link
+                key={item.path}
+                href={href(item.path)}
+                onClick={() => setOpen(false)}
+                className="rounded-(--sf-radius) px-3 py-2.5 text-base font-medium text-(--sf-text) no-underline hover:bg-(--sf-primary-soft) hover:no-underline"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+}

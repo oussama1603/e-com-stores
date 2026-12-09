@@ -459,6 +459,7 @@ async function seedStore(ownerId: string, def: SeedStore, random: ReturnType<typ
       data: {
         storeId: store.id,
         orderNumber: index + 1,
+        currency: def.currency,
         customerName: customer.name,
         customerEmail: customer.email,
         customerPhone: null,

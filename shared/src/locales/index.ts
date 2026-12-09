@@ -41,7 +41,7 @@ export function pluralize(
   const rule = new Intl.PluralRules(language).select(count);
   const template = message[rule] ?? message.other;
   return interpolate(template, {
-    count: new Intl.NumberFormat(language).format(count),
+    count: new Intl.NumberFormat(`${language}-u-nu-latn`).format(count),
     ...values,
   });
 }

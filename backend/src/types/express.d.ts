@@ -8,6 +8,8 @@ declare global {
       user?: { id: string; email: string };
       /** Set by loadOwnedStore: the :storeId store, guaranteed to belong to req.user. */
       store?: Store;
+      /** Set by loadPublicStore: the active store a storefront request is for. */
+      publicStore?: Store;
     }
   }
 }

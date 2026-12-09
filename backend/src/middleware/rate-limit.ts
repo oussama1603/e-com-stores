@@ -19,3 +19,20 @@ export const authRateLimit = rateLimit({
     res.status(429).json(body);
   },
 });
+
+/** Limits order placement per IP, so a script cannot drain a store's stock with fake orders. */
+export const orderRateLimit = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: env.isProduction ? 10 : 200,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    const body: ApiErrorBody = {
+      error: {
+        code: 'TOO_MANY_REQUESTS',
+        message: 'Too many orders from this connection. Please wait a few minutes.',
+      },
+    };
+    res.status(429).json(body);
+  },
+});

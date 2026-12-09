@@ -1,21 +1,52 @@
 import { NextResponse, type NextRequest } from 'next/server';
+import { STOREFRONT_HOST_HEADER } from '@/lib/storefront-host';
 
 const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME ?? 'ms_session';
+const ROOT_DOMAIN = (process.env.STOREFRONT_ROOT_DOMAIN?.trim() || 'localhost:3000').toLowerCase();
 
 /** Admin areas that need a session. The storefront (/store/...) and auth pages stay public. */
 const PROTECTED_PREFIXES = ['/dashboard', '/stores', '/settings'];
 
-/**
- * Fast first check: visitors without a session cookie are sent to the login page
- * before any rendering. The admin layout still verifies the session with the API,
- * so an expired or forged cookie is caught there.
- */
+/** Returns "northwind" for "northwind.localhost:3000" when the root domain is "localhost:3000". */
+function storeSubdomain(host: string | null): string | null {
+  if (!host) return null;
+  const normalized = host.toLowerCase();
+  const suffix = `.${ROOT_DOMAIN}`;
+  if (!normalized.endsWith(suffix)) return null;
+  const label = normalized.slice(0, -suffix.length);
+  // Only one label (no nested subdomains), and "www" is the platform itself.
+  if (!label || label.includes('.') || label === 'www') return null;
+  return label;
+}
+
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+  const subdomain = storeSubdomain(request.headers.get('host'));
+
+  // <store>.<root domain>/<path> is served by the storefront at /store/<store>/<path>.
+  if (subdomain) {
+    const url = request.nextUrl.clone();
+    url.pathname = `/store/${subdomain}${pathname === '/' ? '' : pathname}`;
+    const headers = new Headers(request.headers);
+    headers.set(STOREFRONT_HOST_HEADER, 'subdomain');
+    return NextResponse.rewrite(url, { request: { headers } });
+  }
+
+  // On the platform domain the header must never come from the visitor.
+  if (pathname.startsWith('/store/')) {
+    const headers = new Headers(request.headers);
+    headers.delete(STOREFRONT_HOST_HEADER);
+    return NextResponse.next({ request: { headers } });
+  }
+
+  /**
+   * Fast first check for admin pages: visitors without a session cookie are sent
+   * to the login page before any rendering. The admin layout still verifies the
+   * session with the API, so an expired or forged cookie is caught there.
+   */
   const isProtected = PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   );
-
   if (isProtected && !request.cookies.has(SESSION_COOKIE)) {
     const loginUrl = new URL('/login', request.url);
     loginUrl.searchParams.set('next', `${pathname}${search}`);
@@ -26,5 +57,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/stores/:path*', '/settings/:path*'],
+  // Everything except the API and upload proxies, Next.js internals and files with an extension.
+  matcher: ['/((?!api/|uploads/|_next/|favicon.ico|.*\\.[a-zA-Z0-9]+$).*)'],
 };

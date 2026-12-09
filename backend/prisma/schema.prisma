@@ -36,6 +36,13 @@ enum OrderStatus {
   @@map("order_status")
 }
 
+enum PaymentMethod {
+  CASH_ON_DELIVERY
+  CARD
+
+  @@map("payment_method")
+}
+
 model User {
   id           String   @id @default(cuid())
   email        String   @unique
@@ -164,19 +171,27 @@ model ProductImage {
 }
 
 model Order {
-  id              String      @id @default(cuid())
-  storeId         String      @map("store_id")
+  id                 String        @id @default(cuid())
+  storeId            String        @map("store_id")
   /// Sequential per store, shown to customers.
-  orderNumber     Int         @map("order_number")
-  customerName    String      @map("customer_name")
-  customerEmail   String      @map("customer_email")
-  customerPhone   String?     @map("customer_phone")
-  shippingAddress Json        @map("shipping_address")
-  status          OrderStatus @default(PENDING)
-  subtotal        Decimal     @db.Decimal(12, 2)
-  total           Decimal     @db.Decimal(12, 2)
-  createdAt       DateTime    @default(now()) @map("created_at")
-  updatedAt       DateTime    @updatedAt @map("updated_at")
+  orderNumber        Int           @map("order_number")
+  /// Unguessable id in the customer's confirmation link; never shown in the admin.
+  accessToken        String        @unique @default(uuid()) @map("access_token")
+  /// Store currency when the order was placed.
+  currency           String
+  customerName       String        @map("customer_name")
+  customerEmail      String        @map("customer_email")
+  customerPhone      String?       @map("customer_phone")
+  shippingAddress    Json          @map("shipping_address")
+  status             OrderStatus   @default(PENDING)
+  subtotal           Decimal       @db.Decimal(12, 2)
+  /// Copy of the shipping method at checkout, so later edits do not change the order.
+  shippingMethodName String?       @map("shipping_method_name")
+  shippingCost       Decimal       @default(0) @map("shipping_cost") @db.Decimal(12, 2)
+  paymentMethod      PaymentMethod @default(CASH_ON_DELIVERY) @map("payment_method")
+  total              Decimal       @db.Decimal(12, 2)
+  createdAt          DateTime      @default(now()) @map("created_at")
+  updatedAt          DateTime      @updatedAt @map("updated_at")
 
   store Store       @relation(fields: [storeId], references: [id], onDelete: Cascade)
   items OrderItem[]
