@@ -70,7 +70,7 @@ function IncludedItem({
 }) {
   return (
     <li className="flex gap-3">
-      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 [&>svg]:size-4">
+      <span className="mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-violet-600 [&>svg]:size-4">
         {icon}
       </span>
       <div className="min-w-0">
@@ -177,14 +177,14 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
                     className={cn(
                       'flex cursor-pointer items-start gap-3 rounded-lg border p-3.5 transition-colors duration-150',
                       checked
-                        ? 'border-blue-500 bg-blue-50/60 ring-1 ring-blue-500'
+                        ? 'border-violet-500 bg-violet-50/60 ring-1 ring-violet-500'
                         : 'border-slate-200 hover:border-slate-300',
                     )}
                   >
                     <input
                       type="radio"
                       value={option.code}
-                      className="mt-1 size-4 accent-blue-600"
+                      className="mt-1 size-4 accent-violet-600"
                       {...register('language', {
                         // Each language has its own currencies: start from its default.
                         onChange: (e: { target: { value: string } }) =>
@@ -251,7 +251,7 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
         </Section>
 
         <Section title="Design" description="How the storefront looks when it opens.">
-          <div className="flex items-center gap-4 rounded-lg border border-blue-500 bg-blue-50/60 p-3.5 ring-1 ring-blue-500">
+          <div className="flex items-center gap-4 rounded-lg border border-violet-500 bg-violet-50/60 p-3.5 ring-1 ring-violet-500">
             <div className="flex shrink-0 overflow-hidden rounded-md border border-slate-200">
               {[
                 DEFAULT_THEME.colors.primary,
@@ -263,7 +263,7 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
               ))}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-slate-900">Blue and white template</p>
+              <p className="text-sm font-medium text-slate-900">Purple and white template</p>
               <p className="text-sm text-slate-500">
                 A clean layout with a hero, categories, featured products and a banner.
               </p>

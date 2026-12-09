@@ -10,7 +10,7 @@ export function Select({ className, children, ...props }: ComponentProps<'select
         className={cn(
           'h-10 w-full cursor-pointer appearance-none rounded-lg border border-slate-200 bg-white ps-3 pe-9 text-sm text-slate-700 shadow-xs',
           'transition-[border-color,box-shadow] duration-150 hover:border-slate-300',
-          'focus:border-blue-500 focus:ring-4 focus:ring-blue-100 focus:outline-none',
+          'focus:border-violet-500 focus:ring-4 focus:ring-violet-100 focus:outline-none',
           'aria-invalid:border-red-400',
         )}
         {...props}

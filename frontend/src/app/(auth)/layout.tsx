@@ -1,5 +1,6 @@
 import { BarChart3, Globe2, LayoutGrid } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { PageTransition } from '@/components/ui/PageTransition';
 import { Logo } from '@/components/layout/Logo';
 
 const HIGHLIGHTS = [
@@ -23,7 +24,7 @@ const HIGHLIGHTS = [
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
     <div className="grid min-h-screen bg-white lg:grid-cols-2">
-      <section className="relative hidden overflow-hidden bg-gradient-to-br from-blue-600 via-blue-700 to-blue-900 p-12 text-white lg:flex lg:flex-col">
+      <section className="relative hidden overflow-hidden bg-gradient-to-br from-violet-600 via-violet-700 to-violet-900 p-12 text-white lg:flex lg:flex-col">
         {/* Decorative rings */}
         <div
           aria-hidden
@@ -51,13 +52,13 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
                 </span>
                 <div>
                   <p className="font-medium">{title}</p>
-                  <p className="mt-1 text-sm text-blue-100">{text}</p>
+                  <p className="mt-1 text-sm text-violet-100">{text}</p>
                 </div>
               </li>
             ))}
           </ul>
         </div>
-        <p className="relative mt-16 text-sm text-blue-200">Multistore admin</p>
+        <p className="relative mt-16 text-sm text-violet-200">Multistore admin</p>
       </section>
 
       <section className="flex flex-col px-6 py-10 sm:px-12">
@@ -65,7 +66,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
           <Logo />
         </div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          {children}
+          <PageTransition>{children}</PageTransition>
         </div>
       </section>
     </div>

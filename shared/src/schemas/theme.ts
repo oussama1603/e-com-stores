@@ -39,7 +39,7 @@ export const MAX_THEME_SECTIONS = 12;
 const hexColor = z
   .string()
   .trim()
-  .regex(/^#[0-9a-fA-F]{6}$/, { error: 'Use a 6-digit hex color such as #2563EB' })
+  .regex(/^#[0-9a-fA-F]{6}$/, { error: 'Use a 6-digit hex color such as #7C3AED' })
   .transform((v) => v.toUpperCase());
 
 export const themeColorsSchema = z.object({
@@ -177,14 +177,14 @@ export type StoreTheme = z.infer<typeof storeThemeSchema>;
 /** What callers may send: defaults fill in anything left out. */
 export type StoreThemeInput = z.input<typeof storeThemeSchema>;
 
-/** The built-in blue and white template every store starts with. */
+/** The built-in purple and white template every store starts with. */
 export function createDefaultTheme(): StoreTheme {
   return storeThemeSchema.parse({
     colors: {
-      primary: '#2563EB',
-      primaryHover: '#1E3A8A',
+      primary: '#7C3AED',
+      primaryHover: '#4C1D95',
       onPrimary: '#FFFFFF',
-      primarySoft: '#DBEAFE',
+      primarySoft: '#EDE9FE',
       background: '#FFFFFF',
       surface: '#F8FAFC',
       text: '#0F172A',

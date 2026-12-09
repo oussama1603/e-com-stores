@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-type Tone = 'blue' | 'gray' | 'outline';
+type Tone = 'brand' | 'gray' | 'outline';
 
 const tones: Record<Tone, string> = {
-  blue: 'bg-blue-50 text-blue-700 ring-blue-600/15',
+  brand: 'bg-violet-50 text-violet-700 ring-violet-600/15',
   gray: 'bg-slate-100 text-slate-600 ring-slate-500/15',
   outline: 'bg-white text-slate-600 ring-slate-200',
 };
@@ -31,7 +31,10 @@ export function Badge({
       {dot ? (
         <span
           aria-hidden
-          className={cn('size-1.5 rounded-full', tone === 'blue' ? 'bg-blue-600' : 'bg-slate-400')}
+          className={cn(
+            'size-1.5 rounded-full',
+            tone === 'brand' ? 'bg-violet-600' : 'bg-slate-400',
+          )}
         />
       ) : null}
       {children}

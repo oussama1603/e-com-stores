@@ -104,7 +104,7 @@ export function ImageUploader({
           >
             <img src={image.url} alt="" className="size-full object-cover" />
             {index === 0 ? (
-              <span className="absolute start-2 top-2 rounded-md bg-blue-600 px-1.5 py-0.5 text-[11px] font-medium text-white">
+              <span className="absolute start-2 top-2 rounded-md bg-violet-600 px-1.5 py-0.5 text-[11px] font-medium text-white">
                 Cover
               </span>
             ) : null}
@@ -121,7 +121,7 @@ export function ImageUploader({
                 type="button"
                 onClick={() => move(index, -1)}
                 disabled={index === 0}
-                className="flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-white/95 text-slate-600 shadow-sm hover:text-blue-700 disabled:invisible"
+                className="flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-white/95 text-slate-600 shadow-sm hover:text-violet-700 disabled:invisible"
                 aria-label={`Move image ${index + 1} earlier`}
               >
                 <ChevronLeft className="size-4" />
@@ -130,7 +130,7 @@ export function ImageUploader({
                 type="button"
                 onClick={() => move(index, 1)}
                 disabled={index === value.length - 1}
-                className="flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-white/95 text-slate-600 shadow-sm hover:text-blue-700 disabled:invisible"
+                className="flex size-7 cursor-pointer items-center justify-center rounded-full border-0 bg-white/95 text-slate-600 shadow-sm hover:text-violet-700 disabled:invisible"
                 aria-label={`Move image ${index + 1} later`}
               >
                 <ChevronRight className="size-4" />
@@ -142,7 +142,7 @@ export function ImageUploader({
         {Array.from({ length: uploading }, (_, i) => (
           <div
             key={`uploading-${i}`}
-            className="flex aspect-square items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-blue-600"
+            className="flex aspect-square items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-violet-600"
           >
             <Loader2 className="size-6 animate-spin" aria-label="Uploading" />
           </div>
@@ -160,8 +160,8 @@ export function ImageUploader({
             className={cn(
               'flex aspect-square cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border-2 border-dashed px-3 text-center transition-colors duration-150',
               dragOver
-                ? 'border-blue-500 bg-blue-50 text-blue-700'
-                : 'border-slate-300 text-slate-500 hover:border-blue-400 hover:bg-blue-50/40 hover:text-blue-700',
+                ? 'border-violet-500 bg-violet-50 text-violet-700'
+                : 'border-slate-300 text-slate-500 hover:border-violet-400 hover:bg-violet-50/40 hover:text-violet-700',
             )}
           >
             <ImagePlus className="size-6" aria-hidden />

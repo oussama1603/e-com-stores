@@ -71,7 +71,7 @@ export function CategoryField({
             setNameError(undefined);
             setCreating(true);
           }}
-          className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-sm font-medium text-blue-600 hover:text-blue-800"
+          className="inline-flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 text-sm font-medium text-violet-600 hover:text-violet-800"
         >
           <Plus className="size-3.5" aria-hidden />
           New

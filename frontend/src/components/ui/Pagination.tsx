@@ -87,7 +87,9 @@ export function Pagination({
                   aria-current={item === page ? 'page' : undefined}
                   className={cn(
                     itemBase,
-                    item === page ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100',
+                    item === page
+                      ? 'bg-violet-600 text-white'
+                      : 'text-slate-600 hover:bg-slate-100',
                   )}
                 >
                   {item}

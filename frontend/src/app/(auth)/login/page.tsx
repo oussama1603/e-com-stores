@@ -24,7 +24,7 @@ export default async function LoginPage({
       <LoginForm nextPath={nextPath} />
       <p className="mt-8 text-center text-sm text-slate-500">
         New to Multistore?{' '}
-        <Link href="/register" className="font-medium text-blue-600">
+        <Link href="/register" className="font-medium text-violet-600">
           Create an account
         </Link>
       </p>

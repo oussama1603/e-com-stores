@@ -24,9 +24,9 @@ export function StoreCard({ store }: { store: StoreSummary }) {
   const href = `/stores/${store.id}`;
 
   return (
-    <article className="group relative flex flex-col rounded-xl border border-slate-200 bg-white shadow-card transition-[box-shadow,border-color] duration-200 hover:border-blue-200 hover:shadow-card-hover">
+    <article className="group relative flex flex-col rounded-xl border border-slate-200 bg-white shadow-card transition-[box-shadow,border-color] duration-200 hover:border-violet-200 hover:shadow-card-hover">
       <div className="flex items-start gap-3 p-5 pb-4">
-        <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-base font-semibold text-blue-700">
+        <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-violet-50 text-base font-semibold text-violet-700">
           {store.name.trim().charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0 flex-1">

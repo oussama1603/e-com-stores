@@ -56,7 +56,10 @@ export function SortHeader({
         )}
       >
         {label}
-        <Icon className={cn('size-3.5', active ? 'text-blue-600' : 'text-slate-300')} aria-hidden />
+        <Icon
+          className={cn('size-3.5', active ? 'text-violet-600' : 'text-slate-300')}
+          aria-hidden
+        />
       </Link>
     </th>
   );

@@ -53,7 +53,7 @@ export function TextField({
             'focus:outline-none focus:ring-4',
             error
               ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
-              : 'border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-blue-100',
+              : 'border-slate-200 hover:border-slate-300 focus:border-violet-500 focus:ring-violet-100',
             icon && 'ps-9',
             revealable && 'pe-10',
           )}

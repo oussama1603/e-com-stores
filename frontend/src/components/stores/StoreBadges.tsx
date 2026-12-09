@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui/Badge';
 
 export function StoreStatusBadge({ status }: { status: StoreStatus }) {
   return status === 'ACTIVE' ? (
-    <Badge tone="blue" dot>
+    <Badge tone="brand" dot>
       Active
     </Badge>
   ) : (

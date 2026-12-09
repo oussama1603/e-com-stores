@@ -56,7 +56,7 @@ export function ProductsToolbar({ categories }: { categories: Category[] }) {
           className={cn(
             'flex h-10 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors duration-150',
             lowStock
-              ? 'border-blue-600 bg-blue-50 text-blue-700'
+              ? 'border-violet-600 bg-violet-50 text-violet-700'
               : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
           )}
         >

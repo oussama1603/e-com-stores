@@ -86,7 +86,7 @@ export default async function StoreOverviewPage({
     <div className="flex flex-col gap-6">
       {justCreated ? (
         <Alert tone="success" title="Your store is ready">
-          {store.name} was created with its storefront in {language.name}, a blue and white theme,
+          {store.name} was created with its storefront in {language.name}, a purple and white theme,
           two shipping methods and cash on delivery. Add your first products to start selling.
         </Alert>
       ) : null}

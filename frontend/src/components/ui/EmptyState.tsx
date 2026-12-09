@@ -21,7 +21,7 @@ export function EmptyState({
         className,
       )}
     >
-      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-blue-50 text-blue-600 [&>svg]:size-6">
+      <div className="mb-4 flex size-12 items-center justify-center rounded-full bg-violet-50 text-violet-600 [&>svg]:size-6">
         {icon}
       </div>
       <h3 className="text-base font-semibold text-slate-900">{title}</h3>

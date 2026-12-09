@@ -31,7 +31,7 @@ export default async function StoreLayout({
 
       <header className="mb-6 border-b border-slate-200">
         <div className="flex flex-col gap-4 pb-4 sm:flex-row sm:items-center">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-lg font-semibold text-white">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-violet-600 text-lg font-semibold text-white">
             {store.name.trim().charAt(0).toUpperCase()}
           </div>
           <div className="min-w-0 flex-1">

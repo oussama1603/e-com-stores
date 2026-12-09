@@ -10,12 +10,13 @@ const base =
   'inline-flex items-center justify-center gap-2 rounded-lg font-medium whitespace-nowrap border ' +
   'transition-colors duration-150 cursor-pointer select-none ' +
   'disabled:cursor-not-allowed disabled:opacity-60 ' +
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600';
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-600';
 
 const variants: Record<Variant, string> = {
   primary:
-    'bg-blue-600 border-blue-600 text-white hover:bg-blue-700 hover:border-blue-700 shadow-sm',
-  secondary: 'bg-blue-50 border-blue-50 text-blue-700 hover:bg-blue-100 hover:border-blue-100',
+    'bg-violet-600 border-violet-600 text-white hover:bg-violet-700 hover:border-violet-700 shadow-sm',
+  secondary:
+    'bg-violet-50 border-violet-50 text-violet-700 hover:bg-violet-100 hover:border-violet-100',
   outline: 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50 hover:border-slate-300',
   ghost: 'bg-transparent border-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900',
   danger: 'bg-red-600 border-red-600 text-white hover:bg-red-700 hover:border-red-700 shadow-sm',

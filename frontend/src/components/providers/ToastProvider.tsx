@@ -26,7 +26,7 @@ const ToastContext = createContext<ToastApi | null>(null);
 const icons: Record<ToastTone, ReactNode> = {
   success: <CheckCircle2 className="size-5 text-green-600" aria-hidden />,
   error: <AlertCircle className="size-5 text-red-600" aria-hidden />,
-  info: <Info className="size-5 text-blue-600" aria-hidden />,
+  info: <Info className="size-5 text-violet-600" aria-hidden />,
 };
 
 let nextId = 1;

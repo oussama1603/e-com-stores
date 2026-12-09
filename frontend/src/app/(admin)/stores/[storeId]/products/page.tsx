@@ -165,7 +165,7 @@ export default async function ProductsPage({
                         <div className="min-w-0">
                           <Link
                             href={`${pathname}/${product.id}/edit`}
-                            className="block max-w-xs truncate font-medium text-slate-900 no-underline hover:text-blue-700 hover:no-underline"
+                            className="block max-w-xs truncate font-medium text-slate-900 no-underline hover:text-violet-700 hover:no-underline"
                             dir="auto"
                           >
                             {product.name}
@@ -185,7 +185,7 @@ export default async function ProductsPage({
                         <Badge tone="gray">Out of stock</Badge>
                       ) : product.isLowStock ? (
                         <span className="inline-flex items-center gap-2">
-                          <Badge tone="blue">Low</Badge>
+                          <Badge tone="brand">Low</Badge>
                           <span className="font-medium text-slate-900">
                             {formatNumber(product.stock)}
                           </span>
@@ -196,7 +196,7 @@ export default async function ProductsPage({
                     </td>
                     <td className="px-4 py-3">
                       {product.status === 'ACTIVE' ? (
-                        <Badge tone="blue" dot>
+                        <Badge tone="brand" dot>
                           Active
                         </Badge>
                       ) : (

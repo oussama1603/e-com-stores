@@ -169,7 +169,7 @@ export function ProductForm({
                   'w-full resize-y rounded-lg border bg-white px-3 py-2.5 text-sm text-slate-900 shadow-xs transition-[border-color,box-shadow] duration-150 placeholder:text-slate-400 focus:ring-4 focus:outline-none',
                   errors.description
                     ? 'border-red-400 focus:border-red-500 focus:ring-red-100'
-                    : 'border-slate-200 hover:border-slate-300 focus:border-blue-500 focus:ring-blue-100',
+                    : 'border-slate-200 hover:border-slate-300 focus:border-violet-500 focus:ring-violet-100',
                 )}
                 {...register('description')}
               />
@@ -213,14 +213,14 @@ export function ProductForm({
                   className={cn(
                     'flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-medium transition-colors duration-150',
                     status === value
-                      ? 'border-blue-500 bg-blue-50/60 text-blue-800 ring-1 ring-blue-500'
+                      ? 'border-violet-500 bg-violet-50/60 text-violet-800 ring-1 ring-violet-500'
                       : 'border-slate-200 text-slate-700 hover:border-slate-300',
                   )}
                 >
                   <input
                     type="radio"
                     value={value}
-                    className="size-4 accent-blue-600"
+                    className="size-4 accent-violet-600"
                     {...register('status')}
                   />
                   {value === 'ACTIVE' ? 'Active' : 'Draft'}

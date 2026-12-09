@@ -36,7 +36,7 @@ export function StoreTabs({ storeId }: { storeId: string }) {
             className={cn(
               'flex items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium whitespace-nowrap no-underline transition-colors duration-150 hover:no-underline',
               active
-                ? 'border-blue-600 text-blue-700'
+                ? 'border-violet-600 text-violet-700'
                 : 'border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800',
             )}
           >

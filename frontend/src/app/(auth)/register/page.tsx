@@ -16,7 +16,7 @@ export default async function RegisterPage() {
       <RegisterForm />
       <p className="mt-8 text-center text-sm text-slate-500">
         Already have an account?{' '}
-        <Link href="/login" className="font-medium text-blue-600">
+        <Link href="/login" className="font-medium text-violet-600">
           Sign in
         </Link>
       </p>

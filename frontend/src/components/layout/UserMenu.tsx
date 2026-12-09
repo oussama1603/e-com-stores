@@ -44,7 +44,7 @@ export function UserMenu({ user }: { user: AuthUser }) {
         id="user-menu"
         className="flex cursor-pointer items-center gap-2.5 rounded-lg border-0 bg-transparent px-2 py-1.5 text-start transition-colors duration-150 after:hidden hover:bg-slate-100"
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-blue-600 text-xs font-semibold text-white">
+        <span className="flex size-8 items-center justify-center rounded-full bg-violet-600 text-xs font-semibold text-white">
           {initials(user.name)}
         </span>
         <span className="hidden flex-col leading-tight sm:flex">

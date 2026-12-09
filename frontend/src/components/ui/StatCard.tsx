@@ -18,7 +18,7 @@ export function StatCard({
     <div className={cn('rounded-xl border border-slate-200 bg-white p-5 shadow-card', className)}>
       <div className="flex items-center justify-between">
         <p className="text-sm font-medium text-slate-500">{label}</p>
-        <span className="flex size-9 items-center justify-center rounded-lg bg-blue-50 text-blue-600 [&>svg]:size-4.5">
+        <span className="flex size-9 items-center justify-center rounded-lg bg-violet-50 text-violet-600 [&>svg]:size-4.5">
           {icon}
         </span>
       </div>

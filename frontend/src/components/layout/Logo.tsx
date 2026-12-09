@@ -7,7 +7,7 @@ export function Logo({ inverted = false, className }: { inverted?: boolean; clas
       <span
         className={cn(
           'flex size-8 items-center justify-center rounded-lg',
-          inverted ? 'bg-white text-blue-700' : 'bg-blue-600 text-white',
+          inverted ? 'bg-white text-violet-700' : 'bg-violet-600 text-white',
         )}
       >
         <Store className="size-4.5" aria-hidden />

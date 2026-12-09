@@ -62,11 +62,13 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
                     className={cn(
                       'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium no-underline transition-colors duration-150 hover:no-underline',
                       active
-                        ? 'bg-blue-50 text-blue-700'
+                        ? 'bg-violet-50 text-violet-700'
                         : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900',
                     )}
                   >
-                    <Icon className={cn('size-4.5', active ? 'text-blue-600' : 'text-slate-400')} />
+                    <Icon
+                      className={cn('size-4.5', active ? 'text-violet-600' : 'text-slate-400')}
+                    />
                     {item.label}
                   </Link>
                 </li>
@@ -76,10 +78,10 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
         </nav>
 
         <div className="p-4">
-          <div className="rounded-xl bg-gradient-to-br from-blue-600 to-blue-900 p-4 text-white">
-            <Sparkles className="mb-2 size-5 text-blue-200" aria-hidden />
+          <div className="rounded-xl bg-gradient-to-br from-violet-600 to-violet-900 p-4 text-white">
+            <Sparkles className="mb-2 size-5 text-violet-200" aria-hidden />
             <p className="text-sm font-semibold">Launch a new store</p>
-            <p className="mt-1 text-xs text-blue-100">
+            <p className="mt-1 text-xs text-violet-100">
               Pick a name and a language. Your storefront is ready instantly.
             </p>
             <ButtonLink
@@ -87,7 +89,7 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
               size="sm"
               variant="outline"
               onClick={onClose}
-              className="mt-3 w-full border-white bg-white text-blue-700 hover:bg-blue-50"
+              className="mt-3 w-full border-white bg-white text-violet-700 hover:bg-violet-50"
             >
               Create store
             </ButtonLink>

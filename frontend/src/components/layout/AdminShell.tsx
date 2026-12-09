@@ -6,6 +6,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Sidebar } from './Sidebar';
 import { UserMenu } from './UserMenu';
+import { PageTransition } from '@/components/ui/PageTransition';
 
 export function AdminShell({ user, children }: { user: AuthUser; children: ReactNode }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -43,7 +44,9 @@ export function AdminShell({ user, children }: { user: AuthUser; children: React
         </header>
 
         <main className="flex-1 px-4 py-6 sm:px-6 sm:py-8 lg:px-8">
-          <div className="mx-auto w-full max-w-7xl">{children}</div>
+          <div className="mx-auto w-full max-w-7xl">
+            <PageTransition>{children}</PageTransition>
+          </div>
         </main>
       </div>
     </div>

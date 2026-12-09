@@ -7,6 +7,7 @@ import { StoreFooter } from '@/components/storefront/StoreFooter';
 import { StoreHeader } from '@/components/storefront/StoreHeader';
 import { StorefrontProvider } from '@/components/storefront/StorefrontProvider';
 import { themeStyle } from '@/components/storefront/theme-style';
+import { PageTransition } from '@/components/ui/PageTransition';
 import { cn } from '@/lib/cn';
 import { getStorefront } from '@/lib/storefront-api';
 
@@ -50,7 +51,7 @@ export default async function StorefrontLayout({
             </a>
             <StoreHeader />
             <main id="store-content" className="flex-1">
-              {children}
+              <PageTransition>{children}</PageTransition>
             </main>
             <StoreFooter sf={sf} />
           </CartProvider>

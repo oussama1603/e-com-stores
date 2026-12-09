@@ -109,7 +109,7 @@ export function StoreSettingsForm({ store }: { store: StoreSummary }) {
                 </option>
               ))}
             </Select>
-            <p className={cn('text-sm', languageChanged ? 'text-blue-700' : 'text-slate-500')}>
+            <p className={cn('text-sm', languageChanged ? 'text-violet-700' : 'text-slate-500')}>
               {languageChanged
                 ? 'The storefront text will switch to this language when you save.'
                 : 'All storefront text is shown in this language.'}
@@ -128,14 +128,14 @@ export function StoreSettingsForm({ store }: { store: StoreSummary }) {
                   className={cn(
                     'flex cursor-pointer gap-3 rounded-lg border p-4 transition-colors duration-150',
                     checked
-                      ? 'border-blue-500 bg-blue-50/60 ring-1 ring-blue-500'
+                      ? 'border-violet-500 bg-violet-50/60 ring-1 ring-violet-500'
                       : 'border-slate-200 hover:border-slate-300',
                   )}
                 >
                   <input
                     type="radio"
                     value={option.value}
-                    className="mt-0.5 size-4 accent-blue-600"
+                    className="mt-0.5 size-4 accent-violet-600"
                     {...register('status')}
                   />
                   <span>

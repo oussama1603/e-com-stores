@@ -14,8 +14,8 @@ const tones: Record<Tone, { box: string; icon: ReactNode }> = {
     icon: <CheckCircle2 className="size-4 shrink-0 text-green-600" aria-hidden />,
   },
   info: {
-    box: 'border-blue-200 bg-blue-50 text-blue-800',
-    icon: <Info className="size-4 shrink-0 text-blue-600" aria-hidden />,
+    box: 'border-violet-200 bg-violet-50 text-violet-800',
+    icon: <Info className="size-4 shrink-0 text-violet-600" aria-hidden />,
   },
 };
 

@@ -114,6 +114,15 @@ for modals, dropdowns, toasts and spinners. To keep them from conflicting:
 - Bootstrap sits in its own CSS cascade layer, ordered before Tailwind utilities, so a Tailwind
   class always overrides a Bootstrap style.
 
+The brand color is purple (Tailwind `violet`): `#7C3AED`, `#4C1D95` for hover and dark areas,
+`#EDE9FE` for light tints, on white with neutral grays. Use `violet-*` classes in the admin.
+Storefronts take their colors from the store theme, whose default is the same purple.
+
+Page changes animate with React's `<ViewTransition>` (`components/ui/PageTransition.tsx`): the
+old page fades out and the new one fades in with a small rise, while the header and sidebar stay
+still. Browsers without the View Transitions API skip the animation, and it is turned off for
+visitors who ask for reduced motion.
+
 ## Database
 
 Tables: `users`, `stores`, `shipping_methods`, `categories`, `products`, `product_images`,
@@ -146,7 +155,7 @@ with everything a working shop needs (`shared/src/store-defaults.ts`):
   of 13 Arab currencies (SAR by default, also AED, KWD, QAR, BHD, OMR, JOD, IQD, EGP, LYD, TND,
   DZD and MAD). The list and each currency's starting shipping prices are in
   `shared/src/constants/currencies.ts`; the owner can change the currency later.
-- the blue and white theme.
+- the purple and white theme.
 - footer pages (About, Terms, Privacy, Shipping and returns) written in the store language.
 - standard and express shipping methods, named in the store language and priced in its currency.
 - cash on delivery turned on.
