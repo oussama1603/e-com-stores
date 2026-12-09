@@ -4,6 +4,7 @@ import { CartProvider } from '@/components/storefront/CartProvider';
 import { ClosedStore } from '@/components/storefront/ClosedStore';
 import { storefrontFontVariables } from '@/components/storefront/fonts';
 import { StoreFooter } from '@/components/storefront/StoreFooter';
+import { PreviewBar } from '@/components/storefront/PreviewBar';
 import { StoreHeader } from '@/components/storefront/StoreHeader';
 import { StorefrontProvider } from '@/components/storefront/StorefrontProvider';
 import { themeStyle } from '@/components/storefront/theme-style';
@@ -38,6 +39,7 @@ export default async function StorefrontLayout({
         'flex min-h-screen flex-col bg-(--sf-bg) font-(family-name:--sf-font-body) text-(--sf-text)',
       )}
     >
+      {store.preview ? <PreviewBar exitHref={`/store/${store.slug}?preview=off`} /> : null}
       <StorefrontProvider store={store} messages={messages} basePath={basePath}>
         {store.status === 'INACTIVE' ? (
           <ClosedStore store={store} messages={messages} />

@@ -11,19 +11,19 @@ import {
   type StorefrontProductDetail,
   type StorefrontStore,
 } from '@multistore/shared';
-import { headers } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { cache } from 'react';
 import { ApiError } from './api-error';
-import { STOREFRONT_HOST_HEADER } from './storefront-host';
+import { STOREFRONT_HOST_HEADER, THEME_PREVIEW_COOKIE } from './storefront-host';
 
 const BACKEND_URL = process.env.BACKEND_URL ?? 'http://localhost:4000';
 
 /** Public storefront API call from the server. Visitor cookies are never forwarded. */
-async function storefrontFetch<T>(path: string): Promise<T> {
+async function storefrontFetch<T>(path: string, extraHeaders: HeadersInit = {}): Promise<T> {
   const res = await fetch(`${BACKEND_URL}/api/storefront${path}`, {
     cache: 'no-store',
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', ...extraHeaders },
   });
   if (!res.ok) throw await ApiError.fromResponse(res);
   return (await res.json()) as T;
@@ -57,9 +57,12 @@ export interface Storefront {
 export const getStorefront = cache(async (key: string): Promise<Storefront> => {
   const onSubdomain = (await headers()).get(STOREFRONT_HOST_HEADER) === 'subdomain';
   const by = onSubdomain ? 'subdomain' : 'slug';
+  // Only the preview cookie is passed on, never the visitor's other cookies.
+  const previewToken = onSubdomain ? undefined : (await cookies()).get(THEME_PREVIEW_COOKIE)?.value;
   const { data: store } = await orNotFound(
     storefrontFetch<ApiSuccess<StorefrontStore>>(
       `/stores/${encodeURIComponent(key.toLowerCase())}?by=${by}`,
+      previewToken ? { 'X-Theme-Preview': previewToken } : {},
     ),
   );
   return {

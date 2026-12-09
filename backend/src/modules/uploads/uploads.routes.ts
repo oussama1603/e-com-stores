@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { ownedStore } from '../../middleware/store-ownership.js';
 import { storage } from '../../storage/index.js';
 import { HttpError } from '../../utils/http-error.js';
+import { sniffImageType } from '../../utils/image.js';
 
 const upload = multer({
   storage: multer.memoryStorage(),
@@ -14,28 +15,6 @@ const upload = multer({
     else cb(HttpError.badRequest('Only JPEG, PNG, WebP and GIF images are allowed'));
   },
 });
-
-/**
- * Checks the file's first bytes, because the declared MIME type comes from the
- * client and can be anything. SVG is deliberately not accepted (it can carry scripts).
- */
-function sniffImageType(buf: Buffer): string | null {
-  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
-  if (
-    buf.length >= 8 &&
-    buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
-  )
-    return 'image/png';
-  if (buf.length >= 6 && ['GIF87a', 'GIF89a'].includes(buf.subarray(0, 6).toString('ascii')))
-    return 'image/gif';
-  if (
-    buf.length >= 12 &&
-    buf.subarray(0, 4).toString('ascii') === 'RIFF' &&
-    buf.subarray(8, 12).toString('ascii') === 'WEBP'
-  )
-    return 'image/webp';
-  return null;
-}
 
 /** Folder for a store's product images; product inputs may only reference keys inside it. */
 export function productImageFolder(storeId: string): string {

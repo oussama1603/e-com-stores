@@ -34,7 +34,10 @@ const resolveQuerySchema = z.object({ by: z.enum(['slug', 'subdomain']).default(
 storefrontRouter.get('/stores/:key', async (req, res) => {
   const key = keySchema.parse(req.params.key);
   const { by } = resolveQuerySchema.parse(req.query);
-  res.json({ data: await service.resolveStore(key, by) });
+  const preview = req.get('x-theme-preview')?.slice(0, 1000);
+  // A draft depends on who asks: never let a shared cache keep it.
+  if (preview) res.set('Cache-Control', 'private, no-store');
+  res.json({ data: await service.resolveStore(key, by, preview) });
 });
 
 /** Loads the store named by :slug. Closed stores answer 403 so the storefront shows its closed page. */

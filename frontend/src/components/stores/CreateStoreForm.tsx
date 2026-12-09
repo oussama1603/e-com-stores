@@ -12,6 +12,7 @@ import {
   SUPPORTED_LANGUAGES,
   type ApiSuccess,
   type CreateStoreInput,
+  type DesignCapabilities,
   type StoreDetail,
 } from '@multistore/shared';
 import {
@@ -22,9 +23,10 @@ import {
   Palette,
   Store as StoreIcon,
   Truck,
+  WandSparkles,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Alert } from '@/components/ui/Alert';
@@ -35,6 +37,9 @@ import { api } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
 import { formatMoney } from '@/lib/format';
 import { applyApiErrors } from '@/lib/form-errors';
+import { setPendingSource } from '@/components/design/DesignStudio';
+import { SourcePicker, sourceUnavailable } from '@/components/design/SourcePicker';
+import { checkSource, EMPTY_SOURCE, type SourceDraft } from '@/lib/design-client';
 import { StorePreview } from './StorePreview';
 
 const DEFAULT_THEME = createDefaultTheme();
@@ -81,15 +86,67 @@ function IncludedItem({
   );
 }
 
-export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
+function DesignOption({
+  checked,
+  onSelect,
+  title,
+  description,
+  visual,
+  disabled,
+}: {
+  checked: boolean;
+  onSelect: () => void;
+  title: string;
+  description: string;
+  visual: ReactNode;
+  disabled?: boolean;
+}) {
+  return (
+    <label
+      className={cn(
+        'flex cursor-pointer items-center gap-4 rounded-lg border p-3.5 transition-colors duration-(--motion-duration)',
+        checked
+          ? 'border-violet-500 bg-violet-50/60 ring-1 ring-violet-500'
+          : 'border-slate-200 hover:border-slate-300',
+        disabled && 'cursor-not-allowed opacity-60 hover:border-slate-200',
+      )}
+    >
+      <input
+        type="radio"
+        name="design-choice"
+        className="sr-only"
+        checked={checked}
+        disabled={disabled}
+        onChange={onSelect}
+      />
+      {visual}
+      <span className="min-w-0">
+        <span className="block text-sm font-medium text-slate-900">{title}</span>
+        <span className="block text-sm text-slate-500">{description}</span>
+      </span>
+    </label>
+  );
+}
+
+export function CreateStoreForm({
+  rootDomain,
+  capabilities,
+}: {
+  rootDomain: string;
+  capabilities: DesignCapabilities;
+}) {
   const router = useRouter();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
+  const [useReference, setUseReference] = useState(false);
+  const [source, setSource] = useState<SourceDraft>(EMPTY_SOURCE);
+  const [sourceError, setSourceError] = useState<string>();
   const {
     register,
     handleSubmit,
     setError,
     setValue,
+    trigger,
     watch,
     formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm<CreateStoreInput>({
@@ -110,16 +167,39 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
   const addressPreview = slugify(name, '') || 'your-store';
   const languageName = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.name ?? 'English';
 
-  const onSubmit = handleSubmit(async (values) => {
+  // The reference is checked before the store is created, so mistakes show up front.
+  const referenceCheck = useReference ? checkSource(source) : null;
+
+  const submitStore = handleSubmit(async (values) => {
     setFormError(null);
     try {
       const { data: store } = await api.post<ApiSuccess<StoreDetail>>('/api/stores', values);
-      toast.success('Store created', `${store.name} is ready to sell.`);
-      router.push(`/stores/${store.id}?created=1`);
+      if (referenceCheck) {
+        // The store exists now with the default template; the AI design follows
+        // on the Design tab, and a failed AI call cannot undo the store.
+        setPendingSource(store.id, source);
+        toast.success('Store created', 'Now designing it from your reference.');
+        router.push(`/stores/${store.id}/design?generate=1`);
+      } else {
+        toast.success('Store created', `${store.name} is ready to sell.`);
+        router.push(`/stores/${store.id}?created=1`);
+      }
     } catch (error) {
       setFormError(applyApiErrors(error, setError, ['name', 'language', 'currency']));
     }
   });
+
+  // The reference is checked outside handleSubmit: an early return inside it
+  // would count as a successful submit and keep the button locked.
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    if (referenceCheck && 'error' in referenceCheck) {
+      event.preventDefault();
+      setSourceError(referenceCheck.error);
+      void trigger();
+      return;
+    }
+    void submitStore(event);
+  }
 
   // Stays disabled after success while the next page loads, so the store is not created twice.
   const busy = isSubmitting || isSubmitSuccessful;
@@ -127,7 +207,7 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
   return (
     <form
       noValidate
-      onSubmit={(e) => void onSubmit(e)}
+      onSubmit={onSubmit}
       className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start"
     >
       <div className="flex min-w-0 flex-col gap-6">
@@ -251,24 +331,60 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
         </Section>
 
         <Section title="Design" description="How the storefront looks when it opens.">
-          <div className="flex items-center gap-4 rounded-lg border border-violet-500 bg-violet-50/60 p-3.5 ring-1 ring-violet-500">
-            <div className="flex shrink-0 overflow-hidden rounded-md border border-slate-200">
-              {[
-                DEFAULT_THEME.colors.primary,
-                DEFAULT_THEME.colors.primaryHover,
-                DEFAULT_THEME.colors.primarySoft,
-                DEFAULT_THEME.colors.background,
-              ].map((color) => (
-                <span key={color} className="h-9 w-5" style={{ background: color }} />
-              ))}
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-medium text-slate-900">Purple and white template</p>
-              <p className="text-sm text-slate-500">
-                A clean layout with a hero, categories, featured products and a banner.
+          <div role="radiogroup" aria-label="Design" className="flex flex-col gap-3">
+            <DesignOption
+              checked={!useReference}
+              onSelect={() => setUseReference(false)}
+              title="Purple and white template"
+              description="A clean layout with a hero, categories, featured products and a banner."
+              visual={
+                <span className="flex shrink-0 overflow-hidden rounded-md border border-slate-200">
+                  {[
+                    DEFAULT_THEME.colors.primary,
+                    DEFAULT_THEME.colors.primaryHover,
+                    DEFAULT_THEME.colors.primarySoft,
+                    DEFAULT_THEME.colors.background,
+                  ].map((color) => (
+                    <span key={color} className="h-9 w-5" style={{ background: color }} />
+                  ))}
+                </span>
+              }
+            />
+            <DesignOption
+              checked={useReference}
+              onSelect={() => setUseReference(true)}
+              disabled={!capabilities.ai}
+              title="Design from a reference"
+              description={
+                capabilities.ai
+                  ? 'Show the AI an image, a website or a Figma frame you like. Optional.'
+                  : 'Needs GEMINI_API_KEY on the server. You can use it later from the Design tab.'
+              }
+              visual={
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-md bg-violet-100 text-violet-700">
+                  <WandSparkles className="size-4.5" aria-hidden />
+                </span>
+              }
+            />
+          </div>
+          {useReference ? (
+            <div className="enter-up mt-5 border-t border-slate-100 pt-5">
+              <SourcePicker
+                value={source}
+                onChange={(value) => {
+                  setSource(value);
+                  setSourceError(undefined);
+                }}
+                capabilities={capabilities}
+                disabled={busy}
+                error={sourceError}
+              />
+              <p className="mt-3 text-xs text-slate-500">
+                The store is created first with the template above, so it works even if the AI is
+                busy. The new design then opens as a draft for you to check and publish.
               </p>
             </div>
-          </div>
+          ) : null}
         </Section>
       </div>
 
@@ -308,7 +424,11 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
         <ButtonLink href="/stores" variant="outline">
           Cancel
         </ButtonLink>
-        <Button type="submit" loading={busy}>
+        <Button
+          type="submit"
+          loading={busy}
+          disabled={useReference && sourceUnavailable(source, capabilities)}
+        >
           {busy ? 'Creating your store' : 'Create store'}
         </Button>
       </div>

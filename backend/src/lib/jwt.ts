@@ -37,6 +37,36 @@ export function verifySession(token: string): SessionPayload | null {
   }
 }
 
+const PREVIEW_AUDIENCE = 'multistore-theme-preview';
+
+/**
+ * Token that lets the storefront show a store's unpublished theme. It names
+ * one store, expires after 30 minutes and cannot be used as a session.
+ */
+export function signThemePreview(storeId: string): string {
+  return jwt.sign({}, env.JWT_SECRET, {
+    algorithm: 'HS256',
+    subject: storeId,
+    issuer: ISSUER,
+    audience: PREVIEW_AUDIENCE,
+    expiresIn: '30m',
+  });
+}
+
+/** The store id the preview token was issued for, or null when it is invalid or expired. */
+export function verifyThemePreview(token: string): string | null {
+  try {
+    const decoded = jwt.verify(token, env.JWT_SECRET, {
+      algorithms: ['HS256'],
+      issuer: ISSUER,
+      audience: PREVIEW_AUDIENCE,
+    });
+    return typeof decoded === 'object' && typeof decoded.sub === 'string' ? decoded.sub : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Converts "15m", "12h" or "7d" to milliseconds (format checked by the env schema). */
 export function durationToMs(value: string): number {
   const amount = Number.parseInt(value, 10);

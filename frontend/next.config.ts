@@ -20,6 +20,10 @@ const nextConfig: NextConfig = {
       { source: '/uploads/:path*', destination: `${backendUrl}/uploads/:path*` },
     ];
   },
+  experimental: {
+    // The proxy gives up after 30 seconds by default; AI design can take longer.
+    proxyTimeout: 120_000,
+  },
   sassOptions: {
     // Bootstrap 5.3 still uses Sass @import and legacy color functions.
     quietDeps: true,

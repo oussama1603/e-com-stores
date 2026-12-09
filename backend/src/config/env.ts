@@ -18,6 +18,31 @@ const envSchema = z.object({
   PUBLIC_UPLOAD_PATH: z.string().startsWith('/').default('/uploads'),
   MAX_UPLOAD_MB: z.coerce.number().positive().max(50).default(5),
   LOW_STOCK_THRESHOLD: z.coerce.number().int().min(0).default(5),
+  // AI design from a reference. All optional: without them the store uses its default template.
+  AI_PROVIDER: z.enum(['gemini', 'claude']).default('gemini'),
+  GEMINI_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
+  GEMINI_MODEL: z.string().trim().min(1).default('gemini-3.8-flash'),
+  /** Tried once when GEMINI_MODEL is busy. Empty turns the fallback off. */
+  GEMINI_FALLBACK_MODEL: z.string().trim().default('gemini-3.5-flash-lite'),
+  ANTHROPIC_API_KEY: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
+  FIGMA_ACCESS_TOKEN: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
+  /** Set to false to turn off website screenshots (they need Playwright's Chromium). */
+  WEBSITE_SCREENSHOTS: z
+    .enum(['true', 'false'])
+    .default('true')
+    .transform((v) => v === 'true'),
 });
 
 const parsed = envSchema.safeParse(process.env);

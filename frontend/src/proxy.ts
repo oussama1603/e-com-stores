@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { STOREFRONT_HOST_HEADER } from '@/lib/storefront-host';
+import { STOREFRONT_HOST_HEADER, THEME_PREVIEW_COOKIE } from '@/lib/storefront-host';
 
 const SESSION_COOKIE = process.env.SESSION_COOKIE_NAME ?? 'ms_session';
 const ROOT_DOMAIN = (process.env.STOREFRONT_ROOT_DOMAIN?.trim() || 'localhost:3000').toLowerCase();
@@ -30,6 +30,31 @@ export function proxy(request: NextRequest) {
     const headers = new Headers(request.headers);
     headers.set(STOREFRONT_HOST_HEADER, 'subdomain');
     return NextResponse.rewrite(url, { request: { headers } });
+  }
+
+  /**
+   * Theme preview: /store/<slug>?preview=<token> keeps the token in a cookie
+   * that only this store's pages receive, so the draft stays visible while
+   * the owner clicks around. ?preview=off ends it. The API checks the token.
+   */
+  const preview = request.nextUrl.searchParams.get('preview');
+  const storePath = /^\/store\/([^/]+)/.exec(pathname)?.[0];
+  if (storePath && preview) {
+    const url = request.nextUrl.clone();
+    url.searchParams.delete('preview');
+    const response = NextResponse.redirect(url);
+    if (preview === 'off') {
+      response.cookies.delete({ name: THEME_PREVIEW_COOKIE, path: storePath });
+    } else if (/^[\w-]+\.[\w-]+\.[\w-]+$/.test(preview) && preview.length < 1000) {
+      response.cookies.set(THEME_PREVIEW_COOKIE, preview, {
+        path: storePath,
+        httpOnly: true,
+        sameSite: 'lax',
+        secure: request.nextUrl.protocol === 'https:',
+        maxAge: 30 * 60,
+      });
+    }
+    return response;
   }
 
   // On the platform domain the header must never come from the visitor.

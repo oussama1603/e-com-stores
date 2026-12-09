@@ -12,6 +12,7 @@ import {
   wilayaLabel,
   parseStoreSettings,
   parseStoreTheme,
+  storeThemeSchema,
   STORE_PAGE_KEYS,
   type CartQuote,
   type CartQuoteInput,
@@ -33,6 +34,7 @@ import {
 } from '@multistore/shared';
 import { env } from '../../config/env.js';
 import { Prisma, type Store } from '../../generated/prisma/client.js';
+import { verifyThemePreview } from '../../lib/jwt.js';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../utils/http-error.js';
 import { paginated, toSkipTake } from '../../utils/pagination.js';
@@ -45,6 +47,7 @@ const fromCents = (cents: number) => cents / 100;
 export async function resolveStore(
   key: string,
   by: 'slug' | 'subdomain',
+  previewToken?: string,
 ): Promise<StorefrontStore> {
   const store = await prisma.store.findUnique({
     where: by === 'slug' ? { slug: key } : { subdomain: key },
@@ -58,6 +61,12 @@ export async function resolveStore(
   if (!store) throw HttpError.notFound('Store not found');
 
   const settings = parseStoreSettings(store.settings, store.language, store.name);
+  // The draft theme is only shown with a preview token issued for this very store.
+  const draft =
+    previewToken && store.themeDraft !== null && verifyThemePreview(previewToken) === store.id
+      ? storeThemeSchema.safeParse(store.themeDraft)
+      : null;
+  const preview = draft?.success === true;
   return {
     id: store.id,
     name: store.name,
@@ -67,7 +76,8 @@ export async function resolveStore(
     currency: store.currency,
     status: store.status,
     logoUrl: store.logoUrl,
-    theme: parseStoreTheme(store.theme),
+    theme: draft?.success ? draft.data : parseStoreTheme(store.theme),
+    preview,
     contact: settings.contact,
     payments: {
       cashOnDelivery: settings.payments.cashOnDelivery,

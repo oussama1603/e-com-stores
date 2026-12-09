@@ -134,6 +134,8 @@ export interface StorefrontStore {
   status: StoreStatus;
   logoUrl: string | null;
   theme: StoreTheme;
+  /** True when `theme` is the owner's unpublished draft, shown through a preview link. */
+  preview: boolean;
   contact: StoreSettings['contact'];
   payments: { cashOnDelivery: boolean; card: boolean };
   /** Footer pages, without their text (fetched per page). */

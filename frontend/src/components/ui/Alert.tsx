@@ -1,8 +1,8 @@
-import { AlertCircle, CheckCircle2, Info } from 'lucide-react';
+import { AlertCircle, AlertTriangle, CheckCircle2, Info } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/cn';
 
-type Tone = 'error' | 'success' | 'info';
+type Tone = 'error' | 'success' | 'info' | 'warning';
 
 const tones: Record<Tone, { box: string; icon: ReactNode }> = {
   error: {
@@ -12,6 +12,10 @@ const tones: Record<Tone, { box: string; icon: ReactNode }> = {
   success: {
     box: 'border-green-200 bg-green-50 text-green-800',
     icon: <CheckCircle2 className="size-4 shrink-0 text-green-600" aria-hidden />,
+  },
+  warning: {
+    box: 'border-amber-200 bg-amber-50 text-amber-900',
+    icon: <AlertTriangle className="size-4 shrink-0 text-amber-600" aria-hidden />,
   },
   info: {
     box: 'border-violet-200 bg-violet-50 text-violet-800',
@@ -37,7 +41,7 @@ export function Alert({
       className={cn('flex gap-3 rounded-lg border px-4 py-3 text-sm', style.box, className)}
     >
       <span className="mt-0.5">{style.icon}</span>
-      <div className="flex flex-col gap-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         {title ? <p className="font-medium">{title}</p> : null}
         {children ? <div>{children}</div> : null}
       </div>

@@ -42,6 +42,13 @@ A platform for creating, managing and monitoring several online stores from one 
    `postgresql://USER:PASSWORD@HOST:PORT/DATABASE?schema=public`. If the password contains
    characters such as `@`, `:`, `/` or `#`, URL-encode them (for example `@` becomes `%40`).
 
+   Optional, for AI design (see [AI design from a reference](#ai-design-from-a-reference)): add a
+   free `GEMINI_API_KEY` to `backend/.env`, and install the browser used for website screenshots:
+
+   ```bash
+   npx -w backend playwright install chromium
+   ```
+
 4. Apply migrations and load the sample data:
 
    ```bash
@@ -169,6 +176,51 @@ with everything a working shop needs (`shared/src/store-defaults.ts`):
 - footer pages (About, Terms, Privacy, Shipping and returns) written in the store language.
 - standard and express shipping methods, named in the store language and priced in its currency.
 - cash on delivery turned on.
+
+## AI design from a reference
+
+Owners can show the AI a design they like and get a storefront theme that matches it, either in
+"Create store" (optional) or at any time from a store's **Design** tab.
+
+- **Sources**: an uploaded PNG, JPEG or WebP image (up to 8 MB), a website address (the server
+  takes a screenshot with Playwright) or a Figma link (rendered through the Figma API with
+  `FIGMA_ACCESS_TOKEN`). Sources the server is not set up for are shown as unavailable.
+- **AI**: Gemini through the official `@google/genai` SDK, model `GEMINI_MODEL`
+  (`gemini-3.8-flash` by default, on the free tier). When it is busy, the request is tried once
+  on `GEMINI_FALLBACK_MODEL` (`gemini-3.5-flash-lite`). The provider is picked with
+  `AI_PROVIDER` behind the `DesignAIProvider` interface
+  (`backend/src/modules/design/providers/`), so a Claude provider can be added later.
+- **Output**: the AI answers in a fixed JSON schema (`AI_DESIGN_JSON_SCHEMA` in
+  `shared/src/schemas/design.ts`): palette, fonts, corner radius, spacing, header, product cards,
+  footer and the order and type of home page sections. The answer is validated with Zod and
+  applied on top of the store's current theme by `applyAiDesign()`, which also corrects colors
+  that would make text hard to read. No code is generated: the storefront is always built from
+  the same section components.
+- **Store content stays the store's own**: name, logo, texts, images and products never come
+  from the reference. The AI is told to ignore any text in the picture.
+- **Privacy**: only the picture is sent. Uploaded images have their metadata (EXIF, GPS, XMP,
+  text chunks) removed first; no store, owner or customer data is included.
+- **Draft, preview, publish**: the result is saved as the store's draft (`theme_draft`). The
+  Design tab shows it in a live preview (desktop or phone), lets the owner adjust colors, fonts,
+  shapes and the section order, regenerate, discard or publish. Customers keep seeing the
+  published theme until then. The preview uses a 30-minute token, kept in an http-only cookie
+  limited to that store's `/store/<slug>` pages.
+- **Failures never block anything**: the store is created first with the default template. When
+  the AI is busy (429 or 5xx) the owner sees "AI design is busy, try again in a minute" with
+  Try again or Keep the current design. Without `GEMINI_API_KEY` the feature is shown as not set
+  up and everything else works.
+- **Website safety**: addresses that resolve to local, private, link-local or reserved networks
+  are refused, also for redirects and every request the page makes, and the browser is pinned to
+  the checked IP address. Only ports 80, 443, 8080 and 8443 are allowed. Sites that block
+  automated visits (bot checks, 401, 403 or 429) get a clear message asking for an uploaded
+  screenshot instead.
+- **Limits**: 10 generations per owner every 10 minutes in production, and at most 2 website
+  screenshots at the same time.
+
+API (owner only, under `/api/stores/:storeId/design`): `GET /` (theme, draft, preview token and
+what is available), `POST /generate` (multipart: `source=image` with `image`, or `source=url|figma`
+with `url`), `PUT /draft`, `POST /draft/publish` and `DELETE /draft`. `GET
+/api/stores/design-capabilities` tells the Create store form what is available.
 
 ### Storefront addresses
 

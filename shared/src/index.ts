@@ -3,6 +3,7 @@ export * from './schemas/common.js';
 export * from './schemas/auth.js';
 export * from './schemas/store.js';
 export * from './schemas/theme.js';
+export * from './schemas/design.js';
 export * from './schemas/store-settings.js';
 export * from './schemas/category.js';
 export * from './schemas/product.js';
