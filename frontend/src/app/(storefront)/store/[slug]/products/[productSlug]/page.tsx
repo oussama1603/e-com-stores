@@ -1,5 +1,5 @@
 import { interpolate } from '@multistore/shared';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AddToCart } from '@/components/storefront/AddToCart';
@@ -7,6 +7,7 @@ import { ProductCard, ProductGrid } from '@/components/storefront/ProductCard';
 import { ProductGallery } from '@/components/storefront/ProductGallery';
 import { container, headingFont } from '@/components/storefront/ui';
 import { cn } from '@/lib/cn';
+import { stagger } from '@/lib/motion';
 import { fetchProduct, getStorefront } from '@/lib/storefront-api';
 import { formatPrice, storeHref } from '@/lib/storefront-format';
 
@@ -30,10 +31,29 @@ export default async function ProductPage({ params }: Props) {
   const product = await fetchProduct(store, productSlug);
   const money = (amount: number) => formatPrice(amount, store.currency, store.language);
   const separator = <ChevronRight className="size-3.5 rtl:-scale-x-100" aria-hidden />;
+  const trust = [
+    {
+      icon: Truck,
+      title: messages.home.featureShippingTitle,
+      text: messages.home.featureShippingText,
+    },
+    {
+      icon: RotateCcw,
+      title: messages.home.featureReturnsTitle,
+      text: messages.home.featureReturnsText,
+    },
+    {
+      icon: ShieldCheck,
+      title: messages.home.featureSecureTitle,
+      text: store.payments.card
+        ? messages.home.featureSecureText
+        : messages.checkout.cashOnDeliveryHint,
+    },
+  ];
 
   return (
     <div className={cn(container, 'py-8 sm:py-12')}>
-      <nav aria-label="Breadcrumb" className="mb-6 text-sm text-(--sf-muted)">
+      <nav aria-label="Breadcrumb" className="enter-up mb-8 text-sm text-(--sf-muted)">
         <ol className="flex flex-wrap items-center gap-1.5">
           <li>
             <Link href={storeHref(basePath, '/')} className={crumb}>
@@ -63,40 +83,97 @@ export default async function ProductPage({ params }: Props) {
       </nav>
 
       <div className="grid gap-10 md:grid-cols-2 lg:gap-16">
-        <ProductGallery images={product.images} name={product.name} />
+        <div className="enter-up md:sticky md:top-24 md:self-start" style={stagger(0)}>
+          <ProductGallery images={product.images} name={product.name} />
+        </div>
 
-        <div>
-          <h1 className={cn(headingFont, 'text-3xl font-semibold tracking-tight')}>
+        <div className="flex flex-col">
+          {product.category && (
+            <Link
+              href={`${storeHref(basePath, '/products')}?category=${product.category.slug}`}
+              style={stagger(1)}
+              className="enter-up mb-3 w-fit rounded-full bg-(--sf-primary-soft) px-3 py-1 text-xs font-semibold tracking-wide text-(--sf-primary) uppercase no-underline hover:no-underline"
+            >
+              {product.category.name}
+            </Link>
+          )}
+          <h1
+            style={stagger(2)}
+            className={cn(
+              headingFont,
+              'enter-up text-3xl leading-tight font-bold tracking-tight text-balance sm:text-4xl',
+            )}
+          >
             {product.name}
           </h1>
-          <p className="mt-3 text-2xl font-semibold">{money(product.price)}</p>
 
-          <p className="mt-4 text-sm font-medium">
-            {!product.inStock ? (
-              <span className="text-red-600">{messages.product.outOfStock}</span>
-            ) : product.lowStockCount !== null ? (
-              <span className="text-amber-700">
-                {interpolate(messages.product.lowStock, { count: product.lowStockCount })}
-              </span>
-            ) : (
-              <span className="text-emerald-700">{messages.product.inStock}</span>
-            )}
-          </p>
+          <div style={stagger(3)} className="enter-up mt-5 flex flex-wrap items-center gap-3">
+            <p className="text-3xl font-bold text-(--sf-primary)">{money(product.price)}</p>
+            <span
+              className={cn(
+                'inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium',
+                !product.inStock
+                  ? 'bg-red-50 text-red-700'
+                  : product.lowStockCount !== null
+                    ? 'bg-amber-50 text-amber-800'
+                    : 'bg-emerald-50 text-emerald-700',
+              )}
+            >
+              <span
+                aria-hidden
+                className={cn(
+                  'soft-pulse size-2 rounded-full',
+                  !product.inStock
+                    ? 'bg-red-500 text-red-500/40'
+                    : product.lowStockCount !== null
+                      ? 'bg-amber-500 text-amber-500/40'
+                      : 'bg-emerald-500 text-emerald-500/40',
+                )}
+              />
+              {!product.inStock
+                ? messages.product.outOfStock
+                : product.lowStockCount !== null
+                  ? interpolate(messages.product.lowStock, { count: product.lowStockCount })
+                  : messages.product.inStock}
+            </span>
+          </div>
 
-          <div className="mt-6">
+          <div style={stagger(4)} className="enter-up mt-8">
             <AddToCart product={product} />
           </div>
 
+          <ul
+            style={stagger(5)}
+            className="enter-up mt-6 grid gap-3 rounded-(--sf-radius) border border-(--sf-border) bg-(--sf-surface) p-4 sm:grid-cols-3"
+          >
+            {trust.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex gap-3 sm:flex-col sm:gap-2">
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-(--sf-primary-soft) text-(--sf-primary)">
+                  <Icon className="size-4" aria-hidden />
+                </span>
+                <span>
+                  <span className="block text-sm font-semibold">{title}</span>
+                  <span className="block text-xs text-(--sf-muted)">{text}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+
           {product.description && (
-            <section className="mt-8 border-t border-(--sf-border) pt-6">
-              <h2 className={cn(headingFont, 'mb-3 text-base font-semibold')}>
+            <section
+              style={stagger(6)}
+              className="enter-up mt-8 border-t border-(--sf-border) pt-6"
+            >
+              <h2 className={cn(headingFont, 'mb-3 text-lg font-semibold')}>
                 {messages.product.description}
               </h2>
-              <p className="whitespace-pre-line text-(--sf-muted)">{product.description}</p>
+              <p className="leading-relaxed whitespace-pre-line text-(--sf-muted)">
+                {product.description}
+              </p>
             </section>
           )}
           {product.sku && (
-            <p className="mt-6 text-xs text-(--sf-muted)">
+            <p style={stagger(7)} className="enter-up mt-6 text-xs text-(--sf-muted)">
               {messages.product.sku}: <span dir="ltr">{product.sku}</span>
             </p>
           )}
@@ -104,8 +181,8 @@ export default async function ProductPage({ params }: Props) {
       </div>
 
       {product.related.length > 0 && (
-        <section className="mt-20">
-          <h2 className={cn(headingFont, 'mb-8 text-2xl font-semibold tracking-tight')}>
+        <section className="reveal mt-24">
+          <h2 className={cn(headingFont, 'mb-8 text-2xl font-semibold tracking-tight sm:text-3xl')}>
             {messages.product.relatedTitle}
           </h2>
           <ProductGrid columns={4}>

@@ -1,0 +1,1079 @@
+/*
+ * "How an order travels": a looping animated scene in five acts, timed on one
+ * shared duration so every keyframe percentage lines up.
+ *   0-20%  a customer taps "Order now"
+ *  20-42%  the order reaches the owner (notification + Google Sheet row)
+ *  42-70%  it gets packed
+ *  70-90%  it ships
+ *  90-100% delivered
+ * Sizes use container query units (cqw), so the scene scales as one picture.
+ */
+
+.player {
+  --dur: 16s;
+  --ink: #1e1b4b;
+  --violet: #7c3aed;
+  --violet-dark: #5b21b6;
+  --violet-soft: #ede9fe;
+  --violet-mist: #f5f3ff;
+  container-type: inline-size;
+  position: relative;
+  border-radius: 28px;
+  background: #fff;
+  box-shadow:
+    0 50px 100px -40px rgb(76 29 149 / 0.45),
+    0 0 0 1px rgb(124 58 237 / 0.12);
+  overflow: hidden;
+}
+
+.chrome {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid #f1f0fb;
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  background: #e9e5fb;
+}
+
+.stage {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 80% 10%, #ede9fe 0, transparent 45%),
+    radial-gradient(circle at 10% 90%, #f3e8ff 0, transparent 40%), #fbfaff;
+  color: var(--ink);
+}
+
+/* Every animated element runs on the shared clock. */
+.stage *,
+.stage *::before,
+.stage *::after,
+.progressFill,
+.chipFill {
+  animation-duration: var(--dur);
+  animation-iteration-count: infinite;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: both;
+}
+
+.paused .stage *,
+.paused .stage *::before,
+.paused .stage *::after,
+.paused .progressFill,
+.paused .chipFill {
+  animation-play-state: paused;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+}
+
+.caption {
+  position: absolute;
+  top: 4.5cqw;
+  inset-inline-start: 5cqw;
+  display: flex;
+  align-items: center;
+  gap: 1.4cqw;
+  font-size: 2.2cqw;
+  font-weight: 600;
+}
+
+.captionNum {
+  display: inline-flex;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--violet);
+  color: #fff;
+  font-size: 1.8cqw;
+}
+
+/* Scene visibility windows. */
+.s1 {
+  animation-name: show1;
+}
+.s2 {
+  animation-name: show2;
+}
+.s3 {
+  animation-name: show3;
+}
+.s4 {
+  animation-name: show4;
+}
+.s5 {
+  animation-name: show5;
+}
+
+@keyframes show1 {
+  0% {
+    opacity: 0;
+    transform: translateY(2%);
+  }
+  2%,
+  18.5% {
+    opacity: 1;
+    transform: none;
+  }
+  20.5%,
+  100% {
+    opacity: 0;
+    transform: translateY(-2%);
+  }
+}
+@keyframes show2 {
+  0%,
+  20% {
+    opacity: 0;
+    transform: translateY(2%);
+  }
+  22.5%,
+  40.5% {
+    opacity: 1;
+    transform: none;
+  }
+  42.5%,
+  100% {
+    opacity: 0;
+    transform: translateY(-2%);
+  }
+}
+@keyframes show3 {
+  0%,
+  42% {
+    opacity: 0;
+    transform: translateY(2%);
+  }
+  44.5%,
+  68.5% {
+    opacity: 1;
+    transform: none;
+  }
+  70.5%,
+  100% {
+    opacity: 0;
+    transform: translateY(-2%);
+  }
+}
+@keyframes show4 {
+  0%,
+  70% {
+    opacity: 0;
+  }
+  72%,
+  88.5% {
+    opacity: 1;
+  }
+  90.5%,
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes show5 {
+  0%,
+  90% {
+    opacity: 0;
+  }
+  92%,
+  98.5% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Act 1: the shopper's phone ---------- */
+.phone {
+  position: relative;
+  width: 24cqw;
+  aspect-ratio: 9 / 17;
+  border-radius: 3.2cqw;
+  background: #fff;
+  border: 0.7cqw solid var(--ink);
+  box-shadow: 0 3cqw 6cqw -2cqw rgb(76 29 149 / 0.35);
+  padding: 1.6cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1cqw;
+  margin-top: 4cqw;
+}
+
+.phoneBar {
+  height: 1.2cqw;
+  width: 40%;
+  border-radius: 999px;
+  background: var(--violet-soft);
+}
+
+.phoneImage {
+  flex: 1;
+  border-radius: 1.6cqw;
+  background: radial-gradient(circle at 30% 25%, #fff, var(--violet-soft) 65%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--violet);
+}
+
+.phoneLine {
+  height: 1.1cqw;
+  border-radius: 999px;
+  background: #ece9f8;
+}
+
+.phonePrice {
+  font-size: 2cqw;
+  font-weight: 700;
+  color: var(--violet);
+}
+
+.orderBtn {
+  position: relative;
+  border-radius: 1.4cqw;
+  background: var(--violet);
+  color: #fff;
+  font-size: 1.7cqw;
+  font-weight: 600;
+  text-align: center;
+  padding: 1.3cqw 0;
+  animation-name: press;
+}
+
+@keyframes press {
+  0%,
+  10.5% {
+    transform: scale(1);
+    background: var(--violet);
+  }
+  11.5% {
+    transform: scale(0.92);
+    background: var(--violet-dark);
+  }
+  13%,
+  100% {
+    transform: scale(1);
+    background: var(--violet);
+  }
+}
+
+.ripple {
+  position: absolute;
+  inset-inline-start: 50%;
+  top: 50%;
+  width: 6cqw;
+  height: 6cqw;
+  margin: -3cqw 0 0 -3cqw;
+  border-radius: 999px;
+  border: 0.4cqw solid #fff;
+  animation-name: ripple;
+}
+
+@keyframes ripple {
+  0%,
+  11% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  11.5% {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+  16%,
+  100% {
+    transform: scale(2.2);
+    opacity: 0;
+  }
+}
+
+.finger {
+  position: absolute;
+  width: 4.4cqw;
+  height: 4.4cqw;
+  border-radius: 999px;
+  background: rgb(30 27 75 / 0.18);
+  border: 0.4cqw solid rgb(30 27 75 / 0.5);
+  inset-inline-start: 50%;
+  bottom: 6.5cqw;
+  animation-name: finger;
+}
+
+@keyframes finger {
+  0% {
+    transform: translate(14cqw, 14cqw);
+    opacity: 0;
+  }
+  3% {
+    opacity: 1;
+  }
+  10% {
+    transform: translate(-1cqw, 0);
+  }
+  11.5% {
+    transform: translate(-1cqw, 0) scale(0.8);
+  }
+  13% {
+    transform: translate(-1cqw, 0) scale(1);
+    opacity: 1;
+  }
+  17%,
+  100% {
+    transform: translate(10cqw, 6cqw);
+    opacity: 0;
+  }
+}
+
+.toast {
+  position: absolute;
+  top: 9cqw;
+  inset-inline-end: 9cqw;
+  display: flex;
+  align-items: center;
+  gap: 1.2cqw;
+  padding: 1.4cqw 2cqw;
+  border-radius: 1.6cqw;
+  background: #fff;
+  box-shadow: 0 2cqw 4cqw -1cqw rgb(76 29 149 / 0.3);
+  font-size: 1.8cqw;
+  font-weight: 600;
+  animation-name: toast;
+}
+
+@keyframes toast {
+  0%,
+  12.5% {
+    transform: translateY(-3cqw) scale(0.9);
+    opacity: 0;
+  }
+  14.5%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.okDot {
+  display: inline-flex;
+  width: 3cqw;
+  height: 3cqw;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #10b981;
+  color: #fff;
+}
+
+/* ---------- Act 2: the owner is told ---------- */
+.ownerRow {
+  display: flex;
+  align-items: center;
+  gap: 4cqw;
+  margin-top: 4cqw;
+}
+
+.notice {
+  width: 30cqw;
+  border-radius: 2cqw;
+  background: #fff;
+  padding: 2.4cqw;
+  box-shadow: 0 2.4cqw 5cqw -2cqw rgb(76 29 149 / 0.35);
+  animation-name: notice;
+}
+
+@keyframes notice {
+  0%,
+  21% {
+    transform: translateX(-4cqw);
+    opacity: 0;
+  }
+  24.5%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.noticeTitle {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  font-size: 2cqw;
+  font-weight: 700;
+}
+
+.bell {
+  display: inline-flex;
+  width: 3.6cqw;
+  height: 3.6cqw;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1cqw;
+  background: var(--violet-soft);
+  color: var(--violet);
+  animation-name: ring;
+}
+
+@keyframes ring {
+  0%,
+  24% {
+    transform: rotate(0);
+  }
+  25.5% {
+    transform: rotate(-14deg);
+  }
+  27% {
+    transform: rotate(12deg);
+  }
+  28.5% {
+    transform: rotate(-8deg);
+  }
+  30%,
+  100% {
+    transform: rotate(0);
+  }
+}
+
+.noticeLines {
+  margin-top: 1.6cqw;
+  display: grid;
+  gap: 0.9cqw;
+  font-size: 1.6cqw;
+  color: #6b7280;
+}
+
+.noticeLines b {
+  color: var(--ink);
+}
+
+.sheet {
+  width: 34cqw;
+  border-radius: 1.6cqw;
+  background: #fff;
+  overflow: hidden;
+  box-shadow: 0 2.4cqw 5cqw -2cqw rgb(15 23 42 / 0.25);
+  font-size: 1.4cqw;
+  animation-name: notice;
+  animation-delay: 0.3s;
+}
+
+.sheetHead {
+  display: flex;
+  align-items: center;
+  gap: 1cqw;
+  padding: 1.2cqw 1.6cqw;
+  background: #0f9d58;
+  color: #fff;
+  font-weight: 600;
+}
+
+.sheetGrid {
+  display: grid;
+  grid-template-columns: 0.7fr 1.3fr 1fr 0.9fr;
+}
+
+.sheetGrid > span {
+  padding: 0.9cqw 1.2cqw;
+  border-bottom: 1px solid #eef0f3;
+  border-inline-end: 1px solid #eef0f3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheetTitle {
+  background: #f8fafc;
+  font-weight: 600;
+  color: #475569;
+}
+
+.newRow {
+  animation-name: newRow;
+}
+
+@keyframes newRow {
+  0%,
+  28% {
+    opacity: 0;
+    transform: translateY(-1cqw);
+    background: transparent;
+  }
+  30.5% {
+    opacity: 1;
+    transform: none;
+    background: #ede9fe;
+  }
+  38%,
+  100% {
+    opacity: 1;
+    transform: none;
+    background: #faf8ff;
+  }
+}
+
+/* ---------- Act 3: packing ---------- */
+.packing {
+  position: relative;
+  width: 30cqw;
+  height: 30cqw;
+  margin-top: 5cqw;
+}
+
+.boxBack {
+  position: absolute;
+  inset-inline: 2cqw;
+  bottom: 0;
+  height: 15cqw;
+  border-radius: 1.2cqw;
+  background: #c4b5fd;
+}
+
+.item {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: 5cqw;
+  width: 10cqw;
+  height: 11cqw;
+  margin-inline-start: -5cqw;
+  border-radius: 1.6cqw 1.6cqw 1cqw 1cqw;
+  background: linear-gradient(160deg, #a78bfa, #7c3aed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  animation-name: drop;
+}
+
+@keyframes drop {
+  0%,
+  45% {
+    transform: translateY(-22cqw) rotate(-10deg);
+    opacity: 0;
+  }
+  46.5% {
+    opacity: 1;
+  }
+  51% {
+    transform: translateY(1cqw) rotate(4deg);
+  }
+  53%,
+  100% {
+    transform: translateY(0) rotate(0);
+    opacity: 1;
+  }
+}
+
+.boxFront {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  height: 13cqw;
+  border-radius: 1.4cqw;
+  background: linear-gradient(180deg, #8b5cf6, #6d28d9);
+  box-shadow: 0 2.4cqw 4cqw -1.6cqw rgb(76 29 149 / 0.6);
+  animation-name: settle;
+}
+
+@keyframes settle {
+  0%,
+  59% {
+    transform: none;
+  }
+  60.5% {
+    transform: scaleY(0.94) translateY(0.4cqw);
+  }
+  62%,
+  100% {
+    transform: none;
+  }
+}
+
+.lid {
+  position: absolute;
+  inset-inline: -0.6cqw;
+  bottom: 12.4cqw;
+  height: 3.2cqw;
+  border-radius: 1cqw;
+  background: #7c3aed;
+  transform-origin: 0% 100%;
+  animation-name: lid;
+}
+
+@keyframes lid {
+  0%,
+  54% {
+    transform: translateY(-12cqw) rotate(-24deg);
+    opacity: 0;
+  }
+  55.5% {
+    opacity: 1;
+  }
+  59% {
+    transform: translateY(0.4cqw) rotate(0);
+  }
+  60.5%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.tape {
+  position: absolute;
+  inset-inline-start: 50%;
+  bottom: 9cqw;
+  width: 4cqw;
+  height: 7cqw;
+  margin-inline-start: -2cqw;
+  border-radius: 0.4cqw;
+  background: rgb(255 255 255 / 0.75);
+  transform-origin: 50% 0%;
+  animation-name: tape;
+}
+
+@keyframes tape {
+  0%,
+  61% {
+    transform: scaleY(0);
+  }
+  64.5%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+.label {
+  position: absolute;
+  inset-inline-end: 3cqw;
+  bottom: 2.4cqw;
+  padding: 0.8cqw 1.2cqw;
+  border-radius: 0.8cqw;
+  background: #fff;
+  font-size: 1.4cqw;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--ink);
+  animation-name: label;
+}
+
+@keyframes label {
+  0%,
+  64.5% {
+    transform: scale(0) rotate(-8deg);
+    opacity: 0;
+  }
+  66.5% {
+    transform: scale(1.15) rotate(3deg);
+    opacity: 1;
+  }
+  68%,
+  100% {
+    transform: scale(1) rotate(-3deg);
+    opacity: 1;
+  }
+}
+
+.sparkle {
+  position: absolute;
+  width: 1.6cqw;
+  height: 1.6cqw;
+  border-radius: 999px;
+  background: #a78bfa;
+  animation-name: sparkle;
+}
+
+@keyframes sparkle {
+  0%,
+  62% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  64% {
+    transform: scale(1.2);
+    opacity: 1;
+  }
+  68%,
+  100% {
+    transform: scale(0) translateY(-3cqw);
+    opacity: 0;
+  }
+}
+
+/* ---------- Act 4: shipping ---------- */
+.road {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 12cqw;
+  height: 0.6cqw;
+  background: repeating-linear-gradient(90deg, #c4b5fd 0 4cqw, transparent 4cqw 8cqw);
+}
+
+.truck {
+  position: absolute;
+  bottom: 12.6cqw;
+  inset-inline-start: 34cqw;
+  width: 32cqw;
+  height: 17cqw;
+  animation-name: drive;
+}
+
+@keyframes drive {
+  0%,
+  70% {
+    transform: translateX(-75cqw);
+  }
+  76% {
+    transform: translateX(1cqw);
+  }
+  77.5%,
+  82% {
+    transform: translateX(0);
+  }
+  89.5%,
+  100% {
+    transform: translateX(85cqw);
+  }
+}
+
+.cargo {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: 3cqw;
+  width: 21cqw;
+  height: 13cqw;
+  border-radius: 1.4cqw;
+  background: #fff;
+  border: 0.5cqw solid #7c3aed;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1cqw;
+  font-weight: 700;
+  font-size: 1.8cqw;
+  color: #7c3aed;
+}
+
+.cab {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 3cqw;
+  width: 10.5cqw;
+  height: 9.5cqw;
+  border-radius: 1.2cqw 3cqw 1cqw 1cqw;
+  background: linear-gradient(180deg, #8b5cf6, #6d28d9);
+}
+
+.cab::after {
+  content: '';
+  position: absolute;
+  top: 1.4cqw;
+  inset-inline-end: 1.4cqw;
+  width: 4.5cqw;
+  height: 3cqw;
+  border-radius: 0.6cqw 1.6cqw 0.4cqw 0.4cqw;
+  background: #ede9fe;
+  animation: none;
+}
+
+.wheel {
+  position: absolute;
+  bottom: 0;
+  width: 5.6cqw;
+  height: 5.6cqw;
+  border-radius: 999px;
+  background: var(--ink);
+  border: 1.3cqw solid #312e81;
+  box-shadow: inset 0 0 0 0.7cqw #c4b5fd;
+  animation-name: spin !important;
+  animation-duration: 0.5s !important;
+  animation-timing-function: linear !important;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.speed {
+  position: absolute;
+  inset-inline-start: -8cqw;
+  height: 0.5cqw;
+  width: 6cqw;
+  border-radius: 999px;
+  background: #c4b5fd;
+  animation-name: speed;
+}
+
+@keyframes speed {
+  0%,
+  82% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  84%,
+  89% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  90%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* ---------- Act 5: delivered ---------- */
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2cqw;
+  margin-top: 3cqw;
+  text-align: center;
+}
+
+.check {
+  display: flex;
+  width: 14cqw;
+  height: 14cqw;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: linear-gradient(160deg, #8b5cf6, #6d28d9);
+  color: #fff;
+  box-shadow: 0 0 0 2.4cqw #ede9fe;
+  animation-name: check;
+}
+
+@keyframes check {
+  0%,
+  90.5% {
+    transform: scale(0) rotate(-30deg);
+  }
+  93% {
+    transform: scale(1.15) rotate(6deg);
+  }
+  94.5%,
+  100% {
+    transform: none;
+  }
+}
+
+.doneTitle {
+  font-size: 3.4cqw;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.doneText {
+  font-size: 1.9cqw;
+  color: #6b7280;
+}
+
+.confetti {
+  position: absolute;
+  top: 40%;
+  inset-inline-start: 50%;
+  width: 1.4cqw;
+  height: 1.4cqw;
+  border-radius: 0.3cqw;
+  animation-name: confetti;
+}
+
+@keyframes confetti {
+  0%,
+  91.5% {
+    transform: translate(0, 0) rotate(0) scale(0);
+    opacity: 0;
+  }
+  93% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  98%,
+  100% {
+    transform: translate(var(--x), var(--y)) rotate(220deg) scale(0.8);
+    opacity: 0;
+  }
+}
+
+/* ---------- Timeline under the scene ---------- */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px 14px;
+  border-top: 1px solid #f1f0fb;
+}
+
+.playBtn {
+  display: inline-flex;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: #7c3aed;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+
+.playBtn:hover {
+  transform: scale(1.08);
+}
+
+.chips {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 20fr 22fr 28fr 20fr 10fr;
+  gap: 4px;
+}
+
+.chip {
+  position: relative;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f1effc;
+  padding: 3px 0;
+  text-align: center;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #6d28d9;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.chip span {
+  position: relative;
+}
+
+.chipFill {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: #ddd6fe;
+  transform-origin: 0 50%;
+  animation-timing-function: linear;
+}
+
+.c1 {
+  animation-name: fill1;
+}
+.c2 {
+  animation-name: fill2;
+}
+.c3 {
+  animation-name: fill3;
+}
+.c4 {
+  animation-name: fill4;
+}
+.c5 {
+  animation-name: fill5;
+}
+
+@keyframes fill1 {
+  0% {
+    transform: scaleX(0);
+  }
+  20% {
+    transform: scaleX(1);
+  }
+  20.01%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+@keyframes fill2 {
+  0%,
+  20% {
+    transform: scaleX(0);
+  }
+  42% {
+    transform: scaleX(1);
+  }
+  42.01%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+@keyframes fill3 {
+  0%,
+  42% {
+    transform: scaleX(0);
+  }
+  70% {
+    transform: scaleX(1);
+  }
+  70.01%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+@keyframes fill4 {
+  0%,
+  70% {
+    transform: scaleX(0);
+  }
+  90% {
+    transform: scaleX(1);
+  }
+  90.01%,
+  100% {
+    transform: scaleX(0);
+  }
+}
+@keyframes fill5 {
+  0%,
+  90% {
+    transform: scaleX(0);
+  }
+  99.99% {
+    transform: scaleX(1);
+  }
+  100% {
+    transform: scaleX(0);
+  }
+}
+
+@media (max-width: 480px) {
+  .chip {
+    font-size: 0;
+    height: 6px;
+    padding: 0;
+  }
+}
+
+/*
+ * Reduced motion: hold the scene still on the packed box (68% of the loop)
+ * instead of playing it.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .stage *,
+  .stage *::before,
+  .stage *::after,
+  .progressFill,
+  .chipFill {
+    animation-play-state: paused !important;
+    animation-delay: calc(var(--dur) * -0.68) !important;
+  }
+}

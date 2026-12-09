@@ -182,25 +182,26 @@ export function createDefaultTheme(): StoreTheme {
   return storeThemeSchema.parse({
     colors: {
       primary: '#7C3AED',
-      primaryHover: '#4C1D95',
+      primaryHover: '#6D28D9',
       onPrimary: '#FFFFFF',
       primarySoft: '#EDE9FE',
-      background: '#FFFFFF',
-      surface: '#F8FAFC',
+      background: '#FCFBFF',
+      surface: '#FFFFFF',
       text: '#0F172A',
       mutedText: '#64748B',
       border: '#E2E8F0',
     },
-    fonts: { heading: 'inter', body: 'inter' },
+    fonts: { heading: 'poppins', body: 'inter' },
+    radius: 'large',
     header: {},
-    productCard: {},
+    productCard: { style: 'elevated' },
     footer: {},
     sections: [
       { id: 'hero', type: 'hero' },
       { id: 'categories', type: 'categories' },
       { id: 'featured', type: 'featuredProducts' },
-      { id: 'banner', type: 'banner' },
-      { id: 'features', type: 'features' },
+      { id: 'banner', type: 'banner', style: 'solid' },
+      { id: 'features', type: 'features', style: 'cards' },
     ],
   } satisfies StoreThemeInput);
 }

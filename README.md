@@ -107,6 +107,9 @@ on stock, and about three months of orders.
 - The session is a JWT in an httpOnly, SameSite=Lax cookie (`COOKIE_NAME`). The browser only
   talks to the Next.js origin, which proxies `/api` and `/uploads` to Express, so the cookie is
   first-party and no CORS setup is needed.
+- `/` is the public platform home page (`frontend/src/app/page.tsx`): what Multistore is, how
+  it works, the features, and Log in / Register buttons. Signed-in visitors see "Go to
+  dashboard" instead.
 - `frontend/src/proxy.ts` sends visitors without a session cookie to `/login`. The admin layout
   then verifies the session with the API on every request.
 
@@ -139,6 +142,19 @@ Motion follows one set of rules (tokens in `app/globals.css`, helpers in `lib/mo
 - Everything sits behind `prefers-reduced-motion: no-preference`; with reduced motion, views
   and indicators change instantly. Browsers without the View Transitions API skip only the route
   animation.
+
+Storefronts and the home page add a few more expressive effects on top (all in
+`app/globals.css`, all off with reduced motion):
+
+- Storefront page changes use `<PageTransition kind="store">`: the old page lifts away and the
+  new one rises in with a light blur clearing.
+- `.reveal` makes a section rise in as it scrolls into view (CSS scroll-driven animations;
+  browsers without them just show the content). `.float-y`, `.drift`, `.pop-in`, `.soft-pulse`
+  and `.fade-swap` are the decorative helpers used by the hero, cart badge, stock dot and gallery.
+- The home page intro (`components/landing/OrderJourney.tsx`) is an animated scene built with
+  HTML and CSS, not a video file: an order is placed, the owner is told (with a Google Sheet
+  row), it is packed, shipped and delivered. It loops every 16 seconds, has a pause button, and
+  with reduced motion it shows a still frame of the packed box.
 
 ## Database
 
@@ -245,6 +261,12 @@ subdomain requests to these routes, so one set of pages serves both addresses.
 | `/contact`         | Contact details from the store settings                        |
 | `/pages/<page>`    | `about`, `terms`, `privacy` and `shipping-returns`             |
 
+- The default design (stores without a design reference) uses Poppins headings, large corners,
+  raised product cards, a solid promo banner and feature cards. Its hero shows the store's first
+  products as floating cards; products without photos get a soft gradient with their initial.
+- The product page has a crossfading gallery with zoom on hover, arrows and keyboard support,
+  a sticky gallery on wide screens, a stock badge, trust notes, and on phones an "Order now"
+  bar that slides up once the main buttons scroll away.
 - Every color, font, corner radius and spacing comes from the store theme, applied as CSS
   variables (`--sf-*`, see `components/storefront/theme-style.ts`). Text comes from the store's
   locale file; Arabic stores render right to left.

@@ -10,15 +10,23 @@ import { ViewTransition, type ReactNode } from 'react';
  * string do not animate. Browsers without the View Transitions API simply
  * swap the content.
  */
-export function PageTransition({ children }: { children: ReactNode }) {
+export function PageTransition({
+  children,
+  kind = 'page',
+}: {
+  children: ReactNode;
+  /** "store" uses the storefront's longer, more expressive transition. */
+  kind?: 'page' | 'store';
+}) {
   const pathname = usePathname();
+  const name = kind === 'store' ? 'store-page' : 'page';
   return (
     <ViewTransition
       key={pathname}
       name="page-content"
-      share="page"
-      enter="page"
-      exit="page"
+      share={name}
+      enter={name}
+      exit={name}
       default="none"
     >
       {children}

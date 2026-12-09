@@ -4,7 +4,8 @@ import type { StorefrontProduct } from '@multistore/shared';
 import { Check, ShoppingBag, Zap } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { cn } from '@/lib/cn';
 import { useCart } from './CartProvider';
 import { QuantityInput } from './QuantityInput';
 import { QuickOrderForm } from './QuickOrderForm';
@@ -17,13 +18,26 @@ import { sfButton } from './ui';
  * product to the cart and goes straight to checkout.
  */
 export function AddToCart({ product }: { product: StorefrontProduct }) {
-  const { store, messages, href } = useStorefront();
+  const { store, messages, href, money } = useStorefront();
   const { add, lines } = useCart();
   const router = useRouter();
   const [quantity, setQuantity] = useState(1);
   const [added, setAdded] = useState(false);
   const [quickOpen, setQuickOpen] = useState(false);
   const wilayaStore = store.wilayaRates !== null;
+  // On phones a buy bar slides up once the main buttons have scrolled out of view.
+  const buttonsRef = useRef<HTMLDivElement>(null);
+  const [showBar, setShowBar] = useState(false);
+
+  useEffect(() => {
+    const el = buttonsRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) =>
+      setShowBar(!!entry && !entry.isIntersecting && entry.boundingClientRect.top < 0),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (!added) return;
@@ -84,7 +98,7 @@ export function AddToCart({ product }: { product: StorefrontProduct }) {
   return (
     <div className="space-y-3">
       <QuantityInput value={value} max={max} onChange={setQuantity} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div ref={buttonsRef} className="grid gap-3 sm:grid-cols-2">
         <button type="button" onClick={orderNow} className={sfButton({ size: 'lg' })}>
           <Zap className="size-5" aria-hidden />
           {messages.product.orderNow}
@@ -100,7 +114,7 @@ export function AddToCart({ product }: { product: StorefrontProduct }) {
           className={sfButton({ variant: 'outline', size: 'lg' })}
         >
           {added ? (
-            <Check className="size-5" aria-hidden />
+            <Check className="pop-in size-5 text-emerald-600" aria-hidden />
           ) : (
             <ShoppingBag className="size-5" aria-hidden />
           )}
@@ -115,6 +129,30 @@ export function AddToCart({ product }: { product: StorefrontProduct }) {
         )}
       </p>
       {wilayaStore && quickOpen && <QuickOrderForm product={product} quantity={value} />}
+
+      <div
+        aria-hidden={!showBar || quickOpen}
+        className={cn(
+          'fixed inset-x-0 bottom-0 z-30 border-t border-(--sf-border) bg-(--sf-surface)/95 px-4 py-3 shadow-[0_-12px_30px_-18px_rgb(15_23_42/0.35)] backdrop-blur transition-transform duration-300 ease-out md:hidden',
+          showBar && !quickOpen ? 'translate-y-0' : 'pointer-events-none translate-y-full',
+        )}
+      >
+        <div className="flex items-center gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-medium">{product.name}</p>
+            <p className="text-sm font-bold text-(--sf-primary)">{money(product.price)}</p>
+          </div>
+          <button
+            type="button"
+            tabIndex={showBar ? 0 : -1}
+            onClick={orderNow}
+            className={sfButton({ size: 'md' }, 'shrink-0')}
+          >
+            <Zap className="size-4" aria-hidden />
+            {messages.product.orderNow}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

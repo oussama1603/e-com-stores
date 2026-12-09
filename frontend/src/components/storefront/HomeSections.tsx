@@ -52,11 +52,90 @@ function Section({ section, data }: { section: ThemeSection; data: HomeData }) {
 
 function SectionHeading({ title, action }: { title: string; action?: React.ReactNode }) {
   return (
-    <div className="mb-8 flex items-end justify-between gap-4">
-      <h2 className={cn(headingFont, 'text-2xl font-semibold tracking-tight sm:text-3xl')}>
-        {title}
-      </h2>
+    <div className="reveal mb-10 flex items-end justify-between gap-4">
+      <div>
+        <span aria-hidden className="mb-3 block h-1 w-10 rounded-full bg-(--sf-primary)" />
+        <h2 className={cn(headingFont, 'text-2xl font-semibold tracking-tight sm:text-4xl')}>
+          {title}
+        </h2>
+      </div>
       {action}
+    </div>
+  );
+}
+
+/** Soft, slowly drifting shapes in the theme color behind a section. */
+function Backdrop({ strong = false }: { strong?: boolean }) {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+      <span
+        className={cn(
+          'drift absolute -top-24 -end-24 size-[26rem] rounded-full bg-(--sf-primary) blur-3xl',
+          strong ? 'opacity-30' : 'opacity-[0.16]',
+        )}
+      />
+      <span
+        style={{ '--delay': '-6s' } as React.CSSProperties}
+        className={cn(
+          'drift absolute -bottom-32 -start-20 size-[22rem] rounded-full bg-(--sf-primary) blur-3xl',
+          strong ? 'opacity-20' : 'opacity-10',
+        )}
+      />
+      <span className="absolute inset-0 bg-[radial-gradient(color-mix(in_srgb,var(--sf-primary)_14%,transparent)_1px,transparent_1px)] [background-size:22px_22px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+    </div>
+  );
+}
+
+/** Up to three of the store's products as floating cards, or the hero image. */
+function Showcase({ imageUrl, data }: { imageUrl: string | undefined; data: HomeData }) {
+  const { store } = data.sf;
+  if (imageUrl) {
+    return (
+      <div className="enter-up relative" style={stagger(3)}>
+        <div className="float-y overflow-hidden rounded-[calc(var(--sf-radius)*2)] shadow-[0_40px_80px_-30px_rgb(15_23_42/0.45)] ring-1 ring-black/5">
+          <ProductImage url={imageUrl} alt="" className="aspect-[4/3] w-full" />
+        </div>
+      </div>
+    );
+  }
+  const picks = data.products.slice(0, 3);
+  const slots = [
+    { rot: '-4deg', delay: '0s', className: 'relative z-20 w-[62%]' },
+    { rot: '7deg', delay: '-2s', className: 'absolute end-0 top-6 z-10 w-[44%]' },
+    { rot: '-9deg', delay: '-4s', className: 'absolute start-0 bottom-2 z-10 w-[40%]' },
+  ];
+  return (
+    <div
+      className="enter-up relative mx-auto flex aspect-[5/4] w-full max-w-lg items-center justify-center"
+      style={stagger(3)}
+    >
+      {(picks.length > 0 ? picks : [null, null, null]).map((product, index) => {
+        const slot = slots[index]!;
+        return (
+          <div
+            key={product?.id ?? index}
+            style={{ '--rot': slot.rot, '--delay': slot.delay } as React.CSSProperties}
+            className={cn(
+              'float-y overflow-hidden rounded-(--sf-radius) bg-(--sf-surface) p-2 shadow-[0_30px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-black/5',
+              slot.className,
+            )}
+          >
+            <ProductImage
+              url={product?.images[0]?.url}
+              alt={product?.name ?? store.name}
+              className="aspect-square w-full rounded-[calc(var(--sf-radius)*0.75)]"
+            />
+            {product && index === 0 && (
+              <div className="flex items-center justify-between gap-2 px-1.5 pt-2.5 pb-1">
+                <span className="truncate text-sm font-medium">{product.name}</span>
+                <span className="shrink-0 rounded-full bg-(--sf-primary-soft) px-2.5 py-0.5 text-xs font-semibold text-(--sf-primary)">
+                  {formatPrice(product.price, store.currency, store.language)}
+                </span>
+              </div>
+            )}
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -66,44 +145,62 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
   const heading = section.heading ?? interpolate(messages.home.heroTitle, { store: store.name });
   const subheading = section.subheading ?? messages.home.heroSubtitle;
   const cta = (
-    <Link href={storeHref(basePath, '/products')} className={sfButton({ size: 'lg' })}>
+    <Link href={storeHref(basePath, '/products')} className={sfButton({ size: 'lg' }, 'group')}>
       {section.ctaLabel ?? messages.home.heroCta}
-      <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />
+      <ArrowRight
+        className="size-4 transition-transform duration-300 group-hover:translate-x-1 rtl:-scale-x-100 rtl:group-hover:-translate-x-1"
+        aria-hidden
+      />
     </Link>
   );
-  const imageUrl = section.image?.url ?? data.products.find((p) => p.images[0])?.images[0]?.url;
+  const imageUrl = section.image?.url;
+  const fallbackImage = imageUrl ?? data.products.find((p) => p.images[0])?.images[0]?.url;
+  const trust = [
+    { icon: Truck, label: messages.home.featureShippingTitle },
+    { icon: RotateCcw, label: messages.home.featureReturnsTitle },
+    { icon: ShieldCheck, label: messages.home.featureSecureTitle },
+  ];
 
   if (section.layout === 'fullBleed') {
     return (
       <section className="relative isolate overflow-hidden bg-(--sf-primary) text-(--sf-on-primary)">
-        {imageUrl && (
+        {fallbackImage && (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={imageUrl}
+            src={fallbackImage}
             alt=""
-            className="absolute inset-0 -z-10 size-full object-cover opacity-30"
+            className="absolute inset-0 -z-20 size-full scale-105 object-cover opacity-30"
           />
         )}
-        <div className={cn(container, 'py-28 text-center sm:py-36')}>
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-transparent to-black/25"
+        />
+        <div className={cn(container, 'py-28 text-center sm:py-40')}>
           <h1
+            style={stagger(0)}
             className={cn(
               headingFont,
-              'mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl',
+              'enter-up mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl',
             )}
           >
             {heading}
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-lg opacity-90">{subheading}</p>
-          <Link
-            href={storeHref(basePath, '/products')}
-            className={sfButton(
-              { size: 'lg' },
-              'mt-9 bg-(--sf-on-primary) text-(--sf-primary) hover:bg-(--sf-on-primary) hover:text-(--sf-primary-hover)',
-            )}
-          >
-            {section.ctaLabel ?? messages.home.heroCta}
-            <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />
-          </Link>
+          <p style={stagger(2)} className="enter-up mx-auto mt-6 max-w-xl text-lg opacity-90">
+            {subheading}
+          </p>
+          <div style={stagger(4)} className="enter-up">
+            <Link
+              href={storeHref(basePath, '/products')}
+              className={sfButton(
+                { size: 'lg' },
+                'mt-10 bg-(--sf-on-primary) text-(--sf-primary) hover:bg-(--sf-on-primary) hover:text-(--sf-primary-hover)',
+              )}
+            >
+              {section.ctaLabel ?? messages.home.heroCta}
+              <ArrowRight className="size-4 rtl:-scale-x-100" aria-hidden />
+            </Link>
+          </div>
         </div>
       </section>
     );
@@ -111,38 +208,64 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
 
   if (section.layout === 'centered') {
     return (
-      <section className="bg-(--sf-primary-soft)">
-        <div className={cn(container, 'py-24 text-center sm:py-28')}>
+      <section className="relative isolate overflow-hidden bg-(--sf-primary-soft)">
+        <Backdrop />
+        <div className={cn(container, 'py-24 text-center sm:py-32')}>
           <h1
+            style={stagger(0)}
             className={cn(
               headingFont,
-              'mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl',
+              'enter-up mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl',
             )}
           >
             {heading}
           </h1>
-          <p className="mx-auto mt-5 max-w-xl text-lg text-(--sf-muted)">{subheading}</p>
-          <div className="mt-9">{cta}</div>
+          <p
+            style={stagger(2)}
+            className="enter-up mx-auto mt-6 max-w-xl text-lg text-(--sf-muted)"
+          >
+            {subheading}
+          </p>
+          <div style={stagger(4)} className="enter-up mt-10">
+            {cta}
+          </div>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="bg-(--sf-primary-soft)">
-      <div className={cn(container, 'grid items-center gap-10 py-16 md:grid-cols-2 lg:py-24')}>
+    <section className="relative isolate overflow-hidden bg-(--sf-primary-soft)">
+      <Backdrop />
+      <div className={cn(container, 'grid items-center gap-14 py-16 md:grid-cols-2 lg:py-28')}>
         <div>
-          <h1 className={cn(headingFont, 'text-4xl font-bold tracking-tight sm:text-5xl')}>
+          <h1
+            style={stagger(0)}
+            className={cn(
+              headingFont,
+              'enter-up text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-6xl',
+            )}
+          >
             {heading}
           </h1>
-          <p className="mt-5 max-w-lg text-lg text-(--sf-muted)">{subheading}</p>
-          <div className="mt-9">{cta}</div>
+          <p style={stagger(2)} className="enter-up mt-6 max-w-lg text-lg text-(--sf-muted)">
+            {subheading}
+          </p>
+          <div style={stagger(4)} className="enter-up mt-10">
+            {cta}
+          </div>
+          <ul style={stagger(6)} className="enter-up mt-10 flex flex-wrap gap-x-6 gap-y-3">
+            {trust.map(({ icon: Icon, label }) => (
+              <li key={label} className="flex items-center gap-2 text-sm text-(--sf-muted)">
+                <span className="flex size-7 items-center justify-center rounded-full bg-(--sf-surface) text-(--sf-primary) shadow-sm">
+                  <Icon className="size-3.5" aria-hidden />
+                </span>
+                {label}
+              </li>
+            ))}
+          </ul>
         </div>
-        <ProductImage
-          url={imageUrl}
-          alt=""
-          className="aspect-[4/3] w-full rounded-(--sf-radius) bg-(--sf-surface)"
-        />
+        <Showcase imageUrl={imageUrl} data={data} />
       </div>
     </section>
   );
@@ -233,15 +356,28 @@ function Categories({ section, data }: { section: ThemeSectionOf<'categories'>; 
                 key={category.id}
                 href={link(category.slug)}
                 style={stagger(index)}
-                className="enter-up group relative isolate flex aspect-[4/3] items-end overflow-hidden rounded-(--sf-radius) bg-(--sf-primary-soft) p-4 no-underline hover:no-underline sm:p-5"
+                className="enter-up group relative isolate flex aspect-[4/3] items-end overflow-hidden rounded-(--sf-radius) bg-(--sf-primary-soft) p-4 no-underline transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:no-underline hover:shadow-[0_22px_44px_-20px_rgb(15_23_42/0.35)] sm:p-5"
               >
+                {!category.imageUrl && (
+                  <span aria-hidden className="absolute inset-0 -z-10 overflow-hidden">
+                    <span className="absolute -end-10 -top-10 size-40 rounded-full bg-(--sf-primary) opacity-15 transition-transform duration-500 group-hover:scale-125" />
+                    <span
+                      className={cn(
+                        headingFont,
+                        'absolute end-4 top-2 text-7xl font-bold text-(--sf-primary) opacity-20 transition-transform duration-500 group-hover:-translate-y-1 sm:text-8xl',
+                      )}
+                    >
+                      {category.name.charAt(0)}
+                    </span>
+                  </span>
+                )}
                 {category.imageUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={category.imageUrl}
                     alt=""
                     loading="lazy"
-                    className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
+                    className="absolute inset-0 -z-10 size-full object-cover transition-transform duration-500 group-hover:scale-[1.08]"
                   />
                 )}
                 {category.imageUrl && (
@@ -284,12 +420,27 @@ function Banner({ section, data }: { section: ThemeSectionOf<'banner'>; data: Ho
       <div className={container}>
         <div
           className={cn(
-            'flex flex-col items-start gap-6 rounded-(--sf-radius) px-6 py-10 sm:px-10 md:flex-row md:items-center md:justify-between',
+            'reveal relative isolate flex flex-col items-start gap-6 overflow-hidden rounded-[calc(var(--sf-radius)*2)] px-6 py-12 sm:px-12 md:flex-row md:items-center md:justify-between',
             styles[section.style],
           )}
         >
+          <span
+            aria-hidden
+            className={cn(
+              'drift absolute -end-16 -top-20 -z-10 size-64 rounded-full blur-2xl',
+              section.style === 'solid' ? 'bg-white/20' : 'bg-(--sf-primary) opacity-15',
+            )}
+          />
+          <span
+            aria-hidden
+            style={{ '--delay': '-8s' } as React.CSSProperties}
+            className={cn(
+              'drift absolute -bottom-24 start-1/3 -z-10 size-56 rounded-full blur-2xl',
+              section.style === 'solid' ? 'bg-black/10' : 'bg-(--sf-primary) opacity-10',
+            )}
+          />
           <div className="max-w-xl">
-            <h2 className={cn(headingFont, 'text-2xl font-semibold tracking-tight')}>
+            <h2 className={cn(headingFont, 'text-2xl font-semibold tracking-tight sm:text-3xl')}>
               {section.heading ?? messages.home.bannerTitle}
             </h2>
             <p className="mt-2 opacity-85">{section.text ?? messages.home.bannerText}</p>
@@ -341,11 +492,12 @@ function Features({ section, data }: { section: ThemeSectionOf<'features'>; data
             key={title}
             style={stagger(index)}
             className={cn(
-              'enter-up flex gap-4',
-              cards && 'rounded-(--sf-radius) border border-(--sf-border) bg-(--sf-surface) p-6',
+              'reveal group flex gap-4',
+              cards &&
+                'rounded-(--sf-radius) border border-(--sf-border) bg-(--sf-surface) p-6 transition-[transform,box-shadow] duration-300 hover:-translate-y-1 hover:shadow-[0_18px_40px_-20px_rgb(15_23_42/0.25)]',
             )}
           >
-            <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-(--sf-primary-soft) text-(--sf-primary)">
+            <div className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-(--sf-primary-soft) text-(--sf-primary) transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6">
               <Icon className="size-5" aria-hidden />
             </div>
             <div>

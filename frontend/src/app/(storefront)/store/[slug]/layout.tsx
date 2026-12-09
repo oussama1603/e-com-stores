@@ -53,7 +53,7 @@ export default async function StorefrontLayout({
             </a>
             <StoreHeader />
             <main id="store-content" className="flex-1">
-              <PageTransition>{children}</PageTransition>
+              <PageTransition kind="store">{children}</PageTransition>
             </main>
             <StoreFooter sf={sf} />
           </CartProvider>

@@ -1,5 +1,5 @@
 import type { Messages, StoreTheme, StorefrontProduct } from '@multistore/shared';
-import { ImageOff } from 'lucide-react';
+import { ArrowUpRight, ShoppingBag } from 'lucide-react';
 import Link from 'next/link';
 import { Children } from 'react';
 import { cn } from '@/lib/cn';
@@ -14,34 +14,67 @@ const ASPECT: Record<StoreTheme['productCard']['imageAspect'], string> = {
 
 const CARD: Record<StoreTheme['productCard']['style'], string> = {
   minimal: '',
-  bordered: 'border border-(--sf-border) bg-(--sf-surface)',
+  bordered:
+    'border border-(--sf-border) bg-(--sf-surface) hover:border-[color-mix(in_srgb,var(--sf-primary)_40%,var(--sf-border))] hover:shadow-[0_18px_40px_-20px_rgb(15_23_42/0.25)]',
   elevated:
-    'bg-(--sf-surface) shadow-[0_1px_3px_rgb(15_23_42/0.08)] hover:shadow-[0_8px_24px_rgb(15_23_42/0.10)]',
+    'bg-(--sf-surface) shadow-[0_1px_3px_rgb(15_23_42/0.08)] hover:shadow-[0_22px_44px_-18px_rgb(15_23_42/0.28)]',
 };
 
 export function ProductImage({
   url,
   alt,
   className,
+  style,
 }: {
   url: string | undefined | null;
   alt: string;
   className?: string;
+  style?: React.CSSProperties;
 }) {
   if (!url) {
+    // No photo yet: a soft gradient with the product's initial, in the theme colors.
+    const initial = alt.trim().charAt(0).toUpperCase();
     return (
       <div
+        role={alt ? 'img' : undefined}
+        aria-label={alt || undefined}
         className={cn(
-          'flex items-center justify-center bg-(--sf-primary-soft) text-(--sf-primary)',
+          'relative flex items-center justify-center overflow-hidden text-(--sf-primary)',
+          'bg-[radial-gradient(circle_at_30%_20%,var(--sf-surface),var(--sf-primary-soft)_60%)]',
           className,
         )}
       >
-        <ImageOff className="size-8 opacity-60" aria-hidden />
+        <span
+          aria-hidden
+          className="absolute -end-6 -bottom-6 size-24 rounded-full bg-(--sf-primary) opacity-10"
+        />
+        <span
+          aria-hidden
+          className="absolute -start-4 -top-4 size-16 rounded-full bg-(--sf-primary) opacity-[0.07]"
+        />
+        {initial ? (
+          <span
+            aria-hidden
+            className={cn(headingFont, 'text-5xl font-bold opacity-70 select-none sm:text-6xl')}
+          >
+            {initial}
+          </span>
+        ) : (
+          <ShoppingBag className="size-10 opacity-60" aria-hidden />
+        )}
       </div>
     );
   }
   // eslint-disable-next-line @next/next/no-img-element
-  return <img src={url} alt={alt} loading="lazy" className={cn('object-cover', className)} />;
+  return (
+    <img
+      src={url}
+      alt={alt}
+      loading="lazy"
+      style={style}
+      className={cn('object-cover', className)}
+    />
+  );
 }
 
 export function ProductCard({
@@ -64,7 +97,7 @@ export function ProductCard({
     <Link
       href={href}
       className={cn(
-        'group flex h-full flex-col overflow-hidden rounded-(--sf-radius) text-(--sf-text) no-underline transition-shadow hover:no-underline',
+        'group flex h-full flex-col overflow-hidden rounded-(--sf-radius) text-(--sf-text) no-underline transition-[box-shadow,transform,border-color] duration-300 ease-out hover:-translate-y-1 hover:no-underline',
         CARD[style],
       )}
     >
@@ -78,8 +111,14 @@ export function ProductCard({
         <ProductImage
           url={product.images[0]?.url}
           alt={product.name}
-          className="size-full transition-transform duration-300 group-hover:scale-[1.03]"
+          className="size-full transition-transform duration-500 ease-out group-hover:scale-[1.06]"
         />
+        <span
+          aria-hidden
+          className="absolute end-3 bottom-3 flex size-9 translate-y-2 items-center justify-center rounded-full bg-(--sf-surface) text-(--sf-primary) opacity-0 shadow-md transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100"
+        >
+          <ArrowUpRight className="size-4 rtl:-scale-x-100" />
+        </span>
         {!product.inStock && (
           <span className="absolute start-3 top-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-xs font-medium text-white">
             {messages.product.outOfStock}
@@ -93,12 +132,12 @@ export function ProductCard({
         <h3
           className={cn(
             headingFont,
-            'line-clamp-2 text-sm font-medium group-hover:text-(--sf-primary)',
+            'line-clamp-2 text-sm font-medium transition-colors group-hover:text-(--sf-primary)',
           )}
         >
           {product.name}
         </h3>
-        <span className="mt-auto pt-1 text-sm font-semibold">{price}</span>
+        <span className="mt-auto pt-1 text-base font-semibold text-(--sf-primary)">{price}</span>
       </div>
     </Link>
   );

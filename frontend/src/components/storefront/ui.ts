@@ -15,7 +15,7 @@ type Size = 'sm' | 'md' | 'lg';
 
 const variants: Record<Variant, string> = {
   primary:
-    'border-transparent bg-(--sf-primary) text-(--sf-on-primary) hover:bg-(--sf-primary-hover) hover:text-(--sf-on-primary)',
+    'border-transparent bg-(--sf-primary) text-(--sf-on-primary) shadow-[0_8px_20px_-8px_color-mix(in_srgb,var(--sf-primary)_60%,transparent)] hover:bg-(--sf-primary-hover) hover:text-(--sf-on-primary) hover:shadow-[0_14px_30px_-10px_color-mix(in_srgb,var(--sf-primary)_70%,transparent)] hover:-translate-y-px',
   outline:
     'border-(--sf-border) bg-(--sf-surface) text-(--sf-text) hover:border-(--sf-primary) hover:text-(--sf-primary)',
   soft: 'border-transparent bg-(--sf-primary-soft) text-(--sf-primary) hover:text-(--sf-primary-hover)',
@@ -33,7 +33,7 @@ export function sfButton(
   className?: string,
 ) {
   return cn(
-    'inline-flex items-center justify-center gap-2 rounded-(--sf-radius) border font-medium whitespace-nowrap no-underline transition-colors duration-150 hover:no-underline',
+    'inline-flex items-center justify-center gap-2 rounded-(--sf-radius) border font-medium whitespace-nowrap no-underline transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out hover:no-underline active:translate-y-0 active:scale-[0.97]',
     'cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sf-primary)',
     variants[variant],

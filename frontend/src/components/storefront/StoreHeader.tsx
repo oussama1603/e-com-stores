@@ -3,7 +3,7 @@
 import { Menu, Search, ShoppingBag, X } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, type FormEvent } from 'react';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import { useCart } from './CartProvider';
 import { StoreLogo } from './StoreLogo';
@@ -44,7 +44,13 @@ export function StoreHeader() {
   const { store, messages, href } = useStorefront();
   const { count } = useCart();
   const [open, setOpen] = useState(false);
+  const pathname = usePathname();
   const { header } = store.theme;
+  const isActive = (path: string) => {
+    const target = href(path).replace(/\/$/, '') || '/';
+    const current = pathname.replace(/\/$/, '') || '/';
+    return path === '/' ? current === target : current.startsWith(target);
+  };
   const onPrimary = header.style === 'primary';
 
   useEffect(() => {
@@ -61,7 +67,7 @@ export function StoreHeader() {
   ];
 
   const linkClass = cn(
-    'text-sm font-medium no-underline transition-colors hover:no-underline',
+    'group relative py-1 text-sm font-medium no-underline transition-colors hover:no-underline',
     onPrimary
       ? 'text-(--sf-on-primary) opacity-90 hover:opacity-100'
       : 'text-(--sf-text) hover:text-(--sf-primary)',
@@ -80,8 +86,9 @@ export function StoreHeader() {
       <ShoppingBag className="size-5" aria-hidden />
       {count > 0 && (
         <span
+          key={count}
           className={cn(
-            'absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold',
+            'pop-in absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold',
             onPrimary
               ? 'bg-(--sf-on-primary) text-(--sf-primary)'
               : 'bg-(--sf-primary) text-(--sf-on-primary)',
@@ -120,11 +127,27 @@ export function StoreHeader() {
 
   const desktopNav = (
     <nav aria-label={messages.common.menu} className="hidden items-center gap-7 md:flex">
-      {nav.map((item) => (
-        <Link key={item.path} href={href(item.path)} className={linkClass}>
-          {item.label}
-        </Link>
-      ))}
+      {nav.map((item) => {
+        const active = isActive(item.path);
+        return (
+          <Link
+            key={item.path}
+            href={href(item.path)}
+            aria-current={active ? 'page' : undefined}
+            className={cn(linkClass, active && !onPrimary && 'text-(--sf-primary)')}
+          >
+            {item.label}
+            <span
+              aria-hidden
+              className={cn(
+                'absolute inset-x-0 -bottom-0.5 h-0.5 origin-center rounded-full transition-transform duration-300 ease-out',
+                onPrimary ? 'bg-(--sf-on-primary)' : 'bg-(--sf-primary)',
+                active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100',
+              )}
+            />
+          </Link>
+        );
+      })}
     </nav>
   );
 
@@ -167,7 +190,7 @@ export function StoreHeader() {
       {open && (
         <div
           id="store-menu"
-          className="border-t border-(--sf-border) bg-(--sf-surface) text-(--sf-text) shadow-sm"
+          className="enter-up border-t border-(--sf-border) bg-(--sf-surface) text-(--sf-text) shadow-sm"
         >
           <div className={cn(container, 'flex flex-col gap-1 py-4')}>
             {header.showSearch && <SearchForm onDone={() => setOpen(false)} className="mb-3" />}
