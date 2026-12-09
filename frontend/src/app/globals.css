@@ -40,6 +40,12 @@
   }
 
   html {
+    /*
+     * Always show the scrollbar track, so pages do not shift sideways when the
+     * scrollbar would otherwise appear or disappear (e.g. while a page change
+     * animates, or between a short and a long page).
+     */
+    overflow-y: scroll;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -280,4 +286,12 @@
   .fade-swap {
     animation: fade-swap 420ms var(--motion-ease) both;
   }
+}
+
+/*
+ * With the scrollbar always shown, Bootstrap's own compensation
+ * (padding added to the body when a modal opens) would shift the page instead.
+ */
+body.modal-open {
+  padding-right: 0 !important;
 }

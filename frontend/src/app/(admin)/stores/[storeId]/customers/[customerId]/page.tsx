@@ -116,7 +116,7 @@ export default async function CustomerPage({
           <h3 className="m-0 border-b border-slate-100 px-5 py-4 text-sm font-semibold text-slate-900">
             Orders
           </h3>
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto overflow-y-hidden">
             <table className="w-full min-w-[520px] text-sm">
               <tbody className="divide-y divide-slate-100">
                 {customer.orders.map((order) => (

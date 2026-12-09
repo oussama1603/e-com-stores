@@ -92,7 +92,7 @@ export default async function CustomersPage({
             />
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-x-auto overflow-y-hidden">
             <table className="w-full min-w-[640px] text-sm">
               <thead className="border-b border-slate-100 bg-slate-50/70 text-xs tracking-wide uppercase">
                 <tr>

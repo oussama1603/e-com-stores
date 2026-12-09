@@ -118,7 +118,7 @@ export default async function OrderPage({
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
         <div className="space-y-6">
           <Card title="Items" icon={<Receipt />} index={1}>
-            <div className="-mx-5 overflow-x-auto">
+            <div className="-mx-5 overflow-x-auto overflow-y-hidden">
               <table className="w-full min-w-[480px] text-sm">
                 <thead className="border-y border-slate-100 bg-slate-50/70 text-xs tracking-wide text-slate-500 uppercase">
                   <tr>

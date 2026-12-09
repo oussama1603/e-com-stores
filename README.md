@@ -135,6 +135,8 @@ Motion follows one set of rules (tokens in `app/globals.css`, helpers in `lib/mo
 - Cards, panels and list items enter from `opacity: 0; transform: translateY(8px)`. Add the
   `enter-up` class and `style={stagger(index)}` so each sibling starts 40ms after the previous
   (`animation-delay: calc(var(--i) * 40ms)`, capped after 12 items).
+- Nothing shifts sideways: `html` always shows the scrollbar track, and table boxes scroll
+  only sideways (`overflow-x-auto overflow-y-hidden`), so rows sliding in never add a scrollbar.
 - Pages have no loading placeholders (no `loading.tsx`): when a link is clicked, the current
   page stays on screen until the next one is ready, then it changes.
 - Route changes fade and slide the content area with React's `<ViewTransition>`
