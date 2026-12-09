@@ -3,8 +3,8 @@
  * the first second: a theme, settings and footer pages in its language, and
  * shipping methods priced in its currency.
  */
-import { DEFAULT_SHIPPING_PRICES, FALLBACK_SHIPPING_PRICES } from './constants/storefront.js';
-import { getLanguage } from './constants/languages.js';
+import { FALLBACK_SHIPPING_PRICES, getCurrency } from './constants/currencies.js';
+import { getDefaultCurrency, isCurrencyForLanguage } from './constants/languages.js';
 import { getMessages } from './locales/index.js';
 import { createDefaultSettings, type StoreSettings } from './schemas/store-settings.js';
 import { createDefaultTheme, type StoreTheme } from './schemas/theme.js';
@@ -23,7 +23,7 @@ export function createDefaultShippingMethods(
   currency: string,
 ): DefaultShippingMethod[] {
   const { shipping } = getMessages(language).defaults;
-  const prices = DEFAULT_SHIPPING_PRICES[currency] ?? FALLBACK_SHIPPING_PRICES;
+  const prices = getCurrency(currency)?.shipping ?? FALLBACK_SHIPPING_PRICES;
   return [
     {
       name: shipping.standardName,
@@ -51,9 +51,18 @@ export interface StoreBlueprint {
   shippingMethods: DefaultShippingMethod[];
 }
 
-/** The full starting configuration for a store named `name` in `language`. */
-export function createStoreBlueprint(name: string, language: string): StoreBlueprint {
-  const currency = getLanguage(language).defaultCurrency;
+/**
+ * The full starting configuration for a store named `name` in `language`.
+ * `currency` must be one the language offers; anything else falls back to its default.
+ */
+export function createStoreBlueprint(
+  name: string,
+  language: string,
+  currency?: string,
+): StoreBlueprint {
+  if (!currency || !isCurrencyForLanguage(language, currency)) {
+    currency = getDefaultCurrency(language);
+  }
   return {
     currency,
     theme: createDefaultTheme(),

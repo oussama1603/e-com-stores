@@ -39,11 +39,3 @@ export const SUBDOMAIN_PATTERN = /^[a-z0-9](?:[a-z0-9-]{1,61}[a-z0-9])$/;
 export function isReservedSubdomain(label: string): boolean {
   return RESERVED_SUBDOMAINS.includes(label.toLowerCase());
 }
-
-/** Default shipping prices for a new store, in its currency. Owners can change them later. */
-export const DEFAULT_SHIPPING_PRICES: Record<string, { standard: number; express: number }> = {
-  USD: { standard: 4.99, express: 12.99 },
-  EUR: { standard: 4.99, express: 12.99 },
-  SAR: { standard: 20, express: 45 },
-};
-export const FALLBACK_SHIPPING_PRICES = { standard: 5, express: 15 };

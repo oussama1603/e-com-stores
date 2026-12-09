@@ -141,11 +141,12 @@ function addressBase(name: string): string {
 /**
  * The instant store builder: creates the store together with everything a
  * working shop needs (theme, settings and footer pages in its language,
- * shipping methods in its currency) in one transaction.
+ * shipping methods in its currency) in one transaction. The currency is the
+ * one chosen in the form, or the language's default.
  */
 export async function createStore(ownerId: string, input: CreateStoreInput): Promise<StoreDetail> {
   const base = addressBase(input.name);
-  const blueprint = createStoreBlueprint(input.name, input.language);
+  const blueprint = createStoreBlueprint(input.name, input.language, input.currency);
 
   // The unique indexes are the real guarantee; retry once if two requests race for an address.
   for (let attempt = 0; ; attempt++) {

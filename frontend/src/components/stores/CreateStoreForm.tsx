@@ -5,6 +5,9 @@ import {
   createDefaultTheme,
   createStoreSchema,
   createStoreBlueprint,
+  getCurrency,
+  getDefaultCurrency,
+  getLanguage,
   slugify,
   SUPPORTED_LANGUAGES,
   type ApiSuccess,
@@ -26,6 +29,7 @@ import { useForm } from 'react-hook-form';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Alert } from '@/components/ui/Alert';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { Select } from '@/components/ui/Select';
 import { TextField } from '@/components/ui/TextField';
 import { api } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
@@ -85,20 +89,23 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
     register,
     handleSubmit,
     setError,
+    setValue,
     watch,
     formState: { errors, isSubmitting, isSubmitSuccessful },
   } = useForm<CreateStoreInput>({
     resolver: zodResolver(createStoreSchema),
-    defaultValues: { name: '', language: 'en' },
+    defaultValues: { name: '', language: 'en', currency: getDefaultCurrency('en') },
   });
 
   const name = watch('name');
   const language = watch('language');
+  const currency = watch('currency');
+  const currencyChoices = getLanguage(language).currencies;
 
   // What the server will generate for this language, shown before submitting.
   const blueprint = useMemo(
-    () => createStoreBlueprint(name.trim() || 'Store', language),
-    [name, language],
+    () => createStoreBlueprint(name.trim() || 'Store', language, currency),
+    [name, language, currency],
   );
   const addressPreview = slugify(name, '') || 'your-store';
   const languageName = SUPPORTED_LANGUAGES.find((l) => l.code === language)?.name ?? 'English';
@@ -110,7 +117,7 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
       toast.success('Store created', `${store.name} is ready to sell.`);
       router.push(`/stores/${store.id}?created=1`);
     } catch (error) {
-      setFormError(applyApiErrors(error, setError, ['name', 'language']));
+      setFormError(applyApiErrors(error, setError, ['name', 'language', 'currency']));
     }
   });
 
@@ -178,7 +185,11 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
                       type="radio"
                       value={option.code}
                       className="mt-1 size-4 accent-blue-600"
-                      {...register('language')}
+                      {...register('language', {
+                        // Each language has its own currencies: start from its default.
+                        onChange: (e: { target: { value: string } }) =>
+                          setValue('currency', getDefaultCurrency(e.target.value)),
+                      })}
                     />
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
@@ -196,7 +207,10 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
                         ) : null}
                       </span>
                       <span className="mt-0.5 block text-xs text-slate-500">
-                        {option.name}, prices in {option.defaultCurrency}
+                        {option.name},{' '}
+                        {option.currencies.length > 1
+                          ? `${option.currencies.length} currencies`
+                          : `prices in ${option.currencies[0]}`}
                       </span>
                     </span>
                   </label>
@@ -206,6 +220,33 @@ export function CreateStoreForm({ rootDomain }: { rootDomain: string }) {
           </fieldset>
           {errors.language?.message ? (
             <p className="mt-2 text-sm text-red-600">{errors.language.message}</p>
+          ) : null}
+
+          {currencyChoices.length > 1 ? (
+            <div className="mt-5 flex flex-col gap-1.5 sm:max-w-sm">
+              <label htmlFor="store-currency" className="text-sm font-medium text-slate-700">
+                Currency
+              </label>
+              <Select
+                id="store-currency"
+                aria-invalid={errors.currency ? true : undefined}
+                aria-describedby="store-currency-hint"
+                {...register('currency')}
+              >
+                {currencyChoices.map((code) => (
+                  <option key={code} value={code}>
+                    {getCurrency(code)?.name ?? code} ({code})
+                  </option>
+                ))}
+              </Select>
+              {errors.currency?.message ? (
+                <p className="text-sm text-red-600">{errors.currency.message}</p>
+              ) : (
+                <p id="store-currency-hint" className="text-sm text-slate-500">
+                  Prices and shipping costs are shown in this currency.
+                </p>
+              )}
+            </div>
           ) : null}
         </Section>
 

@@ -2,7 +2,8 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  createStoreSchema,
+  languageSchema,
+  storeNameSchema,
   storeStatusSchema,
   SUPPORTED_LANGUAGES,
   type StoreStatus,
@@ -12,6 +13,7 @@ import { Store as StoreIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
@@ -21,7 +23,11 @@ import { api } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
 import { applyApiErrors } from '@/lib/form-errors';
 
-const settingsSchema = createStoreSchema.extend({ status: storeStatusSchema });
+const settingsSchema = z.object({
+  name: storeNameSchema,
+  language: languageSchema,
+  status: storeStatusSchema,
+});
 
 const STATUS_OPTIONS: { value: StoreStatus; title: string; description: string }[] = [
   {

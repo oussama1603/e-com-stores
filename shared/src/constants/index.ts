@@ -1,4 +1,5 @@
 export * from './languages.js';
+export * from './currencies.js';
 export * from './storefront.js';
 
 export const STORE_STATUSES = ['ACTIVE', 'INACTIVE'] as const;

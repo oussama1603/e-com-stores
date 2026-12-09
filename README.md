@@ -141,7 +141,10 @@ with everything a working shop needs (`shared/src/store-defaults.ts`):
 - an address: a slug that doubles as the subdomain, made from the name. Names with no Latin
   letters get `store-<code>`; taken and reserved names (`www`, `api`, `admin` and others) get a
   short code added.
-- the currency of the language (USD, EUR or SAR), which the owner can change later.
+- a currency: USD for English and EUR for French, Spanish and German. Arabic stores choose one
+  of 13 Arab currencies (SAR by default, also AED, KWD, QAR, BHD, OMR, JOD, IQD, EGP, LYD, TND,
+  DZD and MAD). The list and each currency's starting shipping prices are in
+  `shared/src/constants/currencies.ts`; the owner can change the currency later.
 - the blue and white theme.
 - footer pages (About, Terms, Privacy, Shipping and returns) written in the store language.
 - standard and express shipping methods, named in the store language and priced in its currency.
@@ -164,7 +167,7 @@ Arabic also `zero`, `two`, `few` and `many`).
 To add a language:
 
 1. Add it to `SUPPORTED_LANGUAGES` in `shared/src/constants/languages.ts`, with its text
-   direction and default currency.
+   direction and the currencies it offers (the first is the default).
 2. Copy `en.json` to `<code>.json` and translate it.
 3. Register the file in `shared/src/locales/index.ts`.
 

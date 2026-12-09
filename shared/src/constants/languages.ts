@@ -8,15 +8,31 @@
  * The type checker reports any key missing from the new file. No database
  * migration is needed, because the store language is stored as a plain string.
  *
- * `defaultCurrency` only seeds new stores; the owner can change it in settings.
+ * `currencies` are the currencies the store builder offers for the language
+ * (the first is preselected); with only one, no choice is shown. The currency
+ * only seeds a new store: the owner can change it later in settings.
  */
+import { ARAB_CURRENCY_CODES, type CurrencyCode } from './currencies.js';
+
 export const SUPPORTED_LANGUAGES = [
-  { code: 'en', defaultCurrency: 'USD', name: 'English', nativeName: 'English', dir: 'ltr' },
-  { code: 'ar', defaultCurrency: 'SAR', name: 'Arabic', nativeName: 'العربية', dir: 'rtl' },
-  { code: 'fr', defaultCurrency: 'EUR', name: 'French', nativeName: 'Français', dir: 'ltr' },
-  { code: 'es', defaultCurrency: 'EUR', name: 'Spanish', nativeName: 'Español', dir: 'ltr' },
-  { code: 'de', defaultCurrency: 'EUR', name: 'German', nativeName: 'Deutsch', dir: 'ltr' },
-] as const;
+  { code: 'en', currencies: ['USD'], name: 'English', nativeName: 'English', dir: 'ltr' },
+  {
+    code: 'ar',
+    currencies: ARAB_CURRENCY_CODES,
+    name: 'Arabic',
+    nativeName: 'العربية',
+    dir: 'rtl',
+  },
+  { code: 'fr', currencies: ['EUR'], name: 'French', nativeName: 'Français', dir: 'ltr' },
+  { code: 'es', currencies: ['EUR'], name: 'Spanish', nativeName: 'Español', dir: 'ltr' },
+  { code: 'de', currencies: ['EUR'], name: 'German', nativeName: 'Deutsch', dir: 'ltr' },
+] as const satisfies readonly {
+  code: string;
+  currencies: readonly [CurrencyCode, ...CurrencyCode[]];
+  name: string;
+  nativeName: string;
+  dir: 'ltr' | 'rtl';
+}[];
 
 export type LanguageInfo = (typeof SUPPORTED_LANGUAGES)[number];
 export type LanguageCode = LanguageInfo['code'];
@@ -43,4 +59,14 @@ export function getTextDirection(code: string): TextDirection {
 
 export function isRtl(code: string): boolean {
   return getTextDirection(code) === 'rtl';
+}
+
+/** The currency a new store in this language starts with. */
+export function getDefaultCurrency(code: string): CurrencyCode {
+  return getLanguage(code).currencies[0];
+}
+
+/** Whether the store builder offers `currency` for stores in `language`. */
+export function isCurrencyForLanguage(language: string, currency: string): boolean {
+  return (getLanguage(language).currencies as readonly string[]).includes(currency);
 }

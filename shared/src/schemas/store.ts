@@ -1,21 +1,36 @@
 import { z } from 'zod';
-import { LANGUAGE_CODES, STORE_STATUSES } from '../constants/index.js';
+import { isCurrencyForLanguage, LANGUAGE_CODES, STORE_STATUSES } from '../constants/index.js';
 import { paginationQuerySchema } from './common.js';
 
 export const languageSchema = z.enum(LANGUAGE_CODES, { error: 'Choose a supported language' });
 export const storeStatusSchema = z.enum(STORE_STATUSES);
 
-const storeNameSchema = z
+export const storeNameSchema = z
   .string()
   .trim()
   .min(2, { error: 'Store name must be at least 2 characters' })
   .max(60, { error: 'Store name must be at most 60 characters' });
 
-/** The store builder asks only for a name and a language. */
-export const createStoreSchema = z.object({
-  name: storeNameSchema,
-  language: languageSchema,
-});
+/**
+ * The store builder asks for a name and a language. Languages used in several
+ * countries (Arabic) also ask for a currency; when it is left out, the
+ * language's default is used.
+ */
+export const createStoreSchema = z
+  .object({
+    name: storeNameSchema,
+    language: languageSchema,
+    currency: z.string().trim().toUpperCase().optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (value.currency && !isCurrencyForLanguage(value.language, value.currency)) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['currency'],
+        message: 'Choose one of the currencies offered for this language',
+      });
+    }
+  });
 export type CreateStoreInput = z.infer<typeof createStoreSchema>;
 
 export const updateStoreSchema = z
