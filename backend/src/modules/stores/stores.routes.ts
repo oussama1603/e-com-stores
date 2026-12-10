@@ -1,3 +1,4 @@
+import { getLiveVisitors, getVisitorStats, ownerStores } from '../visits/visits.service.js';
 import {
   createStoreSchema,
   customDomainSchema,
@@ -47,6 +48,18 @@ storesRouter.get('/stats', async (req, res) => {
   res.json({ data: await getOwnerStats(currentUser(req).id, range) });
 });
 
+// Visitors of every store of the owner, over a range and right now.
+storesRouter.get('/visitors', async (req, res) => {
+  const { range } = statsQuerySchema.parse(req.query);
+  const stores = await ownerStores(currentUser(req).id);
+  res.json({ data: await getVisitorStats(stores, range, { perStore: true }) });
+});
+storesRouter.get('/visitors/live', async (req, res) => {
+  const stores = await ownerStores(currentUser(req).id);
+  res.set('Cache-Control', 'no-store');
+  res.json({ data: await getLiveVisitors(stores, { perStore: true }) });
+});
+
 storesRouter.get('/:storeId', loadOwnedStore, controller.get);
 storesRouter.patch('/:storeId', loadOwnedStore, validateBody(updateStoreSchema), controller.update);
 storesRouter.delete('/:storeId', loadOwnedStore, controller.remove);
@@ -74,6 +87,18 @@ storesRouter.put(
 storesRouter.get('/:storeId/stats', loadOwnedStore, async (req, res) => {
   const { range } = statsQuerySchema.parse(req.query);
   res.json({ data: await getStoreStats(ownedStore(req), range) });
+});
+
+// Visitors of one store, over a range and right now.
+storesRouter.get('/:storeId/visitors', loadOwnedStore, async (req, res) => {
+  const { range } = statsQuerySchema.parse(req.query);
+  const store = ownedStore(req);
+  res.json({ data: await getVisitorStats([store], range, { perStore: false }) });
+});
+storesRouter.get('/:storeId/visitors/live', loadOwnedStore, async (req, res) => {
+  const store = ownedStore(req);
+  res.set('Cache-Control', 'no-store');
+  res.json({ data: await getLiveVisitors([store], { perStore: false }) });
 });
 
 // Everything below acts inside one store, so ownership is checked once here.

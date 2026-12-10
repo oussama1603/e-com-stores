@@ -10,6 +10,7 @@ import { PreviewBar } from '@/components/storefront/PreviewBar';
 import { StoreHeader } from '@/components/storefront/StoreHeader';
 import { StorefrontProvider } from '@/components/storefront/StorefrontProvider';
 import { themeStyle } from '@/components/storefront/theme-style';
+import { VisitTracker } from '@/components/storefront/VisitTracker';
 import { PageTransition } from '@/components/ui/PageTransition';
 import { cn } from '@/lib/cn';
 import { storePublicUrl } from '@/lib/storefront';
@@ -70,6 +71,7 @@ export default async function StorefrontLayout({
             <Suspense fallback={null}>
               <MetaPixel />
             </Suspense>
+            <VisitTracker />
           </CartProvider>
         )}
       </StorefrontProvider>

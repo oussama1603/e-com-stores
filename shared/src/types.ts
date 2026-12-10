@@ -521,6 +521,63 @@ export interface OwnerStats {
   recentOrders: (AdminOrderSummary & { storeId: string; storeName: string })[];
 }
 
+/** Visitors in one bucket of a chart. A visitor counts once per day. */
+export interface VisitorPoint {
+  /** First day of the bucket, YYYY-MM-DD. */
+  date: string;
+  visitors: number;
+  pageViews: number;
+}
+
+export interface VisitorTotals {
+  /** Visitors per day, added up over the period. */
+  visitors: number;
+  pageViews: number;
+}
+
+export interface VisitorPage {
+  path: string;
+  /** The product's name for a product page. */
+  name: string | null;
+  /** Set on the all-stores dashboard, where the same path exists in several stores. */
+  storeName: string | null;
+  views: number;
+  visitors: number;
+}
+
+/** Visitors per source (google, facebook, direct, a site's host...) or per device. */
+export interface VisitorShare {
+  key: string;
+  visitors: number;
+}
+
+/** GET /api/stores/visitors and /api/stores/:storeId/visitors */
+export interface VisitorStats {
+  range: StatsRange;
+  granularity: StatsGranularity;
+  totals: VisitorTotals;
+  previous: VisitorTotals;
+  series: VisitorPoint[];
+  topPages: VisitorPage[];
+  sources: VisitorShare[];
+  devices: VisitorShare[];
+  /** Per store, on the all-stores dashboard (empty for one store). */
+  stores: { id: string; name: string; visitors: number; pageViews: number }[];
+}
+
+/** GET /api/stores/visitors/live and /api/stores/:storeId/visitors/live */
+export interface LiveVisitors {
+  /** Visitors with a shop page open right now (seen in the last minute). */
+  online: number;
+  /** Pages opened in each of the last 30 minutes, oldest first. */
+  minutes: number[];
+  /** What the online visitors are looking at. */
+  pages: { path: string; name: string | null; storeName: string | null; visitors: number }[];
+  /** Online visitors per store, on the all-stores dashboard. */
+  stores: { id: string; name: string; online: number }[];
+  at: string;
+}
+
 /** GET /api/storefront/:slug/sitemap: what search engines may index. */
 export interface StorefrontSitemap {
   products: { slug: string; updatedAt: string }[];

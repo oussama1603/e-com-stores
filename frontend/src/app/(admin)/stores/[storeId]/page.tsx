@@ -5,6 +5,7 @@ import {
   THEME_FONTS,
   type ApiSuccess,
   type StoreStats,
+  type VisitorStats,
 } from '@multistore/shared';
 import {
   CreditCard,
@@ -24,6 +25,7 @@ import { Alert } from '@/components/ui/Alert';
 import { BarList, DashboardPanel, Delta, KpiCard, RangeTabs } from '@/components/dashboard/parts';
 import { RecentOrders } from '@/components/dashboard/RecentOrders';
 import { SalesChart } from '@/components/dashboard/SalesChart';
+import { VisitorsSection } from '@/components/dashboard/VisitorsSection';
 import { ORDER_STATUS_LABELS } from '@/components/orders/OrderBadges';
 import { ProductThumb } from '@/components/products/ProductThumb';
 import { formatDate, formatMoney, formatNumber, plural } from '@/lib/format';
@@ -98,11 +100,17 @@ export default async function StoreOverviewPage({
   const [{ storeId }, query] = await Promise.all([params, searchParams]);
   const rangeKey = typeof query.range === 'string' ? query.range : '30d';
   const range = getStatsRange(rangeKey);
-  const [store, stats] = await Promise.all([
+  const [store, stats, visitors] = await Promise.all([
     getStore(storeId),
     serverFetch<ApiSuccess<StoreStats>>(
       `/api/stores/${encodeURIComponent(storeId)}/stats?range=${range.key}`,
     ).then((r) => r.data),
+    // The sales figures still show if the visitor figures cannot load.
+    serverFetch<ApiSuccess<VisitorStats>>(
+      `/api/stores/${encodeURIComponent(storeId)}/visitors?range=${range.key}`,
+    )
+      .then((r) => r.data)
+      .catch(() => null),
   ]);
   const { totals, previous } = stats;
   const money = (value: number) => formatMoney(value, store.currency);
@@ -233,6 +241,16 @@ export default async function StoreOverviewPage({
           </div>
         </DashboardPanel>
       </div>
+
+      {visitors ? (
+        <VisitorsSection
+          stats={visitors}
+          liveEndpoint={`/api/stores/${encodeURIComponent(store.id)}/visitors/live`}
+          rangeLabel={range.label}
+          perStore={false}
+          firstStagger={6}
+        />
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-2">
         <DashboardPanel

@@ -107,6 +107,7 @@ model Store {
   owner           User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   categories      Category[]
   products        Product[]
+  pageViews       PageView[]
   orders          Order[]
   orderSheet      OrderSheet?
   shippingMethods ShippingMethod[]
@@ -323,4 +324,33 @@ model OrderSheet {
   store Store @relation(fields: [storeId], references: [id], onDelete: Cascade)
 
   @@map("order_sheets")
+}
+
+/// One page opened in a shop. Visitors are anonymous: `visitorId` is a hash of
+/// the IP address and browser with a secret that changes every day, so it
+/// counts a visitor once per day and cannot be traced back to them.
+model PageView {
+  id        String   @id @default(cuid())
+  storeId   String   @map("store_id")
+  store     Store    @relation(fields: [storeId], references: [id], onDelete: Cascade)
+  visitorId String   @map("visitor_id")
+  /// Path inside the shop: "/", "/products/basic-t-shirt"...
+  path      String
+  /// google, facebook, instagram, tiktok, youtube, x, whatsapp, bing, another site's host, or direct.
+  source    String
+  /// mobile, tablet or desktop.
+  device    String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([storeId, createdAt])
+  @@map("page_views")
+}
+
+/// The secret mixed into visitor ids, one per UTC day. Old ones are deleted,
+/// so past visitor ids can never be recomputed.
+model VisitorSalt {
+  day  String @id
+  salt String
+
+  @@map("visitor_salts")
 }

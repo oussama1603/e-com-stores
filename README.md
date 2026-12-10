@@ -446,7 +446,37 @@ Admin API: `GET /api/stores/sheet-capabilities`, `PUT /api/stores/<storeId>/orde
 (`{ url }`) and `DELETE /api/stores/<storeId>/order-sheet`; `POST /api/stores` accepts an
 optional `orderSheetUrl`.
 
-### Orders and customers
+### Visitor analytics
+
+The dashboard and each store's overview show who visits the shops:
+
+- **Right now** (live, refreshed every 10 seconds): visitors with a shop page open, pages
+  opened in each of the last 30 minutes, and what they are looking at. Shops send a ping every
+  20 seconds while a page is visible; a visitor is online while seen in the last minute.
+- **Visitors over time** for the chosen period, with page views, pages per visitor and the
+  change from the period before.
+- **Top pages** (product pages by product name), **where visitors come from** (Google,
+  Facebook, Instagram, TikTok, YouTube, X, WhatsApp, Snapchat, Bing, other sites by name, or
+  direct), **devices** (phone, tablet, computer) and, on the main dashboard, **visitors by
+  store**. The source is read from `utm_source`, ad click ids (`fbclid`, `gclid`, `ttclid`...)
+  or the referring site, and kept for the whole visit.
+
+Privacy: no cookies and nothing stored on the visitor's device besides where the visit came
+from (for that tab only). A visitor id is a hash of the IP address, browser and store with a
+random secret of the day; the secret is deleted the next day, so ids cannot be traced back and a
+visitor counts once per day. Bots, link previews and the signed-in owner browsing their own shop
+are not counted, and the draft preview sends nothing. Visits older than about 13 months are
+deleted.
+
+- Data: `page_views` (store, daily visitor id, path, source, device, time), `visitor_salts`
+  (today's secret). Who is online is kept in the API's memory (it refills within seconds after
+  a restart; with several API servers, each counts only its own visitors).
+- API: `POST /api/storefront/:slug/visits` (`{ kind: "view" | "ping", path, referrer?, search? }`,
+  60 a minute per IP in production); `GET /api/stores/visitors?range=` and
+  `GET /api/stores/visitors/live` for all stores; the same under `/api/stores/:storeId/`.
+- Code: `frontend/src/components/storefront/VisitTracker.tsx`,
+  `frontend/src/components/dashboard/VisitorsSection.tsx`, `LiveVisitors.tsx`,
+  `backend/src/modules/visits/`, `shared/src/utils/visits.ts`.
 
 The **Orders** and **Customers** tabs of a store (`/stores/<id>/orders`, `/stores/<id>/customers`).
 

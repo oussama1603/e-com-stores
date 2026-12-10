@@ -36,3 +36,14 @@ export const orderRateLimit = rateLimit({
     res.status(429).json(body);
   },
 });
+
+/** Limits visit signals per IP: a shopper sends a few per minute, a script trying to inflate the numbers many. */
+export const visitRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: env.isProduction ? 60 : 1000,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  handler: (_req, res) => {
+    res.status(429).end();
+  },
+});

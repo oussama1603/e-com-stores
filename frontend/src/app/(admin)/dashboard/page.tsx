@@ -1,10 +1,16 @@
-import { getStatsRange, type ApiSuccess, type OwnerStats } from '@multistore/shared';
+import {
+  getStatsRange,
+  type ApiSuccess,
+  type OwnerStats,
+  type VisitorStats,
+} from '@multistore/shared';
 import { AlertTriangle, Package, Plus, ShoppingBag, Store, Truck, Wallet } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { BarList, DashboardPanel, Delta, KpiCard, RangeTabs } from '@/components/dashboard/parts';
 import { RecentOrders } from '@/components/dashboard/RecentOrders';
 import { SalesChart } from '@/components/dashboard/SalesChart';
+import { VisitorsSection } from '@/components/dashboard/VisitorsSection';
 import { StoreStatusBadge } from '@/components/stores/StoreBadges';
 import { ButtonLink } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -24,9 +30,13 @@ export default async function DashboardPage({
 }) {
   const query = await searchParams;
   const range = getStatsRange(typeof query.range === 'string' ? query.range : '30d');
-  const [user, stats] = await Promise.all([
+  const [user, stats, visitors] = await Promise.all([
     requireUser(),
     serverFetch<ApiSuccess<OwnerStats>>(`/api/stores/stats?range=${range.key}`).then((r) => r.data),
+    // The sales figures still show if the visitor figures cannot load.
+    serverFetch<ApiSuccess<VisitorStats>>(`/api/stores/visitors?range=${range.key}`)
+      .then((r) => r.data)
+      .catch(() => null),
   ]);
   const firstName = user.name.split(' ')[0] ?? user.name;
   const createButton = (
@@ -157,6 +167,16 @@ export default async function DashboardPage({
             />
           </DashboardPanel>
         </div>
+
+        {visitors ? (
+          <VisitorsSection
+            stats={visitors}
+            liveEndpoint="/api/stores/visitors/live"
+            rangeLabel={range.label}
+            perStore
+            firstStagger={6}
+          />
+        ) : null}
 
         <DashboardPanel
           style={stagger(6)}

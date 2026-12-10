@@ -1,6 +1,8 @@
 import {
   cartQuoteSchema,
   checkoutSchema,
+  visitSchema,
+  type VisitInput,
   storefrontProductQuerySchema,
   type CartQuoteInput,
   type CheckoutInput,
@@ -9,9 +11,13 @@ import { Router, type Request, type RequestHandler } from 'express';
 import { z } from 'zod';
 import type { Store } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma.js';
-import { orderRateLimit } from '../../middleware/rate-limit.js';
+import { env } from '../../config/env.js';
+import { verifySession } from '../../lib/jwt.js';
+import { orderRateLimit, visitRateLimit } from '../../middleware/rate-limit.js';
 import { validateBody } from '../../middleware/validate.js';
 import { HttpError } from '../../utils/http-error.js';
+import { logger } from '../../lib/logger.js';
+import { recordVisit } from '../visits/visits.service.js';
 import * as service from './storefront.service.js';
 
 /**
@@ -28,6 +34,7 @@ import * as service from './storefront.service.js';
  *   POST /:slug/orders                    place an order
  *   GET  /:slug/orders/:token             order confirmation (checks a pending card payment)
  *   POST /:slug/orders/:token/pay         the open payment page of an unpaid card order
+ *   POST /:slug/visits                    a page opened, or still open (visitor analytics)
  */
 export const storefrontRouter = Router();
 
@@ -142,5 +149,28 @@ storefrontRouter.get(
     const token = z.uuid().safeParse(req.params.token);
     if (!token.success) throw HttpError.notFound('Order not found');
     res.json({ data: await service.getOrderConfirmation(publicStore(req).id, token.data) });
+  },
+);
+
+// A page opened in the shop, or a ping while it stays open. Always answers
+// 204: a visit that is not counted (bot, the owner browsing their own shop)
+// is not an error for the shopper.
+storefrontRouter.post(
+  '/:slug/visits',
+  visitRateLimit,
+  loadPublicStore(),
+  validateBody(visitSchema),
+  async (req, res) => {
+    const store = publicStore(req);
+    const token: unknown = req.cookies?.[env.COOKIE_NAME];
+    const session = typeof token === 'string' && token ? verifySession(token) : null;
+    if (session?.sub !== store.ownerId) {
+      await recordVisit(store.id, req.body as VisitInput, {
+        ip: req.ip ?? '',
+        userAgent: req.get('user-agent') ?? '',
+        host: req.hostname || null,
+      }).catch((err: unknown) => logger.warn({ err }, 'Could not record a visit'));
+    }
+    res.status(204).end();
   },
 );

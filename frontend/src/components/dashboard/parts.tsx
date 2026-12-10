@@ -67,16 +67,17 @@ export function Delta({
   current,
   previous,
   compact = false,
+  none = 'No sales either period',
 }: {
   current: number;
   previous: number;
+  /** Said when both periods are zero. */
+  none?: string;
   /** Leave out the "vs previous period" words (tables, where the column says it). */
   compact?: boolean;
 }) {
   if (previous === 0 && current === 0) {
-    return (
-      <span className="text-xs text-slate-400">{compact ? '—' : 'No sales either period'}</span>
-    );
+    return <span className="text-xs text-slate-400">{compact ? '—' : none}</span>;
   }
   if (previous === 0) {
     return (
