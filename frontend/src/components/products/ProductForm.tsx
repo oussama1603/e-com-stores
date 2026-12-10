@@ -87,9 +87,9 @@ function toFormValues(product: Product | undefined, pack: boolean): ProductFormV
       stock,
     })),
     isPack: product.isPack,
-    packItems: product.packItems.map(({ productId, variantId, quantity }) => ({
+    packItems: product.packItems.map(({ productId, size, quantity }) => ({
       productId,
-      variantId,
+      size,
       quantity,
     })),
   };
@@ -242,15 +242,15 @@ export function ProductForm({
           {isPack ? (
             <Section
               title="Products in this pack"
-              description="Products of your store sold together. Buying a pack takes each of them from stock."
+              description="Pick products of your store and type the size or volume of each in the pack."
             >
               <PackContents
                 storeId={storeId}
                 packId={product?.id ?? null}
                 control={control}
+                register={register}
                 setValue={setValue}
                 errors={errors}
-                currency={currency}
               />
             </Section>
           ) : (
@@ -317,17 +317,7 @@ export function ProductForm({
               error={errors.price?.message}
               {...register('price', { valueAsNumber: true })}
             />
-            {isPack ? (
-              <TextField
-                key="pack-stock"
-                label="Stock"
-                icon={<Package />}
-                value={product ? product.stock : '–'}
-                readOnly
-                disabled
-                hint="Worked out from the stock of the products in the pack."
-              />
-            ) : hasChoices ? (
+            {hasChoices && !isPack ? (
               <TextField
                 key="choices-stock"
                 label="Stock"
@@ -341,6 +331,7 @@ export function ProductForm({
               <TextField
                 key="stock"
                 label="Stock"
+                hint={isPack ? 'How many packs you can sell.' : undefined}
                 type="number"
                 inputMode="numeric"
                 step="1"

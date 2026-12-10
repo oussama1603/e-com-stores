@@ -10,12 +10,7 @@ import { container, headingFont } from '@/components/storefront/ui';
 import { cn } from '@/lib/cn';
 import { stagger } from '@/lib/motion';
 import { fetchProduct, getStorefront } from '@/lib/storefront-api';
-import {
-  formatCardPrice,
-  formatRegularPrice,
-  formatPrice,
-  storeHref,
-} from '@/lib/storefront-format';
+import { formatCardPrice, formatPrice, storeHref } from '@/lib/storefront-format';
 
 type Props = { params: Promise<{ slug: string; productSlug: string }> };
 
@@ -155,16 +150,6 @@ export default async function ProductPage({ params }: Props) {
                 ? interpolate(messages.product.priceFrom, { price: money(price.amount) })
                 : money(price.amount)}
             </p>
-            {product.pack && product.pack.regularPrice > product.price && (
-              <>
-                <s className="text-lg text-(--sf-muted)">{money(product.pack.regularPrice)}</s>
-                <span className="rounded-full bg-(--sf-primary-soft) px-3 py-1 text-sm font-semibold text-(--sf-primary)">
-                  {interpolate(messages.product.youSave, {
-                    amount: money(product.pack.regularPrice - product.price),
-                  })}
-                </span>
-              </>
-            )}
             <span
               className={cn(
                 'inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium',
@@ -215,9 +200,9 @@ export default async function ProductPage({ params }: Props) {
                         <span className="block truncate text-sm font-medium" dir="auto">
                           {item.name}
                         </span>
-                        {item.variantLabel && (
+                        {item.size && (
                           <span className="block text-xs text-(--sf-muted)" dir="auto">
-                            {item.variantLabel}
+                            {item.size}
                           </span>
                         )}
                       </span>
@@ -301,7 +286,6 @@ export default async function ProductPage({ params }: Props) {
                 messages={messages}
                 href={storeHref(basePath, `/products/${item.slug}`)}
                 price={formatCardPrice(item, store.currency, store.language)}
-                regularPrice={formatRegularPrice(item, store.currency, store.language)}
               />
             ))}
           </ProductGrid>
@@ -322,7 +306,6 @@ export default async function ProductPage({ params }: Props) {
                 messages={messages}
                 href={storeHref(basePath, `/products/${item.slug}`)}
                 price={formatCardPrice(item, store.currency, store.language)}
-                regularPrice={formatRegularPrice(item, store.currency, store.language)}
               />
             ))}
           </ProductGrid>

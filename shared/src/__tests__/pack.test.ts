@@ -1,63 +1,58 @@
 import { describe, expect, it } from 'vitest';
 import { productInputSchema } from '../schemas/product.js';
-import { packContentsLabel, packStock } from '../utils/pack.js';
+import { packContentsLabel } from '../utils/pack.js';
 
 const id = (n: number) => `cmxpack0000000000000000${n}`;
-const base = { name: 'Discovery pack', price: 55, stock: 0, isPack: true };
+const base = { name: 'Discovery pack', price: 55, stock: 6, isPack: true };
 
 describe('packs', () => {
-  it('makes as many packs as the scarcest product allows', () => {
-    expect(
-      packStock([
-        { stock: 10, quantity: 1 },
-        { stock: 4, quantity: 1 },
-      ]),
-    ).toBe(4);
-    expect(packStock([{ stock: 5, quantity: 2 }])).toBe(2);
-    expect(
-      packStock([
-        { stock: 0, quantity: 1 },
-        { stock: 9, quantity: 1 },
-      ]),
-    ).toBe(0);
-    expect(packStock([])).toBe(0);
-  });
-
   it('describes the contents on one line', () => {
     expect(
       packContentsLabel([
-        { name: 'Hugo Boss', variantLabel: 'Volume: 10 ml', quantity: 1 },
-        { name: 'Naxos', variantLabel: null, quantity: 2 },
+        { name: 'Hugo Boss', size: '10 ml', quantity: 1 },
+        { name: 'Naxos', size: null, quantity: 2 },
       ]),
-    ).toBe('Hugo Boss (Volume: 10 ml) ×1 · Naxos ×2');
+    ).toBe('Hugo Boss (10 ml) ×1 · Naxos ×2');
   });
 
-  it('needs at least 2 items, no repeats and no options', () => {
+  it('needs at least 2 items and no repeats', () => {
     const one = productInputSchema.safeParse({
       ...base,
-      packItems: [{ productId: id(1), quantity: 1 }],
+      packItems: [{ productId: id(1), size: '10 ml', quantity: 1 }],
     });
     expect(one.success).toBe(false);
 
     const twice = productInputSchema.safeParse({
       ...base,
       packItems: [
-        { productId: id(1), variantId: id(2), quantity: 1 },
-        { productId: id(1), variantId: id(2), quantity: 1 },
+        { productId: id(1), size: '10 ml', quantity: 1 },
+        { productId: id(1), size: '10 ML', quantity: 1 },
       ],
     });
     expect(twice.success).toBe(false);
 
-    const ok = productInputSchema.parse({
+    // The same perfume in two sizes is fine.
+    const sizes = productInputSchema.safeParse({
       ...base,
-      stock: 99,
       packItems: [
-        { productId: id(1), variantId: id(2), quantity: 1 },
-        { productId: id(3), quantity: 1 },
+        { productId: id(1), size: '10 ml', quantity: 1 },
+        { productId: id(1), size: '30 ml', quantity: 1 },
       ],
     });
-    expect(ok.stock).toBe(0);
-    expect(ok.packItems[1]?.variantId).toBeNull();
+    expect(sizes.success).toBe(true);
+  });
+
+  it('keeps the pack price and stock the owner set', () => {
+    const ok = productInputSchema.parse({
+      ...base,
+      packItems: [
+        { productId: id(1), size: ' 10 ml ', quantity: 1 },
+        { productId: id(3), size: '', quantity: 1 },
+      ],
+    });
+    expect(ok.stock).toBe(6);
+    expect(ok.price).toBe(55);
+    expect(ok.packItems.map((i) => i.size)).toEqual(['10 ml', null]);
   });
 
   it('drops pack contents from a normal product', () => {

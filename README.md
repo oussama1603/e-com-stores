@@ -590,27 +590,25 @@ is taken from the choice when ordering and given back when an order is cancelled
 
 A pack sells several of the store's own products together for one price, for
 example three 10 ml perfumes. On the **Products** page, **Add pack** opens the
-product form in pack mode: search your products, pick which choice goes in
-(the cheapest is picked first, such as 10 ml) and how many of each. The form
-shows the price bought one by one, what customers save, and how many packs the
-stock makes.
+product form in pack mode: search your products, then type the size or volume
+of each in the pack (such as "10 ml"; the product's own choices are suggested)
+and how many. Only the name and the reference (SKU) come from the product, so
+the size does not need to exist as one of its choices. The owner sets the
+pack's price and stock like any product.
 
 - **Data:** a pack is a `Product` with `isPack = true`; its contents are
-  `PackItem` rows (product, choice, quantity), at most 10 products, at least 2
-  items in total. A pack has no choices of its own and cannot hold another pack.
-- **Stock:** a pack has no stock of its own. It is worked out from its products
-  (the smallest `stock / quantity`) and kept up to date in `Product.stock` by
-  `syncPackStock` whenever an order, a cancellation or a product edit changes
-  the stock of one of them.
-- **Orders:** buying a pack takes each product out of stock. The order line keeps
-  the contents as text (`variantLabel`) and as JSON (`packContents`), so
-  cancelling gives each product back even if the pack changed since.
-- **Rules:** a product that is in a pack cannot be deleted, turned into a pack,
-  get choices added, or lose the choice used in the pack until it is taken
-  out of the pack (409 with the pack's name).
-- **Shop:** pack cards show a "Pack" badge and the crossed-out price bought one
-  by one; the pack page lists its contents and "You save"; each product page
-  shows the packs it is in. A pack without its own pictures uses its products'.
+  `PackItem` rows (product, typed `size`, quantity), at most 10 products, at
+  least 2 items in total. The same product may appear in two sizes. A pack has
+  no choices of its own and cannot hold another pack.
+- **Stock:** a pack is sold from its own stock; buying one does not change the
+  stock of the products in it, and cancelling gives the pack back.
+- **Orders:** the order line keeps the contents as text (`variantLabel`, such as
+  "Naxos (10 ml) ×1 · Le Male (10 ml) ×1") and as JSON (`packContents`).
+- **Rules:** a product that is in a pack cannot be deleted or turned into a pack
+  until it is taken out of the pack (409 with the pack's name).
+- **Shop:** pack cards show a "Pack" badge; the pack page lists its products
+  with their sizes; each product page shows the packs it is in. A pack without
+  its own pictures uses its products'.
 
 ### Banner pictures from tags
 

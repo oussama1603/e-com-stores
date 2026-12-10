@@ -169,7 +169,7 @@ model Product {
   /// Color dots for option values, such as { "Red": "#dc2626" }.
   swatches    Json?
   /// A pack: sold as one product, made of other products of the store (PackItem).
-  /// Its stock is worked out from theirs (see utils/stock.ts).
+  /// It has its own price and stock; its items only name the products in it.
   isPack      Boolean       @default(false) @map("is_pack")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
@@ -207,7 +207,6 @@ model ProductVariant {
 
   product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems OrderItem[]
-  inPacks    PackItem[]
 
   @@index([productId, position])
   @@map("product_variants")
@@ -219,14 +218,13 @@ model PackItem {
   id        String  @id @default(cuid())
   packId    String  @map("pack_id")
   productId String  @map("product_id")
-  /// The choice (10 ml) for a product with choices; null otherwise.
-  variantId String? @map("variant_id")
+  /// The size or volume in the pack, typed by the owner ("10 ml"); null when none.
+  size      String?
   quantity  Int     @default(1)
   position  Int     @default(0)
 
-  pack    Product         @relation("PackContents", fields: [packId], references: [id], onDelete: Cascade)
-  product Product         @relation("PackComponent", fields: [productId], references: [id], onDelete: Restrict)
-  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+  pack    Product @relation("PackContents", fields: [packId], references: [id], onDelete: Cascade)
+  product Product @relation("PackComponent", fields: [productId], references: [id], onDelete: Restrict)
 
   @@index([packId, position])
   @@index([productId])

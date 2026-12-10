@@ -8,7 +8,6 @@ import {
   getMessages,
   getWilaya,
   packContentsLabel,
-  packStock,
   getWilayaRates,
   MAX_LINE_QUANTITY,
   usesWilayaDelivery,
@@ -44,7 +43,6 @@ import { type Prisma, type Store } from '../../generated/prisma/client.js';
 import { verifyThemePreview } from '../../lib/jwt.js';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../utils/http-error.js';
-import { syncPackStock, type PackContent } from '../../utils/stock.js';
 import { paginated, toSkipTake } from '../../utils/pagination.js';
 import { logger } from '../../lib/logger.js';
 import {
@@ -136,13 +134,9 @@ const packItemsInclude = {
         name: true,
         slug: true,
         status: true,
-        price: true,
-        optionName: true,
-        option2Name: true,
         images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
       },
     },
-    variant: true,
   },
 } satisfies Prisma.Product$packItemsArgs;
 
@@ -154,25 +148,17 @@ const productInclude = {
 } satisfies Prisma.ProductInclude;
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
-type PackItemRow = ProductRow['packItems'][number];
-
-const packItemLabel = (item: PackItemRow) =>
-  item.variant ? variantLabel(item.product, item.variant) : null;
-
 function toStorefrontPack(row: ProductRow): StorefrontPack | null {
   if (!row.isPack) return null;
-  let regularCents = 0;
-  const items = row.packItems.map((item) => {
-    regularCents += toCents(item.variant?.price ?? item.product.price) * item.quantity;
-    return {
+  return {
+    items: row.packItems.map((item) => ({
       name: item.product.name,
       slug: item.product.status === 'ACTIVE' ? item.product.slug : null,
-      variantLabel: packItemLabel(item),
+      size: item.size,
       quantity: item.quantity,
       imageUrl: item.product.images[0]?.url ?? null,
-    };
-  });
-  return { items, regularPrice: fromCents(regularCents) };
+    })),
+  };
 }
 
 function toStorefrontProduct(row: ProductRow): StorefrontProduct {
@@ -333,8 +319,8 @@ function mergeItems(items: CartQuoteInput['items']): MergedItem[] {
 interface PricedLine extends CartQuoteLine {
   sku: string | null;
   unitCents: number;
-  /** For a pack: the products one pack takes from stock. */
-  pack: (PackContent & { name: string; variantLabel: string | null })[] | null;
+  /** For a pack: what one pack holds, kept on the order line. */
+  pack: { productId: string; name: string; size: string | null; quantity: number }[] | null;
 }
 
 async function priceItems(
@@ -348,13 +334,7 @@ async function priceItems(
     include: {
       images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
       variants: true,
-      packItems: {
-        orderBy: { position: 'asc' },
-        include: {
-          product: { select: { name: true, stock: true, optionName: true, option2Name: true } },
-          variant: true,
-        },
-      },
+      packItems: { orderBy: { position: 'asc' }, include: { product: { select: { name: true } } } },
     },
   });
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -371,18 +351,16 @@ async function priceItems(
       ? (product.variants.find((v) => v.id === requestedVariant) ?? null)
       : null;
     const unitCents = toCents(variant?.price ?? product.price);
-    // A pack's stock is worked out live from its products.
+    // A pack is sold from its own stock; its contents are kept on the order.
     const pack = product.isPack
       ? product.packItems.map((item) => ({
           productId: item.productId,
-          variantId: item.variantId,
-          quantity: item.quantity,
           name: item.product.name,
-          variantLabel: item.variant ? variantLabel(item.product, item.variant) : null,
-          stock: item.variant ? item.variant.stock : item.product.stock,
+          size: item.size,
+          quantity: item.quantity,
         }))
       : null;
-    const stock = pack ? packStock(pack) : hasChoices ? (variant?.stock ?? 0) : product.stock;
+    const stock = hasChoices ? (variant?.stock ?? 0) : product.stock;
     const maxQuantity = Math.min(stock, MAX_LINE_QUANTITY);
     const unavailable =
       product.status !== 'ACTIVE' || stock <= 0 || (hasChoices && variant === null);
@@ -395,7 +373,7 @@ async function priceItems(
         : variant
           ? variantLabel(product, variant)
           : null,
-      pack: pack?.map(({ stock: _stock, ...content }) => content) ?? null,
+      pack,
       slug: product.slug,
       name: product.name,
       sku: product.sku,
@@ -552,34 +530,7 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
         'Some items in your cart changed. Review your cart and try again.',
         'CART_CHANGED',
       );
-    const touched = new Set<string>();
     for (const line of lines) {
-      // A pack takes each of its products from stock; its own stock is
-      // worked out again from theirs below.
-      if (line.pack) {
-        for (const content of line.pack) {
-          const quantity = content.quantity * line.quantity;
-          touched.add(content.productId);
-          if (content.variantId) {
-            const variantReserved = await tx.productVariant.updateMany({
-              where: {
-                id: content.variantId,
-                productId: content.productId,
-                stock: { gte: quantity },
-              },
-              data: { stock: { decrement: quantity } },
-            });
-            if (variantReserved.count === 0) throw cartChanged();
-          }
-          const reserved = await tx.product.updateMany({
-            where: { id: content.productId, storeId: store.id, stock: { gte: quantity } },
-            data: { stock: { decrement: quantity } },
-          });
-          if (reserved.count === 0) throw cartChanged();
-        }
-        continue;
-      }
-      touched.add(line.productId);
       // A chosen size or volume has its own stock, reserved first; the
       // product's stock (the total of its choices) follows.
       if (line.variantId) {
@@ -600,7 +551,6 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
       });
       if (reserved.count === 0) throw cartChanged();
     }
-    await syncPackStock(tx, { productIds: [...touched] });
 
     const { orderCounter } = await tx.store.update({
       where: { id: store.id },
@@ -632,11 +582,7 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
             variantLabel: l.variantLabel,
             ...(l.pack
               ? {
-                  packContents: l.pack.map((c) => ({
-                    productId: c.productId,
-                    variantId: c.variantId,
-                    quantity: c.quantity,
-                  })),
+                  packContents: l.pack,
                 }
               : {}),
             sku: l.sku,

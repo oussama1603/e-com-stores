@@ -2,8 +2,7 @@
 
 import {
   MAX_PACK_ITEMS,
-  packStock,
-  variantLabel,
+  MAX_PACK_ITEM_QUANTITY,
   type ApiSuccess,
   type Product,
   type ProductFormValues,
@@ -15,74 +14,56 @@ import {
   useWatch,
   type Control,
   type FieldErrors,
+  type UseFormRegister,
   type UseFormSetValue,
 } from 'react-hook-form';
 import { api } from '@/lib/api-client';
 import { cn } from '@/lib/cn';
-import { formatMoney } from '@/lib/format';
 import { ProductThumb } from './ProductThumb';
 
-/** What the pack form needs to know about a product that can go in a pack. */
+/** What the pack form shows of a product: its name, reference and picture. */
 interface Candidate {
   id: string;
   name: string;
-  price: number;
-  stock: number;
+  sku: string | null;
   imageUrl: string | null;
-  optionName: string | null;
-  option2Name: string | null;
-  variants: {
-    id: string;
-    label: string;
-    label2: string | null;
-    price: number | null;
-    stock: number;
-  }[];
+  /** Its choices' names (10 ml, 100 ml), offered as sizes. */
+  sizes: string[];
 }
 
 const toCandidate = (p: Product): Candidate => ({
   id: p.id,
   name: p.name,
-  price: p.price,
-  stock: p.stock,
+  sku: p.sku,
   imageUrl: p.images[0]?.url ?? null,
-  optionName: p.optionName,
-  option2Name: p.option2Name,
-  variants: p.variants.map((v) => ({
-    id: v.id!,
-    label: v.label,
-    label2: v.label2,
-    price: v.price,
-    stock: v.stock,
-  })),
+  sizes: [...new Set(p.variants.map((v) => (v.label2 ? `${v.label} / ${v.label2}` : v.label)))],
 });
 
 /**
- * The products of a pack: search the store's products, pick which choice
- * (10 ml) and how many of each. Shows what they cost one by one, what the
- * shopper saves at the pack price, and how many packs the stock makes.
+ * The products of a pack: search the store's products, then type the size
+ * or volume of each in the pack (10 ml) and how many. Only the name and the
+ * reference come from the product; the pack has its own price and stock.
  */
 export function PackContents({
   storeId,
   packId,
   control,
+  register,
   setValue,
   errors,
-  currency,
 }: {
   storeId: string;
   /** The pack being edited, so it is not offered as its own content. */
   packId: string | null;
   control: Control<ProductFormValues>;
+  register: UseFormRegister<ProductFormValues>;
   setValue: UseFormSetValue<ProductFormValues>;
   errors: FieldErrors<ProductFormValues>;
-  currency: string;
 }) {
   const { fields, append, remove } = useFieldArray({ control, name: 'packItems', keyName: 'key' });
   const items = useWatch({ control, name: 'packItems' }) ?? [];
-  const price = Number(useWatch({ control, name: 'price' })) || 0;
   const [known, setKnown] = useState<Record<string, Candidate>>({});
-  const money = (value: number) => formatMoney(value, currency);
+  const listId = useId();
 
   // Details of the products already in the pack (when editing).
   const missing = items.map((i) => i.productId).filter((id) => id && !known[id]);
@@ -109,38 +90,13 @@ export function PackContents({
     };
   }, [missingKey, storeId]);
 
-  const lines = items.map((item) => {
-    const product = item.productId ? known[item.productId] : undefined;
-    const variant = product?.variants.find((v) => v.id === item.variantId) ?? null;
-    const unit = product ? (variant?.price ?? product.price) : 0;
-    const stock = product ? (product.variants.length ? (variant?.stock ?? 0) : product.stock) : 0;
-    return { product, variant, unit, stock, quantity: Number(item.quantity) || 0 };
-  });
-  const regular = lines.reduce((sum, l) => sum + l.unit * l.quantity, 0);
-  const ready = lines.every((l) => l.product && (l.product.variants.length === 0 || l.variant));
-  const available = ready
-    ? packStock(lines.map((l) => ({ stock: l.stock, quantity: l.quantity || 1 })))
-    : null;
-  const saving = regular - price;
-
   const add = (candidate: Candidate) => {
     setKnown((prev) => ({ ...prev, [candidate.id]: candidate }));
-    // Packs are often of samples: start with the cheapest choice.
-    const cheapest = [...candidate.variants].sort(
-      (a, b) => (a.price ?? candidate.price) - (b.price ?? candidate.price),
-    )[0];
-    const variantId = cheapest?.id ?? null;
-    const existing = items.findIndex(
-      (i) => i.productId === candidate.id && (i.variantId ?? null) === variantId,
-    );
-    if (existing >= 0) {
-      setValue(`packItems.${existing}.quantity`, (Number(items[existing]?.quantity) || 0) + 1, {
-        shouldDirty: true,
-      });
-      return;
-    }
-    append({ productId: candidate.id, variantId, quantity: 1 });
+    append({ productId: candidate.id, size: null, quantity: 1 });
   };
+
+  const setQuantity = (index: number, quantity: number) =>
+    setValue(`packItems.${index}.quantity`, quantity, { shouldDirty: true });
 
   const rootError = errors.packItems?.message ?? errors.packItems?.root?.message ?? null;
 
@@ -149,91 +105,66 @@ export function PackContents({
       {fields.length > 0 ? (
         <ul className="m-0 flex list-none flex-col divide-y divide-slate-100 rounded-lg border border-slate-200 p-0">
           {fields.map((field, index) => {
-            const line = lines[index];
-            const product = line?.product;
+            const product = known[items[index]?.productId ?? ''];
             const itemErrors = errors.packItems?.[index];
+            const quantity = Number(items[index]?.quantity) || 1;
+            const error = itemErrors?.size?.message ?? itemErrors?.productId?.message;
             return (
               <li key={field.key} className="flex flex-wrap items-center gap-3 px-3 py-3">
                 <ProductThumb url={product?.imageUrl ?? null} alt="" className="size-11" />
-                <div className="min-w-40 flex-1">
+                <div className="min-w-36 flex-1">
                   <p className="m-0 truncate text-sm font-medium text-slate-900" dir="auto">
                     {product?.name ?? 'Loading…'}
                   </p>
-                  {product && product.variants.length > 0 ? (
-                    <select
-                      aria-label={`Which ${product.optionName ?? 'choice'} of ${product.name}`}
-                      value={items[index]?.variantId ?? ''}
-                      onChange={(e) =>
-                        setValue(`packItems.${index}.variantId`, e.target.value || null, {
-                          shouldDirty: true,
-                        })
-                      }
-                      className={cn(
-                        'mt-1 h-8 max-w-full rounded-md border bg-white px-2 text-sm text-slate-800 focus:border-violet-500 focus:ring-2 focus:ring-violet-100 focus:outline-none',
-                        itemErrors?.variantId ? 'border-red-400' : 'border-slate-200',
-                      )}
-                    >
-                      <option value="">Choose…</option>
-                      {product.variants.map((v) => (
-                        <option key={v.id} value={v.id}>
-                          {variantLabel(product, v)} · {money(v.price ?? product.price)} · {v.stock}{' '}
-                          in stock
-                        </option>
+                  <p className="m-0 text-xs text-slate-500">
+                    {product?.sku ? `Ref. ${product.sku}` : 'No reference'}
+                  </p>
+                  {error ? <p className="m-0 mt-1 text-xs text-red-600">{error}</p> : null}
+                </div>
+                <div className="w-32">
+                  <input
+                    type="text"
+                    placeholder="Size, e.g. 10 ml"
+                    aria-label={`Size or volume of ${product?.name ?? 'this product'} in the pack`}
+                    list={product?.sizes.length ? `${listId}-${index}` : undefined}
+                    maxLength={40}
+                    className={cn(
+                      'h-9 w-full rounded-md border bg-white px-2.5 text-sm text-slate-900 focus:border-violet-500 focus:ring-2 focus:ring-violet-100 focus:outline-none',
+                      itemErrors?.size ? 'border-red-400' : 'border-slate-200',
+                    )}
+                    {...register(`packItems.${index}.size`)}
+                  />
+                  {product?.sizes.length ? (
+                    <datalist id={`${listId}-${index}`}>
+                      {product.sizes.map((size) => (
+                        <option key={size} value={size} />
                       ))}
-                    </select>
-                  ) : product ? (
-                    <p className="m-0 mt-0.5 text-xs text-slate-500">
-                      {money(product.price)} · {product.stock} in stock
-                    </p>
-                  ) : null}
-                  {itemErrors?.variantId?.message || itemErrors?.productId?.message ? (
-                    <p className="m-0 mt-1 text-xs text-red-600">
-                      {itemErrors.variantId?.message ?? itemErrors.productId?.message}
-                    </p>
+                    </datalist>
                   ) : null}
                 </div>
                 <div className="flex items-center gap-1" role="group" aria-label="Quantity">
                   <button
                     type="button"
                     aria-label="One less"
-                    disabled={(Number(items[index]?.quantity) || 1) <= 1}
-                    onClick={() =>
-                      setValue(
-                        `packItems.${index}.quantity`,
-                        (Number(items[index]?.quantity) || 1) - 1,
-                        {
-                          shouldDirty: true,
-                        },
-                      )
-                    }
+                    disabled={quantity <= 1}
+                    onClick={() => setQuantity(index, quantity - 1)}
                     className="flex size-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Minus className="size-3.5" aria-hidden />
                   </button>
                   <span className="w-8 text-center text-sm font-medium tabular-nums">
-                    ×{items[index]?.quantity ?? 1}
+                    ×{quantity}
                   </span>
                   <button
                     type="button"
                     aria-label="One more"
-                    disabled={(Number(items[index]?.quantity) || 1) >= 20}
-                    onClick={() =>
-                      setValue(
-                        `packItems.${index}.quantity`,
-                        (Number(items[index]?.quantity) || 1) + 1,
-                        {
-                          shouldDirty: true,
-                        },
-                      )
-                    }
+                    disabled={quantity >= MAX_PACK_ITEM_QUANTITY}
+                    onClick={() => setQuantity(index, quantity + 1)}
                     className="flex size-8 cursor-pointer items-center justify-center rounded-md border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Plus className="size-3.5" aria-hidden />
                   </button>
                 </div>
-                <span className="w-24 text-end text-sm text-slate-700 tabular-nums">
-                  {line?.product ? money(line.unit * line.quantity) : ''}
-                </span>
                 <button
                   type="button"
                   aria-label={`Remove ${product?.name ?? 'product'} from the pack`}
@@ -261,34 +192,6 @@ export function PackContents({
       )}
 
       {rootError ? <p className="m-0 text-sm text-red-600">{rootError}</p> : null}
-
-      {fields.length > 0 && ready ? (
-        <dl className="m-0 grid gap-x-6 gap-y-2 rounded-lg bg-slate-50 px-4 py-3 text-sm sm:grid-cols-3">
-          <div>
-            <dt className="text-xs text-slate-500">Bought one by one</dt>
-            <dd className="m-0 font-semibold text-slate-900 tabular-nums">{money(regular)}</dd>
-          </div>
-          <div>
-            <dt className="text-xs text-slate-500">Customers save</dt>
-            <dd
-              className={cn(
-                'm-0 font-semibold tabular-nums',
-                price > 0 && saving > 0 ? 'text-emerald-700' : 'text-slate-900',
-              )}
-            >
-              {price > 0 && saving > 0
-                ? `${money(saving)} (${Math.round((saving / regular) * 100)}%)`
-                : price > 0
-                  ? 'Nothing: the pack costs as much or more'
-                  : 'Set the pack price'}
-            </dd>
-          </div>
-          <div>
-            <dt className="text-xs text-slate-500">Packs in stock</dt>
-            <dd className="m-0 font-semibold text-slate-900 tabular-nums">{available}</dd>
-          </div>
-        </dl>
-      ) : null}
     </div>
   );
 }
@@ -387,11 +290,9 @@ function ProductSearch({
                     <span className="block truncate text-sm text-slate-900" dir="auto">
                       {candidate.name}
                     </span>
-                    <span className="block text-xs text-slate-500">
-                      {candidate.variants.length > 0
-                        ? `${candidate.variants.length} choices`
-                        : `${candidate.stock} in stock`}
-                    </span>
+                    {candidate.sku ? (
+                      <span className="block text-xs text-slate-500">Ref. {candidate.sku}</span>
+                    ) : null}
                   </span>
                   <Plus className="size-4 text-violet-600" aria-hidden />
                 </button>

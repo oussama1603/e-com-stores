@@ -112,15 +112,12 @@ export function ProductCard({
   messages,
   href,
   price,
-  regularPrice = null,
 }: {
   product: StorefrontProduct;
   theme: StoreTheme;
   messages: Messages;
   href: string;
   price: string;
-  /** A pack's price bought one by one, crossed out next to the price. */
-  regularPrice?: string | null;
 }) {
   const { style, imageAspect } = theme.productCard;
   const padded = style !== 'minimal';
@@ -182,10 +179,7 @@ export function ProductCard({
         >
           {product.name}
         </h3>
-        <span className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-1">
-          <span className="text-base font-semibold text-(--sf-primary)">{price}</span>
-          {regularPrice && <s className="text-sm text-(--sf-muted)">{regularPrice}</s>}
-        </span>
+        <span className="mt-auto pt-1 text-base font-semibold text-(--sf-primary)">{price}</span>
       </div>
     </Link>
   );

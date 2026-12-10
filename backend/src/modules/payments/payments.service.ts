@@ -152,7 +152,7 @@ export async function releaseUnpaidOrder(
   if (cancelled.count === 0) return;
   const items = await db.orderItem.findMany({
     where: { orderId, productId: { not: null } },
-    select: { productId: true, variantId: true, quantity: true, packContents: true },
+    select: { productId: true, variantId: true, quantity: true },
   });
   await returnStock(db, items);
 }

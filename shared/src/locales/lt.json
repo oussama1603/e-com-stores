@@ -81,7 +81,6 @@
     "priceFrom": "Nuo {price}",
     "pack": "Rinkinys",
     "packContents": "Šiame rinkinyje",
-    "youSave": "Sutaupote {amount}",
     "inPacks": "Taip pat rinkinyje"
   },
   "cart": {

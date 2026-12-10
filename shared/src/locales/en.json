@@ -79,7 +79,6 @@
     "priceFrom": "From {price}",
     "pack": "Pack",
     "packContents": "In this pack",
-    "youSave": "You save {amount}",
     "inPacks": "Also in a pack"
   },
   "cart": {

@@ -24,16 +24,6 @@ export function formatCardPrice(
   return from ? interpolate(getMessages(language).product.priceFrom, { price }) : price;
 }
 
-/** A pack's price bought one by one, shown crossed out; null when it is not cheaper. */
-export function formatRegularPrice(
-  product: { price: number; pack: { regularPrice: number } | null },
-  currency: string,
-  language: string,
-): string | null {
-  if (!product.pack || product.pack.regularPrice <= product.price) return null;
-  return formatPrice(product.pack.regularPrice, currency, language);
-}
-
 export function formatPrice(amount: number, currency: string, language: string): string {
   const whole = WHOLE_UNIT_CURRENCIES.has(currency) && Number.isInteger(amount);
   try {

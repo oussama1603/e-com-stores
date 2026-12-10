@@ -62,10 +62,15 @@ export function variantKey(variant: { label: string; label2?: string | null }): 
 export const MAX_PACK_ITEMS = 10;
 export const MAX_PACK_ITEM_QUANTITY = 20;
 
-/** One product of a pack: which product, which choice (10 ml) and how many. */
+/** One product of a pack: which product, the size the owner types (10 ml) and how many. */
 export const packItemInputSchema = z.object({
   productId: idSchema,
-  variantId: idSchema.nullish().transform((value) => value ?? null),
+  size: z
+    .string()
+    .trim()
+    .max(40, { error: 'At most 40 characters' })
+    .nullish()
+    .transform((value) => value || null),
   quantity: z
     .number({ error: 'Enter a quantity' })
     .int({ error: 'Must be a whole number' })
@@ -135,7 +140,7 @@ export const productInputSchema = z
         ctx.addIssue({
           code: 'custom',
           path: ['variants'],
-          message: 'A pack has no options: its products have them',
+          message: 'A pack has no options: give each product its size instead',
         });
       }
       const total = product.packItems.reduce((sum, item) => sum + item.quantity, 0);
@@ -148,7 +153,7 @@ export const productInputSchema = z
       }
       const seen = new Set<string>();
       product.packItems.forEach((item, index) => {
-        const key = `${item.productId}:${item.variantId ?? ''}`;
+        const key = `${item.productId}:${(item.size ?? '').toLowerCase()}`;
         if (seen.has(key)) {
           ctx.addIssue({
             code: 'custom',
@@ -199,11 +204,10 @@ export const productInputSchema = z
   // With choices, the product's stock is the sum of theirs. Names and color
   // dots of options that are not used are dropped.
   .transform((product) => {
-    // A pack's stock is worked out from its products on the server.
+    // A pack has its own price and stock, and no choices.
     if (product.isPack) {
       return {
         ...product,
-        stock: 0,
         optionName: null,
         option2Name: null,
         swatches: {},
