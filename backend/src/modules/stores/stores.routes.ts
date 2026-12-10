@@ -1,12 +1,12 @@
 import {
   createStoreSchema,
+  statsQuerySchema,
   storeLogoSchema,
   updateStoreSchema,
   updateStoreSettingsSchema,
 } from '@multistore/shared';
 import { Router } from 'express';
-import { requireAuth } from '../../middleware/auth.js';
-import { loadOwnedStore } from '../../middleware/store-ownership.js';
+import { loadOwnedStore, ownedStore } from '../../middleware/store-ownership.js';
 import { validateBody } from '../../middleware/validate.js';
 import { categoriesRouter } from '../categories/categories.routes.js';
 import { checkoutSettingsRouter } from '../checkout-settings/checkout-settings.routes.js';
@@ -17,6 +17,8 @@ import { getSheetCapabilities } from '../order-sheets/order-sheets.service.js';
 import { orderSheetsRouter } from '../order-sheets/order-sheets.routes.js';
 import { customersRouter, ordersRouter } from '../orders/orders.routes.js';
 import { productsRouter } from '../products/products.routes.js';
+import { getOwnerStats, getStoreStats } from '../stats/stats.service.js';
+import { currentUser, requireAuth } from '../../middleware/auth.js';
 import { uploadsRouter } from '../uploads/uploads.routes.js';
 import * as controller from './stores.controller.js';
 
@@ -38,6 +40,11 @@ storesRouter.get('/sheet-capabilities', (_req, res) => {
   res.json({ data: getSheetCapabilities() });
 });
 storesRouter.post('/', validateBody(createStoreSchema), controller.create);
+// Dashboard figures across every store of the signed-in owner (?range=7d|30d|90d|12m).
+storesRouter.get('/stats', async (req, res) => {
+  const { range } = statsQuerySchema.parse(req.query);
+  res.json({ data: await getOwnerStats(currentUser(req).id, range) });
+});
 
 storesRouter.get('/:storeId', loadOwnedStore, controller.get);
 storesRouter.patch('/:storeId', loadOwnedStore, validateBody(updateStoreSchema), controller.update);
@@ -56,6 +63,11 @@ storesRouter.put(
   controller.setLogo,
 );
 storesRouter.delete('/:storeId/logo', loadOwnedStore, controller.removeLogo);
+// Dashboard figures of one store (?range=7d|30d|90d|12m).
+storesRouter.get('/:storeId/stats', loadOwnedStore, async (req, res) => {
+  const { range } = statsQuerySchema.parse(req.query);
+  res.json({ data: await getStoreStats(ownedStore(req), range) });
+});
 
 // Everything below acts inside one store, so ownership is checked once here.
 storesRouter.use('/:storeId/products', loadOwnedStore, productsRouter);

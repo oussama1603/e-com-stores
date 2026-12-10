@@ -1,21 +1,33 @@
-import { getLanguage, THEME_FONTS } from '@multistore/shared';
 import {
-  BarChart3,
-  CalendarDays,
+  getLanguage,
+  getStatsRange,
+  ORDER_STATUSES,
+  THEME_FONTS,
+  type ApiSuccess,
+  type StoreStats,
+} from '@multistore/shared';
+import {
   CreditCard,
   ExternalLink,
   FileText,
   Globe2,
   Package,
   Palette,
+  Receipt,
   ShoppingBag,
   Truck,
+  Wallet,
 } from 'lucide-react';
+import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Alert } from '@/components/ui/Alert';
-import { EmptyState } from '@/components/ui/EmptyState';
-import { StatCard } from '@/components/ui/StatCard';
-import { formatDate, formatMoney, formatNumber } from '@/lib/format';
+import { BarList, DashboardPanel, Delta, KpiCard, RangeTabs } from '@/components/dashboard/parts';
+import { RecentOrders } from '@/components/dashboard/RecentOrders';
+import { SalesChart } from '@/components/dashboard/SalesChart';
+import { ORDER_STATUS_LABELS } from '@/components/orders/OrderBadges';
+import { ProductThumb } from '@/components/products/ProductThumb';
+import { formatDate, formatMoney, formatNumber, plural } from '@/lib/format';
+import { serverFetch } from '@/lib/server-api';
 import { getStorefrontUrls } from '@/lib/storefront';
 import { cn } from '@/lib/cn';
 import { enterUp, stagger } from '@/lib/motion';
@@ -84,7 +96,16 @@ export default async function StoreOverviewPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [{ storeId }, query] = await Promise.all([params, searchParams]);
-  const store = await getStore(storeId);
+  const rangeKey = typeof query.range === 'string' ? query.range : '30d';
+  const range = getStatsRange(rangeKey);
+  const [store, stats] = await Promise.all([
+    getStore(storeId),
+    serverFetch<ApiSuccess<StoreStats>>(
+      `/api/stores/${encodeURIComponent(storeId)}/stats?range=${range.key}`,
+    ).then((r) => r.data),
+  ]);
+  const { totals, previous } = stats;
+  const money = (value: number) => formatMoney(value, store.currency);
   const language = getLanguage(store.language);
   const urls = getStorefrontUrls(store);
   const justCreated = query.created === '1';
@@ -106,37 +127,217 @@ export default async function StoreOverviewPage({
         </Alert>
       ) : null}
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-base font-semibold text-slate-900">Sales</h2>
+        <RangeTabs current={stats.range} basePath={`/stores/${store.id}`} />
+      </div>
+
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <StatCard
+        <KpiCard
           style={stagger(0)}
-          label="Products"
-          value={formatNumber(store.productCount)}
-          icon={<Package />}
+          label="Revenue"
+          value={money(totals.revenue)}
+          icon={<Wallet />}
+          footer={<Delta current={totals.revenue} previous={previous.revenue} />}
         />
-        <StatCard
+        <KpiCard
           style={stagger(1)}
           label="Orders"
-          value={formatNumber(store.orderCount)}
+          value={formatNumber(totals.orders)}
           icon={<ShoppingBag />}
+          footer={<Delta current={totals.orders} previous={previous.orders} />}
         />
-        <StatCard
+        <KpiCard
           style={stagger(2)}
-          label="Language"
-          value={language.name}
-          hint={language.dir === 'rtl' ? 'Right-to-left storefront' : 'Left-to-right storefront'}
-          icon={<Globe2 />}
+          label="Average order"
+          value={money(totals.averageOrder)}
+          icon={<Receipt />}
+          footer={<Delta current={totals.averageOrder} previous={previous.averageOrder} />}
         />
-        <StatCard
+        <KpiCard
           style={stagger(3)}
-          label="Created"
-          value={formatDate(store.createdAt)}
-          hint={`Currency: ${store.currency}`}
-          icon={<CalendarDays />}
+          label="Items sold"
+          value={formatNumber(totals.itemsSold)}
+          icon={<Package />}
+          footer={<Delta current={totals.itemsSold} previous={previous.itemsSold} />}
         />
       </div>
 
+      {stats.otherCurrencyOrders > 0 ? (
+        <Alert tone="info">
+          {plural(stats.otherCurrencyOrders, 'order')} in this period were placed in another
+          currency before the store switched to {store.currency}. They count as orders but not in
+          the revenue figures.
+        </Alert>
+      ) : null}
+
+      <div className="grid gap-6 xl:grid-cols-3">
+        <DashboardPanel
+          style={stagger(4)}
+          className="xl:col-span-2"
+          title="Revenue over time"
+          description={`${range.label}, by ${stats.granularity}. Cancelled and unpaid card orders are not counted.`}
+        >
+          <SalesChart
+            points={stats.series}
+            granularity={stats.granularity}
+            measure="revenue"
+            currency={store.currency}
+            label={`Revenue by ${stats.granularity}, ${range.label.toLowerCase()}`}
+          />
+        </DashboardPanel>
+
+        <DashboardPanel
+          style={stagger(5)}
+          title="Orders by status"
+          description="Every order placed in this period."
+          action={
+            <Link
+              href={`/stores/${store.id}/orders`}
+              className="text-xs font-medium text-violet-700 no-underline hover:underline"
+            >
+              View orders
+            </Link>
+          }
+        >
+          <BarList
+            empty="No orders in this period."
+            rows={ORDER_STATUSES.filter((s) => stats.statusCounts[s] > 0).map((status) => ({
+              key: status,
+              label: ORDER_STATUS_LABELS[status],
+              value: stats.statusCounts[status],
+              display: formatNumber(stats.statusCounts[status]),
+            }))}
+          />
+          <div className="mt-5 border-t border-slate-100 pt-4">
+            <h3 className="mb-3 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+              Revenue by payment
+            </h3>
+            <BarList
+              empty="No sales in this period."
+              rows={(
+                [
+                  ['CASH_ON_DELIVERY', 'Cash on delivery'],
+                  ['CARD', 'Card'],
+                ] as const
+              )
+                .filter(([key]) => stats.payments[key].orders > 0)
+                .map(([key, name]) => ({
+                  key,
+                  label: name,
+                  value: stats.payments[key].revenue,
+                  display: money(stats.payments[key].revenue),
+                  hint: plural(stats.payments[key].orders, 'order'),
+                }))}
+            />
+          </div>
+        </DashboardPanel>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel index={4} title="Storefront" icon={<Globe2 />}>
+        <DashboardPanel
+          style={stagger(6)}
+          title="Top products"
+          description="By revenue in this period."
+        >
+          <BarList
+            empty="No products sold in this period."
+            rows={stats.topProducts.map((product) => ({
+              key: product.productId ?? product.name,
+              label: product.productId ? (
+                <Link
+                  href={`/stores/${store.id}/products/${product.productId}/edit`}
+                  className="text-slate-800 no-underline hover:underline"
+                >
+                  {product.name}
+                </Link>
+              ) : (
+                product.name
+              ),
+              value: product.revenue,
+              display: money(product.revenue),
+              hint: `× ${formatNumber(product.quantity)}`,
+            }))}
+          />
+        </DashboardPanel>
+
+        <DashboardPanel
+          style={stagger(7)}
+          title="Low stock"
+          description={`Active products with ${stats.lowStockThreshold} or fewer left.`}
+          action={
+            stats.lowStock.length > 0 ? (
+              <Link
+                href={`/stores/${store.id}/products?lowStock=true`}
+                className="text-xs font-medium text-violet-700 no-underline hover:underline"
+              >
+                View all
+              </Link>
+            ) : null
+          }
+        >
+          {stats.lowStock.length === 0 ? (
+            <p className="py-6 text-center text-sm text-slate-500">
+              Every product is well stocked.
+            </p>
+          ) : (
+            <ul className="-mx-2 flex flex-col">
+              {stats.lowStock.map((product) => (
+                <li key={product.id}>
+                  <Link
+                    href={`/stores/${store.id}/products/${product.id}/edit`}
+                    className="flex items-center gap-3 rounded-lg px-2 py-2 text-inherit no-underline transition-colors hover:bg-slate-50 hover:no-underline"
+                  >
+                    <ProductThumb url={product.imageUrl} alt="" className="size-10" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm text-slate-800" dir="auto">
+                        {product.name}
+                      </span>
+                      {product.sku ? (
+                        <span className="block truncate text-xs text-slate-500">{product.sku}</span>
+                      ) : null}
+                    </span>
+                    <span
+                      className={cn(
+                        'shrink-0 rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset',
+                        product.stock === 0
+                          ? 'bg-rose-50 text-rose-700 ring-rose-600/15'
+                          : 'bg-amber-50 text-amber-800 ring-amber-600/20',
+                      )}
+                    >
+                      {product.stock === 0 ? 'Out of stock' : `${product.stock} left`}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </DashboardPanel>
+
+        <DashboardPanel
+          style={stagger(8)}
+          className="lg:col-span-2"
+          title="Recent orders"
+          description={
+            stats.toFulfil > 0
+              ? `${plural(stats.toFulfil, 'order')} waiting to be shipped.`
+              : 'Nothing waiting to be shipped.'
+          }
+        >
+          <RecentOrders orders={stats.recentOrders} storeIdOf={() => store.id} />
+        </DashboardPanel>
+      </div>
+
+      <div className="flex flex-wrap items-baseline justify-between gap-2 pt-2">
+        <h2 className="text-base font-semibold text-slate-900">Store setup</h2>
+        <p className="text-sm text-slate-500">
+          {plural(store.productCount, 'product')} · {language.name} storefront · {store.currency} ·
+          created {formatDate(store.createdAt)}
+        </p>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel index={9} title="Storefront" icon={<Globe2 />}>
           <div className="divide-y divide-slate-100">
             <AddressRow label="Store address" url={urls.primary} />
             <AddressRow label="Fallback address" url={urls.fallback} />
@@ -149,7 +350,7 @@ export default async function StoreOverviewPage({
           ) : null}
         </Panel>
 
-        <Panel index={5} title="Theme" icon={<Palette />}>
+        <Panel index={10} title="Theme" icon={<Palette />}>
           <div className="flex items-center gap-4">
             <div className="flex shrink-0 overflow-hidden rounded-md border border-slate-200">
               {[
@@ -176,7 +377,7 @@ export default async function StoreOverviewPage({
           </div>
         </Panel>
 
-        <Panel index={6} title="Shipping" icon={<Truck />}>
+        <Panel index={11} title="Shipping" icon={<Truck />}>
           {activeShipping.length > 0 ? (
             <ul className="divide-y divide-slate-100">
               {activeShipping.map((method) => (
@@ -202,7 +403,7 @@ export default async function StoreOverviewPage({
           )}
         </Panel>
 
-        <Panel index={7} title="Payments and pages" icon={<CreditCard />}>
+        <Panel index={12} title="Payments and pages" icon={<CreditCard />}>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
             <dt className="text-slate-500">Payments</dt>
             <dd className="m-0 text-slate-900">{payments.join(', ') || 'None'}</dd>
@@ -218,13 +419,6 @@ export default async function StoreOverviewPage({
           </dl>
         </Panel>
       </div>
-
-      {/* Replaced by revenue, sales charts and recent orders in the dashboards stage. */}
-      <EmptyState
-        icon={<BarChart3 />}
-        title="Sales analytics are coming soon"
-        description="Revenue, sales over time, top products and recent orders for this store will appear here."
-      />
     </div>
   );
 }

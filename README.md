@@ -487,6 +487,29 @@ Logo and section images must be files uploaded to the same store (`branding/<sto
 `products/<storeId>/`). The API builds their URLs from the storage key, so a theme or logo can
 never point at an outside address.
 
+### Dashboards
+
+- **Dashboard** (`/dashboard`): every store of the signed-in owner. Revenue (one figure per
+  currency, since currencies cannot be added), orders, items sold, orders to ship and low-stock
+  products; orders over time for all stores; orders per store; a table of stores with revenue,
+  change, orders to ship and low stock; and the newest orders of every store.
+- **Store overview** (`/stores/<id>`): revenue, orders, average order and items sold with the
+  change against the period just before; revenue over time; orders by status; revenue by payment
+  method; top 5 products by revenue; low-stock products; the newest orders.
+
+Both offer the last 7 days, 30 days (default), 90 days (weekly bars) or 12 months (monthly bars),
+chosen with `?range=7d|30d|90d|12m`. Days, weeks (from Monday) and months are in UTC.
+
+Revenue counts every order except cancelled ones and card orders still waiting for payment. Cash
+on delivery orders count from the moment they are placed. "Low stock" means an active product
+with `LOW_STOCK_THRESHOLD` (default 5) or fewer left. "To ship" means a paid card order or a
+pending cash order.
+
+| Method and path                    | Does                                |
+| ---------------------------------- | ----------------------------------- |
+| `GET /api/stores/stats?range=`     | Figures for all stores of the owner |
+| `GET /api/stores/:id/stats?range=` | Figures for one store               |
+
 ### Translations
 
 Storefront text lives in `shared/src/locales/<code>.json`. `en.json` is the reference: every

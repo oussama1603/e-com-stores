@@ -8,6 +8,7 @@ import type {
 } from './constants/index.js';
 import type { StorePageKey, StoreSettings } from './schemas/store-settings.js';
 import type { StorefrontPaymentMethod } from './schemas/storefront.js';
+import type { StatsGranularity, StatsRange } from './schemas/stats.js';
 import type { StoreTheme } from './schemas/theme.js';
 
 export interface ApiSuccess<T> {
@@ -374,4 +375,90 @@ export interface CustomerDetail extends CustomerSummary {
   orders: AdminOrderSummary[];
   /** Average of the orders that were not cancelled. */
   averageOrder: number;
+}
+
+/* Dashboards */
+
+/** Sales in one bucket of a chart: a day, a week (starting Monday) or a month, in UTC. */
+export interface SalesPoint {
+  /** First day of the bucket, YYYY-MM-DD. */
+  date: string;
+  revenue: number;
+  orders: number;
+}
+
+export interface SalesTotals {
+  /** Counted orders: not cancelled, and card orders only once paid. */
+  orders: number;
+  revenue: number;
+  averageOrder: number;
+  /** Units sold in counted orders. */
+  itemsSold: number;
+}
+
+export interface TopProduct {
+  productId: string | null;
+  name: string;
+  quantity: number;
+  revenue: number;
+}
+
+export interface LowStockProduct {
+  id: string;
+  name: string;
+  sku: string | null;
+  stock: number;
+  imageUrl: string | null;
+}
+
+/** GET /api/stores/:storeId/stats */
+export interface StoreStats {
+  range: StatsRange;
+  granularity: StatsGranularity;
+  /** Revenue is in this currency; orders placed in another one are counted apart. */
+  currency: string;
+  totals: SalesTotals;
+  /** The same figures for the period of the same length just before. */
+  previous: SalesTotals;
+  series: SalesPoint[];
+  /** All orders placed in the range, by status (cancelled included). */
+  statusCounts: Record<OrderStatus, number>;
+  payments: Record<StorefrontPaymentMethod, { orders: number; revenue: number }>;
+  topProducts: TopProduct[];
+  lowStock: LowStockProduct[];
+  lowStockThreshold: number;
+  /** Orders waiting for the owner: placed but not shipped or cancelled yet. */
+  toFulfil: number;
+  recentOrders: AdminOrderSummary[];
+  /** Counted orders in the range priced in another currency (the store changed currency). */
+  otherCurrencyOrders: number;
+}
+
+export interface StoreSalesRow {
+  id: string;
+  name: string;
+  slug: string;
+  status: StoreStatus;
+  currency: string;
+  orders: number;
+  revenue: number;
+  previousRevenue: number;
+  lowStock: number;
+  toFulfil: number;
+}
+
+/** GET /api/stores/stats: every store of the signed-in owner. */
+export interface OwnerStats {
+  range: StatsRange;
+  granularity: StatsGranularity;
+  /** Revenue cannot be added across currencies, so it is given per currency. */
+  revenueByCurrency: { currency: string; revenue: number; previousRevenue: number }[];
+  totals: { orders: number; itemsSold: number; toFulfil: number; lowStock: number };
+  previous: { orders: number; itemsSold: number };
+  activeStores: number;
+  totalStores: number;
+  /** Counted orders of all stores per bucket (revenue is left at 0: currencies differ). */
+  series: SalesPoint[];
+  stores: StoreSalesRow[];
+  recentOrders: (AdminOrderSummary & { storeId: string; storeName: string })[];
 }
