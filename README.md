@@ -517,33 +517,39 @@ Logo and section images must be files uploaded to the same store (`branding/<sto
 `products/<storeId>/`). The API builds their URLs from the storage key, so a theme or logo can
 never point at an outside address.
 
-### Product options (sizes, volumes...)
+### Product options (sizes, colors, volumes...)
 
-A product can have one option with up to 30 choices, for example **Size** (S to 5XL) or
-**Volume** (10 ml, Bottle). On **Add / Edit product**, the **Options** section has one-click
-lists (_Clothing sizes_, _Perfume volumes_) or the owner's own choices. Each choice has:
+A product can have one option, for example **Size** (S to 5XL) or **Volume** (10 ml, Bottle),
+or two, such as **Size** and **Color**: then every combination ("M / Red") is a choice. Up to
+30 choices per product. On **Add / Edit product**, the **Options** section has one-click lists
+(_Clothing sizes_, _Perfume volumes_, _Colors_) or the owner's own values, typed as chips.
+Values can be shown as **color dots**, picked with a color picker (common color names start
+with their color). The choices table is built from the values, keeps what was typed when values
+change, and has **Price for all** / **Stock for all**. Each choice has:
 
-- a name, unique within the product;
 - a price of its own, or empty for the product's price (a 10 ml sample at 3,000 DZD and the
   bottle at the product's 23,000 DZD);
 - its own stock. The product's stock becomes the total of its choices.
 
-In the shop, the product page shows the choices as buttons (sold-out ones crossed out, each with
-its price when the prices differ), and "Add to cart" / "Order now" ask for a choice first. Cards
-show **From 3,000 DZD** when the choices cost different amounts. Two choices of one product are
-two cart lines.
+In the shop, the product page shows each option's values as buttons, or round color dots.
+Values sold out with the other pick are crossed out (with size S picked, a color that has no S
+left); with one option, each button shows its price when the prices differ. "Add to cart" /
+"Order now" ask for every option first. Cards show **From 3,000 DZD** when the choices cost
+different amounts. Two choices of one product are two cart lines.
 
-Orders keep the choice as text ("Volume: 10 ml") with its price, so editing or removing choices
-later never changes past orders. The choice appears on the order page, the invoice, the order
-confirmation, the Google Sheet and the Stripe payment page. Stock is taken from the choice when
-ordering and given back when an order is cancelled.
+Orders keep the choice as text ("Volume: 10 ml", "Size: M · Color: Red") with its price, so
+editing or removing choices later never changes past orders. The choice appears on the order
+page, the invoice, the order confirmation, the Google Sheet and the Stripe payment page. Stock
+is taken from the choice when ordering and given back when an order is cancelled.
 
-- Data: `product_variants` (label, price or null, stock, position), `products.option_name`,
+- Data: `product_variants` (label, `label2` for the second option, price or null, stock,
+  position), `products.option_name` / `option2_name` / `swatches` (value to color),
   `order_items.variant_id` / `variant_label`.
-- API: `variants` and `optionName` on the product endpoints; cart and order lines take a
-  `variantId`.
+- API: `variants`, `optionName`, `option2Name` and `swatches` on the product endpoints; cart
+  and order lines take a `variantId`.
 - Code: `frontend/src/components/products/ProductOptions.tsx`,
-  `frontend/src/components/storefront/AddToCart.tsx`, `backend/src/modules/storefront/storefront.service.ts`.
+  `frontend/src/components/storefront/AddToCart.tsx`,
+  `backend/src/modules/storefront/storefront.service.ts`.
 
 ### Banner pictures from tags
 
