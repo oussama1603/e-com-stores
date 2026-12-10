@@ -18,6 +18,10 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # prisma.config.ts needs a database URL to load, even for `prisma generate`
+      # (run on install and in the backend build). Nothing connects to it here.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
     steps:
       - uses: actions/checkout@v5
 
@@ -25,11 +29,6 @@ jobs:
         with:
           node-version: 24
           cache: npm
-
-      # The npm that wrote package-lock.json: it honours the "allowScripts" list in
-      # package.json, so packages do not run install scripts that were not approved.
-      - name: Use the project's npm version
-        run: npm install -g npm@11.20.0
 
       - name: Install
         run: npm ci 2>&1 | tee install.log; exit "${PIPESTATUS[0]}"
