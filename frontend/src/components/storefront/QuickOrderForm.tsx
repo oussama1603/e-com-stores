@@ -24,9 +24,12 @@ import {
 export function QuickOrderForm({
   product,
   quantity,
+  variant,
 }: {
   product: StorefrontProduct;
   quantity: number;
+  /** The chosen size or volume, for a product that has choices. */
+  variant: { id: string; label: string | null; price: number } | null;
 }) {
   const { store, messages, href, money, address } = useStorefront();
   const router = useRouter();
@@ -36,14 +39,14 @@ export function QuickOrderForm({
   const [placed, setPlaced] = useState(false);
   const busy = form.formState.isSubmitting || placed;
 
-  const subtotal = product.price * quantity;
+  const subtotal = (variant?.price ?? product.price) * quantity;
 
   const onSubmit = async (values: WilayaFormValues) => {
     setError(null);
     try {
       const order = await storefrontClient.placeOrder(store.slug, {
         mode: 'wilaya',
-        items: [{ productId: product.id, quantity }],
+        items: [{ productId: product.id, variantId: variant?.id ?? null, quantity }],
         paymentMethod: store.payments.cashOnDelivery ? 'CASH_ON_DELIVERY' : 'CARD',
         returnVia: address,
         ...values,
@@ -83,7 +86,8 @@ export function QuickOrderForm({
       <dl className="mt-6 space-y-2 border-t border-(--sf-border) pt-4 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-(--sf-muted)">
-            {product.name} <span dir="ltr">x {quantity}</span>
+            {product.name}
+            {variant?.label && <> ({variant.label})</>} <span dir="ltr">x {quantity}</span>
           </dt>
           <dd className="font-medium">{money(subtotal)}</dd>
         </div>

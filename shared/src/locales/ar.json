@@ -78,7 +78,9 @@
     "relatedTitle": "قد يعجبك أيضًا",
     "orderNow": "اطلب الآن",
     "orderNowTitle": "اطلب الآن والدفع عند الاستلام",
-    "confirmOrder": "تأكيد الطلب"
+    "confirmOrder": "تأكيد الطلب",
+    "chooseOption": "اختر {option}",
+    "priceFrom": "ابتداءً من {price}"
   },
   "cart": {
     "title": "سلة التسوق",

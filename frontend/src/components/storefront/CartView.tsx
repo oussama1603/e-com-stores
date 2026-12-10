@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import { stagger } from '@/lib/motion';
 import { Skeleton } from '@/components/ui/Skeleton';
-import { useCart, type CartLine } from './CartProvider';
+import { cartLineKey, useCart, type CartLine } from './CartProvider';
 import { ProductImage } from './ProductCard';
 import { QuantityInput } from './QuantityInput';
 import { useStorefront } from './StorefrontProvider';
@@ -35,7 +35,7 @@ export function CartView() {
     );
   }
 
-  const quoted = new Map(quote?.lines.map((l) => [l.productId, l]));
+  const quoted = new Map(quote?.lines.map((l) => [cartLineKey(l), l]));
   const canCheckout = Boolean(quote?.ready) && !loading && !error;
 
   return (
@@ -69,13 +69,13 @@ export function CartView() {
         <ul className="divide-y divide-(--sf-border) border-y border-(--sf-border)">
           {lines.map((line, index) => (
             <CartRow
-              key={line.productId}
+              key={cartLineKey(line)}
               index={index}
               line={line}
-              quoted={quoted.get(line.productId)}
+              quoted={quoted.get(cartLineKey(line))}
               pricing={loading && !quote}
-              onQuantity={(q) => setQuantity(line.productId, q)}
-              onRemove={() => remove(line.productId)}
+              onQuantity={(q) => setQuantity(cartLineKey(line), q)}
+              onRemove={() => remove(cartLineKey(line))}
             />
           ))}
         </ul>
@@ -154,6 +154,11 @@ function CartRow({
           >
             {quoted?.name ?? line.name}
           </Link>
+          {(quoted?.variantLabel ?? line.variantLabel) && (
+            <p className="mt-0.5 text-sm text-(--sf-muted)">
+              {quoted?.variantLabel ?? line.variantLabel}
+            </p>
+          )}
           <div className="mt-1 text-sm text-(--sf-muted)">
             {unavailable ? (
               <span className="font-medium text-red-600">{messages.cart.unavailable}</span>

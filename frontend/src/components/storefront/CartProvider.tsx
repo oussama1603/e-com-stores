@@ -14,9 +14,13 @@ import {
 /** A cart line kept in the browser. Prices are always re-checked by the API. */
 export interface CartLine {
   productId: string;
+  /** The chosen size, volume...; null for products without choices. */
+  variantId: string | null;
   quantity: number;
   /** Shown while the cart is being priced; never trusted for totals. */
   name: string;
+  /** "Size: XL", shown under the name. */
+  variantLabel?: string | null;
   slug: string;
   imageUrl: string | null;
 }
@@ -27,12 +31,18 @@ interface CartContextValue {
   ready: boolean;
   count: number;
   add: (line: Omit<CartLine, 'quantity'>, quantity: number, max: number) => void;
-  setQuantity: (productId: string, quantity: number) => void;
-  remove: (productId: string) => void;
+  /** key: cartLineKey(line). */
+  setQuantity: (key: string, quantity: number) => void;
+  remove: (key: string) => void;
   clear: () => void;
 }
 
 const CartContext = createContext<CartContextValue | null>(null);
+
+/** Identifies a cart line: the same product in two sizes makes two lines. */
+export function cartLineKey(line: { productId: string; variantId?: string | null }): string {
+  return `${line.productId}:${line.variantId ?? ''}`;
+}
 
 function readCart(key: string): CartLine[] {
   try {
@@ -48,7 +58,11 @@ function readCart(key: string): CartLine[] {
           Number.isInteger(l.quantity) &&
           l.quantity > 0,
       )
-      .map((l) => ({ ...l, quantity: Math.min(l.quantity, MAX_LINE_QUANTITY) }))
+      .map((l) => ({
+        ...l,
+        variantId: typeof l.variantId === 'string' ? l.variantId : null,
+        quantity: Math.min(l.quantity, MAX_LINE_QUANTITY),
+      }))
       .slice(0, MAX_CART_LINES);
   } catch {
     return [];
@@ -97,10 +111,11 @@ export function CartProvider({ storeId, children }: { storeId: string; children:
       add: (line, quantity, max) =>
         update((current) => {
           const limit = Math.min(max, MAX_LINE_QUANTITY);
-          const existing = current.find((l) => l.productId === line.productId);
+          const lineKey = cartLineKey(line);
+          const existing = current.find((l) => cartLineKey(l) === lineKey);
           if (existing) {
             return current.map((l) =>
-              l.productId === line.productId
+              cartLineKey(l) === lineKey
                 ? { ...l, ...line, quantity: Math.min(l.quantity + quantity, limit) }
                 : l,
             );
@@ -108,15 +123,15 @@ export function CartProvider({ storeId, children }: { storeId: string; children:
           if (current.length >= MAX_CART_LINES) return current;
           return [...current, { ...line, quantity: Math.min(quantity, limit) }];
         }),
-      setQuantity: (productId, quantity) =>
+      setQuantity: (lineKey, quantity) =>
         update((current) =>
           current.map((l) =>
-            l.productId === productId
+            cartLineKey(l) === lineKey
               ? { ...l, quantity: Math.max(1, Math.min(quantity, MAX_LINE_QUANTITY)) }
               : l,
           ),
         ),
-      remove: (productId) => update((current) => current.filter((l) => l.productId !== productId)),
+      remove: (lineKey) => update((current) => current.filter((l) => cartLineKey(l) !== lineKey)),
       clear: () => update(() => []),
     }),
     [lines, ready, update],

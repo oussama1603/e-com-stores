@@ -71,7 +71,11 @@ export function WilayaCheckoutForm() {
     try {
       const order = await storefrontClient.placeOrder(store.slug, {
         mode: 'wilaya',
-        items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+        items: lines.map((l) => ({
+          productId: l.productId,
+          variantId: l.variantId,
+          quantity: l.quantity,
+        })),
         paymentMethod,
         returnVia: address,
         ...values,

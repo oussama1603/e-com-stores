@@ -517,6 +517,34 @@ Logo and section images must be files uploaded to the same store (`branding/<sto
 `products/<storeId>/`). The API builds their URLs from the storage key, so a theme or logo can
 never point at an outside address.
 
+### Product options (sizes, volumes...)
+
+A product can have one option with up to 30 choices, for example **Size** (S to 5XL) or
+**Volume** (10 ml, Bottle). On **Add / Edit product**, the **Options** section has one-click
+lists (_Clothing sizes_, _Perfume volumes_) or the owner's own choices. Each choice has:
+
+- a name, unique within the product;
+- a price of its own, or empty for the product's price (a 10 ml sample at 3,000 DZD and the
+  bottle at the product's 23,000 DZD);
+- its own stock. The product's stock becomes the total of its choices.
+
+In the shop, the product page shows the choices as buttons (sold-out ones crossed out, each with
+its price when the prices differ), and "Add to cart" / "Order now" ask for a choice first. Cards
+show **From 3,000 DZD** when the choices cost different amounts. Two choices of one product are
+two cart lines.
+
+Orders keep the choice as text ("Volume: 10 ml") with its price, so editing or removing choices
+later never changes past orders. The choice appears on the order page, the invoice, the order
+confirmation, the Google Sheet and the Stripe payment page. Stock is taken from the choice when
+ordering and given back when an order is cancelled.
+
+- Data: `product_variants` (label, price or null, stock, position), `products.option_name`,
+  `order_items.variant_id` / `variant_label`.
+- API: `variants` and `optionName` on the product endpoints; cart and order lines take a
+  `variantId`.
+- Code: `frontend/src/components/products/ProductOptions.tsx`,
+  `frontend/src/components/storefront/AddToCart.tsx`, `backend/src/modules/storefront/storefront.service.ts`.
+
 ### Banner pictures from tags
 
 On **Create store**, owners type a few tags (up to 8, such as `clothes`, `streetwear`, a brand

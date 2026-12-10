@@ -74,7 +74,9 @@
     "relatedTitle": "You may also like",
     "orderNow": "Order now",
     "orderNowTitle": "Order now, pay on delivery",
-    "confirmOrder": "Confirm order"
+    "confirmOrder": "Confirm order",
+    "chooseOption": "Choose {option}",
+    "priceFrom": "From {price}"
   },
   "cart": {
     "title": "Your cart",

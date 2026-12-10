@@ -16,4 +16,5 @@ export * from './schemas/domain.js';
 export * from './types.js';
 export * from './locales/index.js';
 export * from './utils/slug.js';
+export * from './utils/price.js';
 export * from './store-defaults.js';

@@ -1,4 +1,4 @@
-import { interpolate } from '@multistore/shared';
+import { displayPrice, interpolate } from '@multistore/shared';
 import { ChevronRight, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -10,7 +10,7 @@ import { container, headingFont } from '@/components/storefront/ui';
 import { cn } from '@/lib/cn';
 import { stagger } from '@/lib/motion';
 import { fetchProduct, getStorefront } from '@/lib/storefront-api';
-import { formatPrice, storeHref } from '@/lib/storefront-format';
+import { formatCardPrice, formatPrice, storeHref } from '@/lib/storefront-format';
 
 type Props = { params: Promise<{ slug: string; productSlug: string }> };
 
@@ -48,6 +48,7 @@ export default async function ProductPage({ params }: Props) {
   const { store, messages, basePath } = sf;
   const product = await fetchProduct(store, productSlug);
   const money = (amount: number) => formatPrice(amount, store.currency, store.language);
+  const price = displayPrice(product);
   const separator = <ChevronRight className="size-3.5 rtl:-scale-x-100" aria-hidden />;
   const trust = [
     {
@@ -130,13 +131,17 @@ export default async function ProductPage({ params }: Props) {
               content_type: 'product',
               content_ids: [product.id],
               content_name: product.name,
-              value: product.price,
+              value: price.amount,
               currency: store.currency,
             }}
           />
 
           <div style={stagger(3)} className="enter-up mt-5 flex flex-wrap items-center gap-3">
-            <p className="text-3xl font-bold text-(--sf-primary)">{money(product.price)}</p>
+            <p className="text-3xl font-bold text-(--sf-primary)">
+              {price.from
+                ? interpolate(messages.product.priceFrom, { price: money(price.amount) })
+                : money(price.amount)}
+            </p>
             <span
               className={cn(
                 'inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium',
@@ -221,7 +226,7 @@ export default async function ProductPage({ params }: Props) {
                 theme={store.theme}
                 messages={messages}
                 href={storeHref(basePath, `/products/${item.slug}`)}
-                price={money(item.price)}
+                price={formatCardPrice(item, store.currency, store.language)}
               />
             ))}
           </ProductGrid>

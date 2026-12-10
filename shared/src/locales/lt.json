@@ -76,7 +76,9 @@
     "relatedTitle": "Jums taip pat gali patikti",
     "orderNow": "Užsakyti dabar",
     "orderNowTitle": "Užsakykite dabar, mokėkite pristatymo metu",
-    "confirmOrder": "Patvirtinti užsakymą"
+    "confirmOrder": "Patvirtinti užsakymą",
+    "chooseOption": "Pasirinkite: {option}",
+    "priceFrom": "Nuo {price}"
   },
   "cart": {
     "title": "Jūsų krepšelis",

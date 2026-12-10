@@ -148,6 +148,11 @@ export default async function OrderPage({
                             </span>
                           </span>
                         )}
+                        {item.variantLabel ? (
+                          <p className="m-0 text-sm text-slate-600" dir="auto">
+                            {item.variantLabel}
+                          </p>
+                        ) : null}
                         {item.sku ? (
                           <p className="m-0 text-xs text-slate-500">SKU {item.sku}</p>
                         ) : null}

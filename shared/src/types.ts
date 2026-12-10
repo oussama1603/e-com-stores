@@ -124,8 +124,22 @@ export interface Product {
   status: ProductStatus;
   category: { id: string; name: string } | null;
   images: ProductImage[];
+  /** What the choices are called ("Size"); null when the product has none. */
+  optionName: string | null;
+  /** The product's choices in order; empty when it has none. */
+  variants: ProductVariant[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** One choice of a product, such as a size or a bottle volume. */
+export interface ProductVariant {
+  id: string;
+  label: string;
+  /** Null means the product's price. */
+  price: number | null;
+  stock: number;
+  position: number;
 }
 
 /** Result of uploading one image, to be sent back in a product's `images`. */
@@ -204,6 +218,20 @@ export interface StorefrontProduct {
   lowStockCount: number | null;
   images: { url: string }[];
   category: { slug: string; name: string } | null;
+  /** What the choices are called ("Size"); null when the product has none. */
+  optionName: string | null;
+  /** The choices in order, each with its own price (the product's when it has none). */
+  variants: StorefrontVariant[];
+}
+
+/** One choice of a product as shoppers see it. */
+export interface StorefrontVariant {
+  id: string;
+  label: string;
+  price: number;
+  inStock: boolean;
+  /** How many can be bought (stock capped at the per-line maximum). */
+  maxQuantity: number;
 }
 
 export interface StorefrontProductDetail extends StorefrontProduct {
@@ -220,6 +248,10 @@ export type CartLineStatus = 'ok' | 'unavailable' | 'insufficient_stock';
 
 export interface CartQuoteLine {
   productId: string;
+  /** The chosen choice; null for products without choices. */
+  variantId: string | null;
+  /** "Size: XL", shown under the product name; null without a choice. */
+  variantLabel: string | null;
   slug: string;
   name: string;
   imageUrl: string | null;
@@ -293,6 +325,8 @@ export interface OrderConfirmation {
   items: {
     productId: string | null;
     name: string;
+    /** "Size: XL" when a choice was made. */
+    variantLabel: string | null;
     quantity: number;
     unitPrice: number;
     lineTotal: number;
@@ -337,6 +371,8 @@ export interface AdminOrder extends AdminOrderSummary {
     /** Null once the product was deleted. */
     productId: string | null;
     name: string;
+    /** "Size: XL" when a choice was made. */
+    variantLabel: string | null;
     sku: string | null;
     quantity: number;
     unitPrice: number;

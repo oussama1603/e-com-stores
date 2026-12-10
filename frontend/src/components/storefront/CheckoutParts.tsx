@@ -8,7 +8,7 @@ import { ApiError } from '@/lib/api-error';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { cn } from '@/lib/cn';
 import { stagger } from '@/lib/motion';
-import { useCart } from './CartProvider';
+import { cartLineKey, useCart } from './CartProvider';
 import { ProductImage } from './ProductCard';
 import { useStorefront } from './StorefrontProvider';
 import { container, headingFont, sfButton, sfCard } from './ui';
@@ -101,9 +101,9 @@ export function CheckoutSummary({
       <h2 className={cn(headingFont, 'text-lg font-semibold')}>{m.orderSummary}</h2>
       <ul className="mt-5 space-y-4">
         {lines.map((line) => {
-          const q = quote?.lines.find((l) => l.productId === line.productId);
+          const q = quote?.lines.find((l) => cartLineKey(l) === cartLineKey(line));
           return (
-            <li key={line.productId} className="flex items-center gap-3">
+            <li key={cartLineKey(line)} className="flex items-center gap-3">
               <div className="relative shrink-0">
                 <ProductImage
                   url={q?.imageUrl ?? line.imageUrl}
@@ -114,7 +114,14 @@ export function CheckoutSummary({
                   {line.quantity}
                 </span>
               </div>
-              <span className="min-w-0 flex-1 truncate text-sm">{q?.name ?? line.name}</span>
+              <span className="min-w-0 flex-1 text-sm">
+                <span className="block truncate">{q?.name ?? line.name}</span>
+                {(q?.variantLabel ?? line.variantLabel) && (
+                  <span className="block truncate text-xs text-(--sf-muted)">
+                    {q?.variantLabel ?? line.variantLabel}
+                  </span>
+                )}
+              </span>
               <span className="text-sm font-medium">
                 {q ? (
                   q.status === 'unavailable' ? (

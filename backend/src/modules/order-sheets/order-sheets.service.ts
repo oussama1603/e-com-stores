@@ -171,7 +171,11 @@ export async function exportStoreOrders(storeId: string): Promise<void> {
           ? ''
           : [a.line1, a.line2, a.region, a.postalCode, a.country].filter(Boolean).join(', '),
         o.shippingMethodName ?? '',
-        o.items.map((i) => `${i.productName} x${i.quantity}`).join('\n'),
+        o.items
+          .map(
+            (i) => `${i.productName}${i.variantLabel ? ` (${i.variantLabel})` : ''} x${i.quantity}`,
+          )
+          .join('\n'),
         o.items.map((i) => i.sku ?? '-').join('\n'),
         o.items.reduce((sum, i) => sum + i.quantity, 0),
         Number(o.subtotal.toString()),

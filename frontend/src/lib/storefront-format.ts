@@ -3,10 +3,26 @@
  * server and the browser always produce the same text (no hydration mismatch),
  * whatever their ICU defaults for Arabic are.
  */
+
+import { displayPrice, getMessages, interpolate } from '@multistore/shared';
 const localeFor = (language: string) => `${language}-u-nu-latn`;
 
 /** Currencies whose prices are shown without decimals when they are whole numbers. */
 const WHOLE_UNIT_CURRENCIES = new Set(['DZD', 'IQD']);
+
+/**
+ * A product card's price: "From 3,000 DZD" when its choices cost different
+ * amounts, otherwise the plain price.
+ */
+export function formatCardPrice(
+  product: { price: number; variants: { price: number }[] },
+  currency: string,
+  language: string,
+): string {
+  const { amount, from } = displayPrice(product);
+  const price = formatPrice(amount, currency, language);
+  return from ? interpolate(getMessages(language).product.priceFrom, { price }) : price;
+}
 
 export function formatPrice(amount: number, currency: string, language: string): string {
   const whole = WHOLE_UNIT_CURRENCIES.has(currency) && Number.isInteger(amount);

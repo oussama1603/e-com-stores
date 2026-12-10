@@ -74,7 +74,9 @@
     "relatedTitle": "Também pode gostar",
     "orderNow": "Encomendar agora",
     "orderNowTitle": "Encomende agora, pague na entrega",
-    "confirmOrder": "Confirmar encomenda"
+    "confirmOrder": "Confirmar encomenda",
+    "chooseOption": "Escolha: {option}",
+    "priceFrom": "A partir de {price}"
   },
   "cart": {
     "title": "O seu carrinho",

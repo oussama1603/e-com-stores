@@ -74,7 +74,9 @@
     "relatedTitle": "Das könnte Ihnen auch gefallen",
     "orderNow": "Jetzt bestellen",
     "orderNowTitle": "Jetzt bestellen, bei Lieferung bezahlen",
-    "confirmOrder": "Bestellung bestätigen"
+    "confirmOrder": "Bestellung bestätigen",
+    "chooseOption": "Bitte wählen: {option}",
+    "priceFrom": "Ab {price}"
   },
   "cart": {
     "title": "Ihr Warenkorb",

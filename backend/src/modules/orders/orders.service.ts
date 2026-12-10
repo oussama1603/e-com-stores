@@ -9,6 +9,7 @@ import {
   type OrderStatus,
   type OrderStatusCounts,
 } from '@multistore/shared';
+import { returnStock } from '../../utils/stock.js';
 import { type Prisma } from '../../generated/prisma/client.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
@@ -124,6 +125,7 @@ function toAdminOrder(row: DetailRow): AdminOrder {
       id: item.id,
       productId: item.productId,
       name: item.productName,
+      variantLabel: item.variantLabel,
       sku: item.sku,
       quantity: item.quantity,
       unitPrice: money(item.unitPrice),
@@ -200,13 +202,7 @@ export async function updateOrderStatus(
     }
     if (status !== 'CANCELLED') return;
 
-    for (const item of order.items) {
-      if (!item.productId) continue;
-      await tx.product.updateMany({
-        where: { id: item.productId },
-        data: { stock: { increment: item.quantity } },
-      });
-    }
+    await returnStock(tx, order.items);
     const pending = order.payments.filter((p) => p.status === 'PENDING');
     if (pending.length > 0) {
       await tx.payment.updateMany({

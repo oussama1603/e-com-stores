@@ -128,6 +128,11 @@ export default async function InvoicePage({
                   <span className="font-medium text-slate-900" dir="auto">
                     {item.name}
                   </span>
+                  {item.variantLabel ? (
+                    <span className="block text-sm text-slate-600" dir="auto">
+                      {item.variantLabel}
+                    </span>
+                  ) : null}
                   {item.sku ? (
                     <span className="block text-xs text-slate-500">SKU {item.sku}</span>
                   ) : null}

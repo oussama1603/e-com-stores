@@ -170,7 +170,11 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
             {order.items.map((item, index) => (
               <li key={index} className="flex justify-between gap-4">
                 <span>
-                  {item.name} <span className="text-(--sf-muted)">x {item.quantity}</span>
+                  {item.name}
+                  {item.variantLabel && (
+                    <span className="text-(--sf-muted)"> ({item.variantLabel})</span>
+                  )}{' '}
+                  <span className="text-(--sf-muted)">x {item.quantity}</span>
                 </span>
                 <span className="font-medium">{money(item.lineTotal)}</span>
               </li>

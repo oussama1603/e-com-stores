@@ -8,6 +8,7 @@
  * Only order lines and totals are sent to Stripe, plus the shopper's email
  * when they gave one, so Stripe can send its receipt.
  */
+import { returnStock } from '../../utils/stock.js';
 import {
   getMessages,
   interpolate,
@@ -74,7 +75,12 @@ export async function startCheckout(
     price_data: {
       currency,
       unit_amount: toStripeAmount(toCents(item.unitPrice), order.currency),
-      product_data: { name: item.productName.slice(0, 250) },
+      product_data: {
+        name: (item.variantLabel
+          ? `${item.productName} (${item.variantLabel})`
+          : item.productName
+        ).slice(0, 250),
+      },
     },
   }));
   const shippingCents = toCents(order.shippingCost);
@@ -146,14 +152,9 @@ export async function releaseUnpaidOrder(
   if (cancelled.count === 0) return;
   const items = await db.orderItem.findMany({
     where: { orderId, productId: { not: null } },
-    select: { productId: true, quantity: true },
+    select: { productId: true, variantId: true, quantity: true },
   });
-  for (const item of items) {
-    await db.product.updateMany({
-      where: { id: item.productId! },
-      data: { stock: { increment: item.quantity } },
-    });
-  }
+  await returnStock(db, items);
 }
 
 /** Records what a Checkout Session says: paid, expired, or still open (nothing to do). */

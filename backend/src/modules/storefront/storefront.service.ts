@@ -3,6 +3,7 @@
  * products are visible, prices always come from the database, and nothing
  * about the owner or other stores is returned.
  */
+import { variantLabelOf } from '../../utils/stock.js';
 import {
   getMessages,
   getWilaya,
@@ -124,6 +125,7 @@ export function getPage(store: Store, key: string): StorefrontPage {
 const productInclude = {
   category: { select: { slug: true, name: true } },
   images: { orderBy: { position: 'asc' }, select: { url: true } },
+  variants: { orderBy: { position: 'asc' } },
 } satisfies Prisma.ProductInclude;
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
@@ -142,6 +144,14 @@ function toStorefrontProduct(row: ProductRow): StorefrontProduct {
     lowStockCount: inStock && row.stock <= env.LOW_STOCK_THRESHOLD ? row.stock : null,
     images: row.images,
     category: row.category,
+    optionName: row.variants.length > 0 ? row.optionName : null,
+    variants: row.variants.map((v) => ({
+      id: v.id,
+      label: v.label,
+      price: Number((v.price ?? row.price).toString()),
+      inStock: v.stock > 0,
+      maxQuantity: Math.min(v.stock, MAX_LINE_QUANTITY),
+    })),
   };
 }
 
@@ -235,16 +245,22 @@ export async function listCategories(storeId: string): Promise<StorefrontCategor
 
 /* Cart and checkout */
 
-/** Adds up quantities of the same product sent on several lines. */
-function mergeItems(items: CartQuoteInput['items']): Map<string, number> {
-  const merged = new Map<string, number>();
+interface MergedItem {
+  productId: string;
+  variantId: string | null;
+  quantity: number;
+}
+
+/** Adds up quantities of the same product (and the same choice) sent on several lines. */
+function mergeItems(items: CartQuoteInput['items']): MergedItem[] {
+  const merged = new Map<string, MergedItem>();
   for (const item of items) {
-    merged.set(
-      item.productId,
-      Math.min(MAX_LINE_QUANTITY, (merged.get(item.productId) ?? 0) + item.quantity),
-    );
+    const key = `${item.productId}:${item.variantId ?? ''}`;
+    const line = merged.get(key) ?? { ...item, quantity: 0 };
+    line.quantity = Math.min(MAX_LINE_QUANTITY, line.quantity + item.quantity);
+    merged.set(key, line);
   }
-  return merged;
+  return [...merged.values()];
 }
 
 interface PricedLine extends CartQuoteLine {
@@ -257,24 +273,37 @@ async function priceItems(
   items: CartQuoteInput['items'],
   db: Prisma.TransactionClient = prisma,
 ): Promise<PricedLine[]> {
-  const quantities = mergeItems(items);
+  const merged = mergeItems(items);
   const products = await db.product.findMany({
-    where: { storeId, id: { in: [...quantities.keys()] } },
-    include: { images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } } },
+    where: { storeId, id: { in: [...new Set(merged.map((m) => m.productId))] } },
+    include: {
+      images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
+      variants: true,
+    },
   });
   const byId = new Map(products.map((p) => [p.id, p]));
 
   const lines: PricedLine[] = [];
-  for (const [productId, requested] of quantities) {
+  for (const { productId, variantId: requestedVariant, quantity: requested } of merged) {
     const product = byId.get(productId);
     // Deleted products vanish from the cart quietly; drafts show as unavailable.
     if (!product) continue;
-    const unitCents = toCents(product.price);
-    const maxQuantity = Math.min(product.stock, MAX_LINE_QUANTITY);
-    const unavailable = product.status !== 'ACTIVE' || product.stock <= 0;
+    // A product with choices is bought as one of them: a missing or removed
+    // choice makes the line unavailable. Without choices, a choice is ignored.
+    const hasChoices = product.variants.length > 0;
+    const variant = hasChoices
+      ? (product.variants.find((v) => v.id === requestedVariant) ?? null)
+      : null;
+    const unitCents = toCents(variant?.price ?? product.price);
+    const stock = hasChoices ? (variant?.stock ?? 0) : product.stock;
+    const maxQuantity = Math.min(stock, MAX_LINE_QUANTITY);
+    const unavailable =
+      product.status !== 'ACTIVE' || stock <= 0 || (hasChoices && variant === null);
     const quantity = unavailable ? requested : Math.min(requested, maxQuantity);
     lines.push({
       productId,
+      variantId: variant?.id ?? (hasChoices ? requestedVariant : null),
+      variantLabel: variant ? variantLabelOf(product.optionName, variant.label) : null,
       slug: product.slug,
       name: product.name,
       sku: product.sku,
@@ -426,6 +455,21 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
     }
 
     for (const line of lines) {
+      // A chosen size or volume has its own stock, reserved first; the
+      // product's stock (the total of its choices) follows.
+      if (line.variantId) {
+        const variantReserved = await tx.productVariant.updateMany({
+          where: { id: line.variantId, productId: line.productId, stock: { gte: line.quantity } },
+          data: { stock: { decrement: line.quantity } },
+        });
+        if (variantReserved.count === 0) {
+          throw new HttpError(
+            409,
+            'Some items in your cart changed. Review your cart and try again.',
+            'CART_CHANGED',
+          );
+        }
+      }
       const reserved = await tx.product.updateMany({
         where: {
           id: line.productId,
@@ -470,6 +514,8 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
           create: lines.map((l) => ({
             productId: l.productId,
             productName: l.name,
+            variantId: l.variantId,
+            variantLabel: l.variantLabel,
             sku: l.sku,
             unitPrice: fromCents(l.unitCents).toFixed(2),
             quantity: l.quantity,
@@ -557,6 +603,7 @@ export async function getOrderConfirmation(
     items: order.items.map((i) => ({
       productId: i.productId,
       name: i.productName,
+      variantLabel: i.variantLabel,
       quantity: i.quantity,
       unitPrice: Number(i.unitPrice.toString()),
       lineTotal: Number(i.lineTotal.toString()),

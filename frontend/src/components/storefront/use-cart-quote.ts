@@ -3,7 +3,7 @@
 import type { CartQuote, WilayaDeliveryInput } from '@multistore/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { storefrontClient } from '@/lib/storefront-client';
-import { useCart } from './CartProvider';
+import { cartLineKey, useCart } from './CartProvider';
 import { useStorefront } from './StorefrontProvider';
 
 /**
@@ -23,7 +23,7 @@ export function useCartQuote({
   const [adjusted, setAdjusted] = useState(false);
   const request = useRef(0);
 
-  const key = lines.map((l) => `${l.productId}:${l.quantity}`).join('|');
+  const key = lines.map((l) => `${cartLineKey(l)}:${l.quantity}`).join('|');
   const deliveryKey = delivery ? `${delivery.wilaya}:${delivery.type}` : '';
 
   const refresh = useCallback(async () => {
@@ -38,7 +38,11 @@ export function useCartQuote({
     setError(false);
     try {
       const result = await storefrontClient.quote(store.slug, {
-        items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+        items: lines.map((l) => ({
+          productId: l.productId,
+          variantId: l.variantId,
+          quantity: l.quantity,
+        })),
         shippingMethodId,
         delivery: delivery ?? undefined,
       });
@@ -46,7 +50,7 @@ export function useCartQuote({
       setQuote(result);
       for (const line of result.lines) {
         if (line.status === 'insufficient_stock' && line.quantity > 0) {
-          setQuantity(line.productId, line.quantity);
+          setQuantity(cartLineKey(line), line.quantity);
           setAdjusted(true);
         }
       }

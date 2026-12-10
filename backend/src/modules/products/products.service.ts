@@ -12,6 +12,7 @@ import { productImageFolder } from '../../utils/store-images.js';
 const productInclude = {
   category: { select: { id: true, name: true } },
   images: { orderBy: { position: 'asc' } },
+  variants: { orderBy: { position: 'asc' } },
 } satisfies Prisma.ProductInclude;
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
@@ -34,6 +35,14 @@ export function toProduct(row: ProductRow): Product {
       url: img.url,
       storageKey: img.storageKey,
       position: img.position,
+    })),
+    optionName: row.variants.length > 0 ? row.optionName : null,
+    variants: row.variants.map((v) => ({
+      id: v.id,
+      label: v.label,
+      price: v.price === null ? null : Number(v.price.toString()),
+      stock: v.stock,
+      position: v.position,
     })),
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
@@ -129,6 +138,15 @@ async function assertValidReferences(
   }
 }
 
+function variantRows(input: ProductInput) {
+  return input.variants.map((v, position) => ({
+    label: v.label,
+    price: v.price,
+    stock: v.stock,
+    position,
+  }));
+}
+
 function imageRows(input: ProductInput) {
   // The URL is derived from the key on the server; the client's URL is not trusted.
   return input.images.map((img, position) => ({
@@ -163,7 +181,9 @@ export async function createProduct(storeId: string, input: ProductInput): Promi
       sku: input.sku,
       status: input.status,
       categoryId: input.categoryId,
+      optionName: input.optionName,
       images: { create: imageRows(input) },
+      variants: { create: variantRows(input) },
     },
     include: productInclude,
   });
@@ -188,8 +208,25 @@ export async function updateProduct(
     .map((img) => img.storageKey)
     .filter((key) => !keptKeys.has(key));
 
+  // Choices that already exist are updated in place (by id), so carts and
+  // past orders keep pointing at them; the others are created or removed.
+  const existingIds = new Set(existing.variants.map((v) => v.id));
+  const rows = variantRows(input);
+  const keptIds = new Set(
+    input.variants.flatMap((v) => (v.id && existingIds.has(v.id) ? [v.id] : [])),
+  );
+
   const row = await prisma.$transaction(async (tx) => {
     await tx.productImage.deleteMany({ where: { productId } });
+    await tx.productVariant.deleteMany({ where: { productId, id: { notIn: [...keptIds] } } });
+    for (const [index, variant] of input.variants.entries()) {
+      const data = rows[index]!;
+      if (variant.id && keptIds.has(variant.id)) {
+        await tx.productVariant.update({ where: { id: variant.id }, data });
+      } else {
+        await tx.productVariant.create({ data: { ...data, productId } });
+      }
+    }
     return tx.product.update({
       where: { id: productId },
       data: {
@@ -200,6 +237,7 @@ export async function updateProduct(
         sku: input.sku,
         status: input.status,
         categoryId: input.categoryId,
+        optionName: input.optionName,
         images: { create: imageRows(input) },
       },
       include: productInclude,

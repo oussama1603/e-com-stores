@@ -23,6 +23,7 @@ import { cn } from '@/lib/cn';
 import { applyApiErrors } from '@/lib/form-errors';
 import { CategoryField } from './CategoryField';
 import { ImageUploader } from './ImageUploader';
+import { ProductOptions } from './ProductOptions';
 
 const DESCRIPTION_MAX = 5000;
 
@@ -57,6 +58,8 @@ function toFormValues(product?: Product): ProductFormValues {
       categoryId: null,
       status: 'DRAFT',
       images: [],
+      optionName: null,
+      variants: [],
     };
   }
   return {
@@ -68,6 +71,8 @@ function toFormValues(product?: Product): ProductFormValues {
     categoryId: product.category?.id ?? null,
     status: product.status,
     images: product.images.map(({ url, storageKey }) => ({ url, storageKey })),
+    optionName: product.optionName,
+    variants: product.variants.map(({ id, label, price, stock }) => ({ id, label, price, stock })),
   };
 }
 
@@ -92,6 +97,7 @@ export function ProductForm({
     control,
     handleSubmit,
     setError,
+    setValue,
     formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
   } = useForm<ProductFormValues, unknown, ProductInput>({
     resolver: zodResolver(productInputSchema),
@@ -100,6 +106,9 @@ export function ProductForm({
 
   const descriptionLength = useWatch({ control, name: 'description' })?.length ?? 0;
   const status = useWatch({ control, name: 'status' });
+  const variants = useWatch({ control, name: 'variants' }) ?? [];
+  const hasChoices = variants.length > 0;
+  const choicesStock = variants.reduce((sum, v) => sum + (Number(v.stock) || 0), 0);
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
@@ -124,6 +133,8 @@ export function ProductForm({
           'categoryId',
           'status',
           'images',
+          'optionName',
+          'variants',
         ]),
       );
       throw error;
@@ -201,6 +212,19 @@ export function ProductForm({
               )}
             />
           </Section>
+
+          <Section
+            title="Options"
+            description="Sizes, volumes or other choices, each with its own price and stock."
+          >
+            <ProductOptions
+              control={control}
+              register={register}
+              setValue={setValue}
+              errors={errors}
+              currency={currency}
+            />
+          </Section>
         </div>
 
         <div className="flex flex-col gap-6">
@@ -241,19 +265,31 @@ export function ProductForm({
               step="0.01"
               min="0"
               placeholder="0.00"
+              hint={hasChoices ? 'Used for choices without a price of their own.' : undefined}
               error={errors.price?.message}
               {...register('price', { valueAsNumber: true })}
             />
-            <TextField
-              label="Stock"
-              type="number"
-              inputMode="numeric"
-              step="1"
-              min="0"
-              icon={<Package />}
-              error={errors.stock?.message}
-              {...register('stock', { valueAsNumber: true })}
-            />
+            {hasChoices ? (
+              <TextField
+                label="Stock"
+                icon={<Package />}
+                value={choicesStock}
+                readOnly
+                disabled
+                hint="The total of the choices' stock."
+              />
+            ) : (
+              <TextField
+                label="Stock"
+                type="number"
+                inputMode="numeric"
+                step="1"
+                min="0"
+                icon={<Package />}
+                error={errors.stock?.message}
+                {...register('stock', { valueAsNumber: true })}
+              />
+            )}
             <TextField
               label="SKU (optional)"
               placeholder="e.g. NW-APP-005"

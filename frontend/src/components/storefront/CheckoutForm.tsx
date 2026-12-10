@@ -136,7 +136,11 @@ export function CheckoutForm() {
         mode: 'standard',
         ...values,
         returnVia: address,
-        items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
+        items: lines.map((l) => ({
+          productId: l.productId,
+          variantId: l.variantId,
+          quantity: l.quantity,
+        })),
       });
       setPlaced(true);
       clear();

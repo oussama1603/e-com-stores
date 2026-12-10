@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import type { Storefront } from '@/lib/storefront-api';
 import { stagger } from '@/lib/motion';
-import { formatPrice, storeHref } from '@/lib/storefront-format';
+import { formatCardPrice, storeHref } from '@/lib/storefront-format';
 import { ProductCard, ProductGrid, ProductImage } from './ProductCard';
 import { container, headingFont, sectionY, sfButton } from './ui';
 
@@ -145,7 +145,7 @@ function Showcase({ imageUrl, data }: { imageUrl: string | undefined; data: Home
               <div className="flex items-center justify-between gap-2 px-1.5 pt-2.5 pb-1">
                 <span className="truncate text-sm font-medium">{product.name}</span>
                 <span className="shrink-0 rounded-full bg-(--sf-primary-soft) px-2.5 py-0.5 text-xs font-semibold text-(--sf-primary)">
-                  {formatPrice(product.price, store.currency, store.language)}
+                  {formatCardPrice(product, store.currency, store.language)}
                 </span>
               </div>
             )}
@@ -419,7 +419,7 @@ function FeaturedProducts({
                 theme={store.theme}
                 messages={messages}
                 href={storeHref(basePath, `/products/${product.slug}`)}
-                price={formatPrice(product.price, store.currency, store.language)}
+                price={formatCardPrice(product, store.currency, store.language)}
               />
             ))}
           </ProductGrid>

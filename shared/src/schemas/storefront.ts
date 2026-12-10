@@ -30,6 +30,8 @@ export type StorefrontProductQuery = z.infer<typeof storefrontProductQuerySchema
 
 export const cartItemSchema = z.object({
   productId: idSchema,
+  /** The chosen size, volume...; needed for products that have choices. */
+  variantId: idSchema.nullish().transform((value) => value ?? null),
   quantity: z.number().int().min(1).max(MAX_LINE_QUANTITY),
 });
 export type CartItemInput = z.infer<typeof cartItemSchema>;
