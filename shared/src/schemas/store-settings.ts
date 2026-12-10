@@ -39,6 +39,25 @@ export const storePagesSchema = z.object({
 });
 export type StorePages = z.infer<typeof storePagesSchema>;
 
+/**
+ * A Meta (Facebook) Pixel ID from Events Manager: digits only. An empty value
+ * means no pixel. A pasted line such as "Pixel ID: 1234..." keeps its digits.
+ */
+export const metaPixelIdSchema = z
+  .string()
+  .trim()
+  .max(60)
+  .transform((v) => (/^[^\d]*\d[\d\s]*$/.test(v) ? v.replace(/\D/g, '') : v))
+  .refine((v) => v === '' || /^\d{10,20}$/.test(v), {
+    error: 'Enter the Pixel ID from Meta Events Manager (numbers only)',
+  })
+  .transform((v) => v || null)
+  .nullable()
+  .default(null);
+
+export const storeTrackingSchema = z.object({ metaPixelId: metaPixelIdSchema });
+export type StoreTracking = z.infer<typeof storeTrackingSchema>;
+
 export const storeSettingsSchema = z.object({
   contact: storeContactSchema,
   payments: z
@@ -65,6 +84,8 @@ export const storeSettingsSchema = z.object({
     )
     .default({}),
   pages: storePagesSchema,
+  /** Ad and analytics tags the storefront loads, after the shopper agrees. */
+  tracking: storeTrackingSchema.default({ metaPixelId: null }),
 });
 export type StoreSettings = z.infer<typeof storeSettingsSchema>;
 
@@ -73,7 +94,7 @@ export type StoreSettings = z.infer<typeof storeSettingsSchema>;
  * footer pages. Payment settings have their own endpoint.
  */
 export const updateStoreSettingsSchema = z
-  .object({ contact: storeContactSchema, pages: storePagesSchema })
+  .object({ contact: storeContactSchema, pages: storePagesSchema, tracking: storeTrackingSchema })
   .partial()
   .refine((v) => Object.keys(v).length > 0, { error: 'Nothing to update' });
 export type UpdateStoreSettingsInput = z.infer<typeof updateStoreSettingsSchema>;
@@ -101,6 +122,7 @@ export function createDefaultSettings(language: string, storeName: string): Stor
     contact: { email: '', phone: '', address: '' },
     payments: { cashOnDelivery: true, stripe: false },
     wilayaDelivery: {},
+    tracking: { metaPixelId: null },
     pages: {
       about: page(pages.aboutTitle, pages.aboutBody),
       terms: page(pages.termsTitle, pages.termsBody),

@@ -9,7 +9,9 @@ import { useForm, useWatch, type FieldError, type UseFormRegisterReturn } from '
 import type { z } from 'zod';
 import { cn } from '@/lib/cn';
 import { storefrontClient } from '@/lib/storefront-client';
+import { productsPixelParams } from '@/lib/meta-pixel';
 import { useCart } from './CartProvider';
+import { PixelEvent } from './MetaPixel';
 import { useStorefront } from './StorefrontProvider';
 import {
   availablePayments,
@@ -148,114 +150,122 @@ export function CheckoutForm() {
   const fieldId = (name: string) => `checkout-${name}`;
 
   return (
-    <CheckoutLayout
-      error={formError}
-      onSubmit={handleSubmit(onSubmit)}
-      summary={
-        <CheckoutSummary
-          quote={quote}
-          quoteError={quoteError}
-          refresh={refresh}
-          submitting={isSubmitting}
-          disabled={unavailable || loading || !quote?.ready}
+    <>
+      {quote ? (
+        <PixelEvent
+          event="InitiateCheckout"
+          params={productsPixelParams(quote.lines, quote.subtotal, store.currency)}
         />
-      }
-    >
-      {/* One section: who receives the order and where. Name and phone are how the store contacts them. */}
-      <CheckoutPanel index={0} title={m.shippingSection}>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            id={fieldId('name')}
-            label={m.fullName}
-            autoComplete="name"
-            registration={register('customer.name')}
-            error={errors.customer?.name}
+      ) : null}
+      <CheckoutLayout
+        error={formError}
+        onSubmit={handleSubmit(onSubmit)}
+        summary={
+          <CheckoutSummary
+            quote={quote}
+            quoteError={quoteError}
+            refresh={refresh}
+            submitting={isSubmitting}
+            disabled={unavailable || loading || !quote?.ready}
           />
-          <Field
-            id={fieldId('phone')}
-            label={m.phone}
-            type="tel"
-            autoComplete="tel"
-            dir="ltr"
-            registration={register('customer.phone')}
-            error={errors.customer?.phone}
-          />
-          <Field
-            id={fieldId('line1')}
-            label={m.address1}
-            autoComplete="address-line1"
-            registration={register('address.line1')}
-            error={errors.address?.line1}
-            className="sm:col-span-2"
-          />
-          <Field
-            id={fieldId('city')}
-            label={m.city}
-            autoComplete="address-level2"
-            registration={register('address.city')}
-            error={errors.address?.city}
-          />
-          <Field
-            id={fieldId('postal')}
-            label={m.postalCode}
-            autoComplete="postal-code"
-            registration={register('address.postalCode')}
-            error={errors.address?.postalCode}
-          />
-        </div>
-      </CheckoutPanel>
+        }
+      >
+        {/* One section: who receives the order and where. Name and phone are how the store contacts them. */}
+        <CheckoutPanel index={0} title={m.shippingSection}>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field
+              id={fieldId('name')}
+              label={m.fullName}
+              autoComplete="name"
+              registration={register('customer.name')}
+              error={errors.customer?.name}
+            />
+            <Field
+              id={fieldId('phone')}
+              label={m.phone}
+              type="tel"
+              autoComplete="tel"
+              dir="ltr"
+              registration={register('customer.phone')}
+              error={errors.customer?.phone}
+            />
+            <Field
+              id={fieldId('line1')}
+              label={m.address1}
+              autoComplete="address-line1"
+              registration={register('address.line1')}
+              error={errors.address?.line1}
+              className="sm:col-span-2"
+            />
+            <Field
+              id={fieldId('city')}
+              label={m.city}
+              autoComplete="address-level2"
+              registration={register('address.city')}
+              error={errors.address?.city}
+            />
+            <Field
+              id={fieldId('postal')}
+              label={m.postalCode}
+              autoComplete="postal-code"
+              registration={register('address.postalCode')}
+              error={errors.address?.postalCode}
+            />
+          </div>
+        </CheckoutPanel>
 
-      <CheckoutPanel index={1} title={m.shippingMethod}>
-        {methods.length === 0 ? (
-          <p className="text-sm text-(--sf-muted)">{m.noShipping}</p>
-        ) : (
-          <fieldset className="space-y-3">
-            <legend className="sr-only">{m.shippingMethod}</legend>
-            {methods.map((method) => (
-              <label
-                key={method.id}
-                className={cn(
-                  'flex cursor-pointer items-start gap-3 rounded-(--sf-radius) border p-4 transition-colors',
-                  shippingMethodId === method.id
-                    ? 'border-(--sf-primary) bg-(--sf-primary-soft)'
-                    : 'border-(--sf-border) hover:border-(--sf-primary)',
-                )}
-              >
-                <input
-                  type="radio"
-                  value={method.id}
-                  {...register('shippingMethodId')}
-                  className="mt-0.5 size-4 accent-(--sf-primary)"
-                />
-                <span className="flex-1">
-                  <span className="block text-sm font-medium">{method.name}</span>
-                  {method.minDays !== null && method.maxDays !== null && (
-                    <span className="block text-sm text-(--sf-muted)">
-                      {interpolate(m.deliveryEstimate, {
-                        min: method.minDays,
-                        max: method.maxDays,
-                      })}
-                    </span>
+        <CheckoutPanel index={1} title={m.shippingMethod}>
+          {methods.length === 0 ? (
+            <p className="text-sm text-(--sf-muted)">{m.noShipping}</p>
+          ) : (
+            <fieldset className="space-y-3">
+              <legend className="sr-only">{m.shippingMethod}</legend>
+              {methods.map((method) => (
+                <label
+                  key={method.id}
+                  className={cn(
+                    'flex cursor-pointer items-start gap-3 rounded-(--sf-radius) border p-4 transition-colors',
+                    shippingMethodId === method.id
+                      ? 'border-(--sf-primary) bg-(--sf-primary-soft)'
+                      : 'border-(--sf-border) hover:border-(--sf-primary)',
                   )}
-                  {method.description && (
-                    <span className="block text-sm text-(--sf-muted)">{method.description}</span>
-                  )}
-                </span>
-                <span className="text-sm font-semibold">
-                  {method.price === 0 ? m.free : money(method.price)}
-                </span>
-              </label>
-            ))}
-          </fieldset>
-        )}
-      </CheckoutPanel>
+                >
+                  <input
+                    type="radio"
+                    value={method.id}
+                    {...register('shippingMethodId')}
+                    className="mt-0.5 size-4 accent-(--sf-primary)"
+                  />
+                  <span className="flex-1">
+                    <span className="block text-sm font-medium">{method.name}</span>
+                    {method.minDays !== null && method.maxDays !== null && (
+                      <span className="block text-sm text-(--sf-muted)">
+                        {interpolate(m.deliveryEstimate, {
+                          min: method.minDays,
+                          max: method.maxDays,
+                        })}
+                      </span>
+                    )}
+                    {method.description && (
+                      <span className="block text-sm text-(--sf-muted)">{method.description}</span>
+                    )}
+                  </span>
+                  <span className="text-sm font-semibold">
+                    {method.price === 0 ? m.free : money(method.price)}
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+          )}
+        </CheckoutPanel>
 
-      <CheckoutPanel index={2} title={m.paymentSection}>
-        <PaymentOptions
-          value={paymentMethod}
-          onChange={(method) => setValue('paymentMethod', method)}
-        />
-      </CheckoutPanel>
-    </CheckoutLayout>
+        <CheckoutPanel index={2} title={m.paymentSection}>
+          <PaymentOptions
+            value={paymentMethod}
+            onChange={(method) => setValue('paymentMethod', method)}
+          />
+        </CheckoutPanel>
+      </CheckoutLayout>
+    </>
   );
 }

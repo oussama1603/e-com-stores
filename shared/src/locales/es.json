@@ -224,5 +224,11 @@
     "payment": "Pago",
     "cashOnDelivery": "Pago contra reembolso",
     "cardPaid": "Tarjeta (pagado)"
+  },
+  "consent": {
+    "text": "Usamos cookies para medir nuestros anuncios y mejorar tu experiencia de compra.",
+    "accept": "Aceptar",
+    "decline": "Rechazar",
+    "privacy": "Política de privacidad"
   }
 }

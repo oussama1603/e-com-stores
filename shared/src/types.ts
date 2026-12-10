@@ -164,6 +164,8 @@ export interface StorefrontStore {
   payments: { cashOnDelivery: boolean; card: boolean };
   /** Footer pages, without their text (fetched per page). */
   pages: { key: StorePageKey; title: string }[];
+  /** Meta Pixel to load once the shopper accepts cookies; null when none. */
+  metaPixelId: string | null;
   /** Used when wilayaRates is null. */
   shippingMethods: StorefrontShippingMethod[];
   /** Per-wilaya delivery prices for DZD stores; null for every other currency. */
@@ -288,7 +290,13 @@ export interface OrderConfirmation {
   payment: { status: PaymentStatus; amount: number } | null;
   /** True when a card order is still waiting and its payment page is open. */
   canPay: boolean;
-  items: { name: string; quantity: number; unitPrice: number; lineTotal: number }[];
+  items: {
+    productId: string | null;
+    name: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }[];
   subtotal: number;
   shippingCost: number;
   total: number;

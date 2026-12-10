@@ -27,6 +27,7 @@ import {
   Store as StoreIcon,
   Truck,
   WandSparkles,
+  Target,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
@@ -206,6 +207,7 @@ export function CreateStoreForm({
           'currency',
           'wilayaRates',
           'orderSheetUrl',
+          'metaPixelId',
         ]),
       );
     }
@@ -414,6 +416,22 @@ export function CreateStoreForm({
               </p>
             </div>
           ) : null}
+        </Section>
+
+        <Section
+          title="Meta Pixel"
+          description="Optional. Measures your Facebook and Instagram ads: page views, products viewed, add to cart, checkout and purchases."
+        >
+          <TextField
+            label="Pixel ID"
+            placeholder="123456789012345"
+            inputMode="numeric"
+            dir="ltr"
+            icon={<Target />}
+            hint="In Meta Events Manager, open Data sources and copy the ID shown under your pixel's name. You can also add it later in Settings."
+            error={errors.metaPixelId?.message}
+            {...register('metaPixelId')}
+          />
         </Section>
 
         <Section title="Design" description="How the storefront looks when it opens.">

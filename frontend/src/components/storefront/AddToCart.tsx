@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { useCart } from './CartProvider';
 import { QuantityInput } from './QuantityInput';
+import { productsPixelParams, trackPixel } from '@/lib/meta-pixel';
 import { QuickOrderForm } from './QuickOrderForm';
 import { useStorefront } from './StorefrontProvider';
 import { sfButton } from './ui';
@@ -71,7 +72,15 @@ export function AddToCart({ product }: { product: StorefrontProduct }) {
   const max = wilayaStore ? product.maxQuantity : Math.max(remaining, 1);
   const value = Math.min(quantity, max);
 
-  const addToCart = (amount: number) =>
+  const addToCart = (amount: number) => {
+    trackPixel(
+      'AddToCart',
+      productsPixelParams(
+        [{ productId: product.id, quantity: amount, unitPrice: product.price }],
+        product.price * amount,
+        store.currency,
+      ),
+    );
     add(
       {
         productId: product.id,
@@ -82,9 +91,20 @@ export function AddToCart({ product }: { product: StorefrontProduct }) {
       amount,
       product.maxQuantity,
     );
+  };
 
   const orderNow = () => {
     if (wilayaStore) {
+      if (!quickOpen) {
+        trackPixel(
+          'InitiateCheckout',
+          productsPixelParams(
+            [{ productId: product.id, quantity: value, unitPrice: product.price }],
+            product.price * value,
+            store.currency,
+          ),
+        );
+      }
       setQuickOpen(true);
       document
         .getElementById('quick-order')

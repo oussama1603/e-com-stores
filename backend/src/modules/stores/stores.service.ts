@@ -175,11 +175,14 @@ export async function createStore(ownerId: string, input: CreateStoreInput): Pro
           subdomain: address,
           currency: blueprint.currency,
           theme: blueprint.theme,
-          // Algerian stores start with the prices from the owner's delivery price file.
-          settings:
-            usesWilayaDelivery(blueprint.currency) && input.wilayaRates
-              ? { ...blueprint.settings, wilayaDelivery: toWilayaOverrides(input.wilayaRates) }
-              : blueprint.settings,
+          settings: {
+            ...blueprint.settings,
+            // Algerian stores start with the prices from the owner's delivery price file.
+            ...(usesWilayaDelivery(blueprint.currency) && input.wilayaRates
+              ? { wilayaDelivery: toWilayaOverrides(input.wilayaRates) }
+              : {}),
+            tracking: { metaPixelId: input.metaPixelId ?? null },
+          },
           shippingMethods: { create: blueprint.shippingMethods },
           ...(sheet ? { orderSheet: { create: sheet } } : {}),
         },
@@ -226,6 +229,7 @@ export async function updateStoreSettings(
     ...settings,
     ...(input.contact ? { contact: input.contact } : {}),
     ...(input.pages ? { pages: input.pages } : {}),
+    ...(input.tracking ? { tracking: input.tracking } : {}),
   };
   await prisma.store.update({ where: { id: current.id }, data: { settings: next } });
   return getStoreDetail(current.id);

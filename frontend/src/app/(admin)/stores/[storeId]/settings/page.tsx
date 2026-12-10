@@ -5,6 +5,7 @@ import { StoreDangerZone } from '@/components/stores/StoreDangerZone';
 import { StoreDomainCard } from '@/components/stores/StoreDomainCard';
 import { StoreLogoCard } from '@/components/stores/StoreLogoCard';
 import { StorePagesCard } from '@/components/stores/StorePagesCard';
+import { StoreTrackingCard } from '@/components/stores/StoreTrackingCard';
 import { StoreSettingsForm } from '@/components/stores/StoreSettingsForm';
 import { serverFetch } from '@/lib/server-api';
 import { getStorefrontConfig } from '@/lib/storefront';
@@ -39,6 +40,7 @@ export default async function StoreSettingsPage({
       <StoreLogoCard store={store} />
       <StoreContactCard store={store} />
       <StoreDomainCard store={store} dnsTarget={dnsTarget} protocol={protocol} />
+      <StoreTrackingCard store={store} />
       <StorePagesCard key={`pages-${store.language}`} store={store} />
       <OrderSheetCard
         key={`sheet-${store.updatedAt}-${store.orderSheet?.connectedAt ?? 'none'}-${store.orderSheet?.lastErrorAt ?? ''}`}

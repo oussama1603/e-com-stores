@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { CartProvider } from '@/components/storefront/CartProvider';
 import { ClosedStore } from '@/components/storefront/ClosedStore';
 import { storefrontFontVariables } from '@/components/storefront/fonts';
+import { MetaPixel } from '@/components/storefront/MetaPixel';
 import { StoreFooter } from '@/components/storefront/StoreFooter';
 import { PreviewBar } from '@/components/storefront/PreviewBar';
 import { StoreHeader } from '@/components/storefront/StoreHeader';
@@ -65,6 +67,9 @@ export default async function StorefrontLayout({
               <PageTransition kind="store">{children}</PageTransition>
             </main>
             <StoreFooter sf={sf} />
+            <Suspense fallback={null}>
+              <MetaPixel />
+            </Suspense>
           </CartProvider>
         )}
       </StorefrontProvider>

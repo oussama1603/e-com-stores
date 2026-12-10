@@ -1,4 +1,6 @@
 import { interpolate } from '@multistore/shared';
+import { PixelEvent } from '@/components/storefront/MetaPixel';
+import { productsPixelParams } from '@/lib/meta-pixel';
 import { CircleCheck, CircleX, Clock } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -75,6 +77,14 @@ export default async function OrderConfirmationPage({ params, searchParams }: Pr
 
   return (
     <div className={cn(container, 'max-w-3xl py-12 sm:py-16')}>
+      {state === 'done' ? (
+        <PixelEvent
+          event="Purchase"
+          params={productsPixelParams(order.items, order.total, order.currency)}
+          eventId={`order-${store.id}-${String(order.orderNumber)}`}
+          onceKey={`sf-px-purchase:${token}`}
+        />
+      ) : null}
       <div className="text-center">
         <div
           className={cn(

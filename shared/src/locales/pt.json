@@ -224,5 +224,11 @@
     "payment": "Pagamento",
     "cashOnDelivery": "Pagamento na entrega",
     "cardPaid": "Cartão (pago)"
+  },
+  "consent": {
+    "text": "Usamos cookies para medir os nossos anúncios e melhorar a sua experiência de compra.",
+    "accept": "Aceitar",
+    "decline": "Recusar",
+    "privacy": "Política de privacidade"
   }
 }

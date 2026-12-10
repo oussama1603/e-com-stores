@@ -3,6 +3,7 @@ import { ChevronRight, RotateCcw, ShieldCheck, Truck } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AddToCart } from '@/components/storefront/AddToCart';
+import { PixelEvent } from '@/components/storefront/MetaPixel';
 import { ProductCard, ProductGrid } from '@/components/storefront/ProductCard';
 import { ProductGallery } from '@/components/storefront/ProductGallery';
 import { container, headingFont } from '@/components/storefront/ui';
@@ -123,6 +124,16 @@ export default async function ProductPage({ params }: Props) {
           >
             {product.name}
           </h1>
+          <PixelEvent
+            event="ViewContent"
+            params={{
+              content_type: 'product',
+              content_ids: [product.id],
+              content_name: product.name,
+              value: product.price,
+              currency: store.currency,
+            }}
+          />
 
           <div style={stagger(3)} className="enter-up mt-5 flex flex-wrap items-center gap-3">
             <p className="text-3xl font-bold text-(--sf-primary)">{money(product.price)}</p>

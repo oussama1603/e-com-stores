@@ -517,6 +517,22 @@ Logo and section images must be files uploaded to the same store (`branding/<sto
 `products/<storeId>/`). The API builds their URLs from the storage key, so a theme or logo can
 never point at an outside address.
 
+### Meta Pixel
+
+Owners can add a Meta (Facebook) Pixel ID when creating a store or later in **Settings → Meta
+Pixel**. It is kept in the store settings (`settings.tracking.metaPixelId`, digits only).
+
+- **Consent first**: stores with a pixel show a cookie banner in the store's language. Nothing
+  from Meta is loaded until the shopper clicks Accept; Decline is remembered per store in the
+  browser. The owner's draft preview never loads the pixel.
+- **Events**: `PageView` on every page (also page changes inside the shop), `ViewContent` on a
+  product page, `Search`, `AddToCart`, `InitiateCheckout` (checkout page, or "Order now" in DZD
+  stores) and `Purchase` on the confirmation page with the order total. Purchase carries the
+  event ID `order-<storeId>-<number>` and is sent once per browser, so reloads are not counted.
+- **Privacy**: product IDs, quantities, prices and the currency are sent; customer names, phones,
+  emails and addresses never are.
+- Code: `frontend/src/lib/meta-pixel.ts` and `frontend/src/components/storefront/MetaPixel.tsx`.
+
 ### Dashboards
 
 - **Dashboard** (`/dashboard`): every store of the signed-in owner. Revenue (one figure per

@@ -6,7 +6,9 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { cn } from '@/lib/cn';
 import { storefrontClient } from '@/lib/storefront-client';
+import { productsPixelParams } from '@/lib/meta-pixel';
 import { useCart } from './CartProvider';
+import { PixelEvent } from './MetaPixel';
 import {
   availablePayments,
   CheckoutLayout,
@@ -84,25 +86,33 @@ export function WilayaCheckoutForm() {
   };
 
   return (
-    <CheckoutLayout
-      error={formError}
-      onSubmit={form.handleSubmit(onSubmit)}
-      summary={
-        <CheckoutSummary
-          quote={quote}
-          quoteError={quoteError}
-          refresh={refresh}
-          submitting={form.formState.isSubmitting}
-          disabled={payments.length === 0 || loading || !quote?.ready}
+    <>
+      {quote ? (
+        <PixelEvent
+          event="InitiateCheckout"
+          params={productsPixelParams(quote.lines, quote.subtotal, store.currency)}
         />
-      }
-    >
-      <CheckoutPanel index={0} title={m.shippingSection}>
-        <WilayaFields form={form} idPrefix="checkout" />
-      </CheckoutPanel>
-      <CheckoutPanel index={1} title={m.paymentSection}>
-        <PaymentOptions value={paymentMethod} onChange={setPaymentMethod} />
-      </CheckoutPanel>
-    </CheckoutLayout>
+      ) : null}
+      <CheckoutLayout
+        error={formError}
+        onSubmit={form.handleSubmit(onSubmit)}
+        summary={
+          <CheckoutSummary
+            quote={quote}
+            quoteError={quoteError}
+            refresh={refresh}
+            submitting={form.formState.isSubmitting}
+            disabled={payments.length === 0 || loading || !quote?.ready}
+          />
+        }
+      >
+        <CheckoutPanel index={0} title={m.shippingSection}>
+          <WilayaFields form={form} idPrefix="checkout" />
+        </CheckoutPanel>
+        <CheckoutPanel index={1} title={m.paymentSection}>
+          <PaymentOptions value={paymentMethod} onChange={setPaymentMethod} />
+        </CheckoutPanel>
+      </CheckoutLayout>
+    </>
   );
 }

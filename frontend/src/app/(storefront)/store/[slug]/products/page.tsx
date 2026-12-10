@@ -1,4 +1,5 @@
 import { interpolate, pluralize, storefrontProductQuerySchema } from '@multistore/shared';
+import { PixelEvent } from '@/components/storefront/MetaPixel';
 import { ChevronLeft, ChevronRight, SearchX } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
@@ -58,6 +59,7 @@ export default async function CatalogPage({ params, searchParams }: Props) {
           {activeCategory?.name ?? messages.catalog.title}
         </h1>
         <p className="mt-2 text-sm text-(--sf-muted)">
+          {filters.q ? <PixelEvent event="Search" params={{ search_string: filters.q }} /> : null}
           {filters.q && (
             <span className="me-2">
               {interpolate(messages.catalog.resultsFor, { query: filters.q })}

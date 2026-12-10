@@ -95,6 +95,7 @@ export async function resolveStore(
       card: isCardAvailable(store),
     },
     pages: STORE_PAGE_KEYS.map((key) => ({ key, title: settings.pages[key].title })),
+    metaPixelId: settings.tracking.metaPixelId,
     shippingMethods: store.shippingMethods.map((m) => ({
       id: m.id,
       name: m.name,
@@ -554,6 +555,7 @@ export async function getOrderConfirmation(
     payment: payment ? { status: payment.status, amount: Number(payment.amount.toString()) } : null,
     canPay: order.paymentMethod === 'CARD' && (await openCheckoutUrl(order.id)) !== null,
     items: order.items.map((i) => ({
+      productId: i.productId,
       name: i.productName,
       quantity: i.quantity,
       unitPrice: Number(i.unitPrice.toString()),
