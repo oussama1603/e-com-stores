@@ -1,4 +1,5 @@
 import {
+  bannerRequestSchema,
   DESIGN_IMAGE_MAX_MB,
   DESIGN_IMAGE_TYPES,
   designUrlSchema,
@@ -14,6 +15,7 @@ import { env } from '../../config/env.js';
 import { ownedStore } from '../../middleware/store-ownership.js';
 import { validateBody } from '../../middleware/validate.js';
 import { HttpError } from '../../utils/http-error.js';
+import { generateBanner } from './banner.js';
 import * as service from './design.service.js';
 import { fromFigma, fromUpload, fromWebsite, type DesignImage } from './sources.js';
 
@@ -41,6 +43,24 @@ const generateRateLimit = rateLimit({
   },
 });
 
+/** Pictures are slower and costlier than reading a design: fewer per owner. */
+const bannerRateLimit = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: env.isProduction ? 5 : 30,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  keyGenerator: (req) => req.user?.id ?? 'anonymous',
+  handler: (_req, res) => {
+    const body: ApiErrorBody = {
+      error: {
+        code: 'AI_BUSY',
+        message: 'You made several pictures in a row. Try again in a few minutes.',
+      },
+    };
+    res.status(429).json(body);
+  },
+});
+
 const generateFieldsSchema = z.discriminatedUnion('source', [
   z.object({ source: z.literal('image') }),
   z.object({ source: z.literal('url'), url: designUrlSchema }),
@@ -55,6 +75,7 @@ const generateFieldsSchema = z.discriminatedUnion('source', [
  *   PUT    /draft            save manual adjustments as the draft
  *   POST   /draft/publish    make the draft the live theme
  *   DELETE /draft            throw the draft away
+ *   POST   /banner           { tags, apply } make a banner picture from the store's tags
  */
 export const designRouter = Router({ mergeParams: true });
 
@@ -90,6 +111,16 @@ designRouter.post('/generate', generateRateLimit, upload.single('image'), async 
 
   res.status(201).json({ data: await service.generateDraft(store, image) });
 });
+
+designRouter.post(
+  '/banner',
+  bannerRateLimit,
+  validateBody(bannerRequestSchema),
+  async (req, res) => {
+    const { tags, apply } = req.body as { tags: string[]; apply: boolean };
+    res.status(201).json({ data: await generateBanner(ownedStore(req), tags, apply) });
+  },
+);
 
 designRouter.put('/draft', validateBody(storeThemeSchema), async (req, res) => {
   res.json({ data: await service.saveDraft(ownedStore(req), req.body) });

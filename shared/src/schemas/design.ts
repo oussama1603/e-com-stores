@@ -8,6 +8,7 @@
  * so the store keeps its own name, logo, texts, images and products.
  */
 import { z } from 'zod';
+import { storeTagsSchema } from './store-settings.js';
 import {
   storeThemeSchema,
   THEME_FONTS,
@@ -496,6 +497,21 @@ export interface DesignCapabilities {
   url: boolean;
   /** FIGMA_ACCESS_TOKEN is set. */
   figma: boolean;
+  /** Banner pictures can be made (Cloudflare Workers AI is set up). */
+  banner: boolean;
+}
+
+/** POST /api/stores/:storeId/design/banner */
+export const bannerRequestSchema = z.object({
+  tags: storeTagsSchema.refine((t) => t.length > 0, { error: 'Add at least one tag' }),
+  /** Put the picture in the published home page banner right away (new stores). */
+  apply: z.boolean().default(false),
+});
+export type BannerRequest = z.input<typeof bannerRequestSchema>;
+
+export interface BannerResult {
+  image: { url: string; storageKey: string };
+  tags: string[];
 }
 
 export interface DesignState {
@@ -505,6 +521,8 @@ export interface DesignState {
   /** Short-lived token that lets the storefront preview show the draft. */
   previewToken: string | null;
   capabilities: DesignCapabilities;
+  /** The store's tags, for making a new banner picture. */
+  tags: string[];
 }
 
 export interface DesignGenerateResult {

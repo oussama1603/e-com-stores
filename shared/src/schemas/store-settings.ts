@@ -55,6 +55,26 @@ export const metaPixelIdSchema = z
   .nullable()
   .default(null);
 
+/**
+ * Words that describe the store ("clothes", "streetwear", a brand name), used
+ * to make its banner picture. Kept short and plain; duplicates are removed.
+ */
+export const storeTagSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(30, { error: 'A tag can be at most 30 characters' })
+  .regex(/^[\p{L}\p{N}][\p{L}\p{N} '&.-]*$/u, {
+    error: 'Use letters, numbers and spaces in tags',
+  });
+export const storeTagsSchema = z
+  .array(storeTagSchema)
+  .max(8, { error: 'Up to 8 tags' })
+  .transform((tags) =>
+    tags.filter((t, i) => tags.findIndex((o) => o.toLowerCase() === t.toLowerCase()) === i),
+  );
+export const MAX_STORE_TAGS = 8;
+
 export const storeTrackingSchema = z.object({ metaPixelId: metaPixelIdSchema });
 export type StoreTracking = z.infer<typeof storeTrackingSchema>;
 
@@ -86,6 +106,8 @@ export const storeSettingsSchema = z.object({
   pages: storePagesSchema,
   /** Ad and analytics tags the storefront loads, after the shopper agrees. */
   tracking: storeTrackingSchema.default({ metaPixelId: null }),
+  /** Describe the store; used for its generated banner picture. */
+  tags: storeTagsSchema.default([]),
 });
 export type StoreSettings = z.infer<typeof storeSettingsSchema>;
 
@@ -123,6 +145,7 @@ export function createDefaultSettings(language: string, storeName: string): Stor
     payments: { cashOnDelivery: true, stripe: false },
     wilayaDelivery: {},
     tracking: { metaPixelId: null },
+    tags: [],
     pages: {
       about: page(pages.aboutTitle, pages.aboutBody),
       terms: page(pages.termsTitle, pages.termsBody),

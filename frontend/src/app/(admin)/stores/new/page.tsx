@@ -16,7 +16,7 @@ export default async function NewStorePage() {
     '/api/stores/design-capabilities',
   )
     .then((r) => r.data)
-    .catch(() => ({ ai: false, provider: 'none', url: false, figma: false }));
+    .catch(() => ({ ai: false, provider: 'none', url: false, figma: false, banner: false }));
   const sheets = await serverFetch<ApiSuccess<SheetCapabilities>>('/api/stores/sheet-capabilities')
     .then((r) => r.data)
     .catch(() => ({ available: false, serviceAccountEmail: null }));

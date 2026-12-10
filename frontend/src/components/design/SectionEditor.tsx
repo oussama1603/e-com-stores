@@ -6,11 +6,15 @@ import {
   type ThemeSection,
   type ThemeSectionOf,
 } from '@multistore/shared';
-import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import type { ApiSuccess, BannerResult } from '@multistore/shared';
+import { ImagePlus, Loader2, Trash2, WandSparkles } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode } from 'react';
+import { TagInput } from '@/components/ui/TagInput';
+import { api } from '@/lib/api-client';
 import { errorMessage } from '@/lib/api-error';
 import { checkImageFile, uploadBrandingImage } from '@/lib/branding';
 import { cn } from '@/lib/cn';
+import { useBannerTools } from './BannerContext';
 
 const inputClass =
   'w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 shadow-xs transition-[border-color,box-shadow] duration-150 placeholder:text-slate-400 hover:border-slate-300 focus:border-violet-500 focus:ring-3 focus:ring-violet-100 focus:outline-none';
@@ -109,7 +113,26 @@ function HeroImage({
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
+  const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const banner = useBannerTools();
+
+  async function generate() {
+    setError(null);
+    if (banner.tags.length === 0) return setError('Add at least one tag first.');
+    setGenerating(true);
+    try {
+      const { data } = await api.post<ApiSuccess<BannerResult>>(
+        `/api/stores/${encodeURIComponent(storeId)}/design/banner`,
+        { tags: banner.tags },
+      );
+      onChange(data.image);
+    } catch (err) {
+      setError(errorMessage(err, 'The picture could not be made. Please try again.'));
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   async function upload(file: File) {
     setError(null);
@@ -182,6 +205,27 @@ function HeroImage({
           Without an image, the hero shows your product photos.
         </p>
       )}
+      {banner.available ? (
+        <div className="mt-3 flex flex-col gap-2 rounded-lg border border-slate-200 bg-slate-50 p-3">
+          <TagInput
+            label="Make a picture with AI"
+            value={banner.tags}
+            onChange={banner.setTags}
+            placeholder="clothes, streetwear..."
+            hint="Words that describe your store. The picture has no text."
+            disabled={generating}
+          />
+          <button
+            type="button"
+            disabled={generating || busy}
+            onClick={() => void generate()}
+            className="inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 self-start rounded-md border-0 bg-violet-600 px-3 text-xs font-medium text-white hover:bg-violet-700 disabled:opacity-60 [&>svg]:size-3.5"
+          >
+            {generating ? <Loader2 className="animate-spin" /> : <WandSparkles />}
+            {generating ? 'Making the picture' : 'Generate picture'}
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 }

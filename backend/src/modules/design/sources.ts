@@ -44,16 +44,28 @@ export function fromUpload(file: { buffer: Buffer; originalname: string }): Desi
 /* Website screenshot */
 
 type PlaywrightModule = typeof Playwright;
-let playwright: PlaywrightModule | null | undefined;
+let playwright: PlaywrightModule | null = null;
+let lastFailedCheck = 0;
 
+/**
+ * Playwright with an installed Chromium. A success is kept; a failure is
+ * checked again after a minute, so one hiccup (a restart, a busy disk) does
+ * not turn website screenshots off until the server restarts.
+ */
 async function loadPlaywright(): Promise<PlaywrightModule | null> {
-  if (playwright !== undefined) return playwright;
+  if (playwright) return playwright;
+  if (Date.now() - lastFailedCheck < 60_000) return null;
   try {
     const mod = await import('playwright');
-    playwright = existsSync(mod.chromium.executablePath()) ? mod : null;
-  } catch {
-    playwright = null;
+    if (existsSync(mod.chromium.executablePath())) playwright = mod;
+    else
+      logger.warn(
+        'Website screenshots: Chromium is not installed (npx playwright install chromium)',
+      );
+  } catch (error) {
+    logger.warn({ err: error }, 'Website screenshots: Playwright could not be loaded');
   }
+  if (!playwright) lastFailedCheck = Date.now();
   return playwright;
 }
 

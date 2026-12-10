@@ -517,6 +517,24 @@ Logo and section images must be files uploaded to the same store (`branding/<sto
 `products/<storeId>/`). The API builds their URLs from the storage key, so a theme or logo can
 never point at an outside address.
 
+### Banner pictures from tags
+
+On **Create store**, owners type a few tags (up to 8, such as `clothes`, `streetwear`, a brand
+name) and can tick "Generate a banner picture from my tags". Once the store exists, the server
+asks Cloudflare Workers AI (`CLOUDFLARE_IMAGE_MODEL`, FLUX.1 schnell by default) for a picture,
+saves it in the store's branding folder and puts it in the home page banner, as a full-width light
+banner. The picture never contains text; the store name is the banner's heading. If it fails, the
+store is still created and the owner can try again.
+
+In the **Design** tab, the banner section has **Generate picture** with the same tags, which
+puts a new picture in the draft. Tags are saved in the store settings (`settings.tags`).
+
+- API: `POST /api/stores/:storeId/design/banner` with `{ tags, apply }` (5 per owner every 10
+  minutes in production).
+- Setup: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (a token with the Workers AI
+  permission) in `backend/.env`. Without them the option is shown as not set up.
+- Code: `backend/src/modules/design/banner.ts`.
+
 ### Meta Pixel
 
 Owners can add a Meta (Facebook) Pixel ID when creating a store or later in **Settings → Meta

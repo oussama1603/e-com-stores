@@ -182,6 +182,7 @@ export async function createStore(ownerId: string, input: CreateStoreInput): Pro
               ? { wilayaDelivery: toWilayaOverrides(input.wilayaRates) }
               : {}),
             tracking: { metaPixelId: input.metaPixelId ?? null },
+            tags: input.tags ?? [],
           },
           shippingMethods: { create: blueprint.shippingMethods },
           ...(sheet ? { orderSheet: { create: sheet } } : {}),

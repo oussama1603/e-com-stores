@@ -1,5 +1,6 @@
 'use client';
 
+import { BannerContext } from './BannerContext';
 import {
   DESIGN_ERROR_CODES,
   type ApiSuccess,
@@ -16,7 +17,7 @@ import {
   WandSparkles,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Alert } from '@/components/ui/Alert';
 import { Button } from '@/components/ui/Button';
@@ -196,6 +197,11 @@ export function DesignStudio({
   const toast = useToast();
   const base = `/api/stores/${encodeURIComponent(storeId)}/design`;
   const caps = initial.capabilities;
+  const [tags, setTags] = useState<string[]>(initial.tags);
+  const bannerTools = useMemo(
+    () => ({ available: caps.banner, tags, setTags }),
+    [caps.banner, tags],
+  );
 
   const [draft, setDraft] = useState<StoreTheme | null>(initial.draft);
   const [token, setToken] = useState<string | null>(initial.previewToken);
@@ -316,136 +322,138 @@ export function DesignStudio({
   const unavailable = sourceUnavailable(source, caps);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-6 xl:grid-cols-[400px_minmax(0,1fr)] xl:items-start">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card
-            index={0}
-            icon={<WandSparkles />}
-            title={draft ? 'Generate again' : 'Design from a reference'}
-            description="Show the AI a design you like. It picks colors, fonts and a layout for your store."
-          >
-            {!caps.ai ? (
-              <Alert tone="info" title="AI design is not set up">
-                Add a GEMINI_API_KEY to the server&apos;s environment to use it. Your store works
-                with its current design in the meantime, and you can still adjust it by hand.
-              </Alert>
-            ) : generating ? (
-              <GeneratingState kind={source.kind} />
-            ) : (
-              <div className="flex flex-col gap-4">
-                {generateError ? (
-                  isBusy(generateError) ? (
-                    <Alert tone="warning" title="AI design is busy, try again in a minute">
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          icon={<RotateCcw className="size-3.5" />}
-                          onClick={() => void generate()}
-                        >
-                          Try again
-                        </Button>
-                        <Button size="sm" variant="ghost" onClick={() => setGenerateError(null)}>
-                          Keep the current design
-                        </Button>
-                      </div>
-                    </Alert>
-                  ) : (
-                    <Alert tone="error">{errorMessage(generateError)}</Alert>
-                  )
-                ) : null}
-                <SourcePicker
-                  value={source}
-                  onChange={(value) => {
-                    setSource(value);
-                    setSourceError(undefined);
-                  }}
-                  capabilities={caps}
-                  error={sourceError}
-                />
-                <Button
-                  icon={<WandSparkles className="size-4" />}
-                  disabled={unavailable}
-                  onClick={() => void generate()}
-                >
-                  {draft ? 'Generate a new draft' : 'Generate design'}
-                </Button>
-              </div>
-            )}
-          </Card>
-
-          {draft ? (
+    <BannerContext.Provider value={bannerTools}>
+      <div className="flex flex-col gap-6">
+        <div className="grid gap-6 xl:grid-cols-[400px_minmax(0,1fr)] xl:items-start">
+          <div className="flex min-w-0 flex-col gap-6">
             <Card
-              index={2}
-              icon={<Palette />}
-              title="Adjust the draft"
-              description="Changes are saved to the draft and shown in the preview."
+              index={0}
+              icon={<WandSparkles />}
+              title={draft ? 'Generate again' : 'Design from a reference'}
+              description="Show the AI a design you like. It picks colors, fonts and a layout for your store."
             >
-              <ThemeAdjustments
-                theme={draft}
-                onChange={adjust}
-                storeId={storeId}
-                storeName={storeName}
-                language={language}
-              />
+              {!caps.ai ? (
+                <Alert tone="info" title="AI design is not set up">
+                  Add a GEMINI_API_KEY to the server&apos;s environment to use it. Your store works
+                  with its current design in the meantime, and you can still adjust it by hand.
+                </Alert>
+              ) : generating ? (
+                <GeneratingState kind={source.kind} />
+              ) : (
+                <div className="flex flex-col gap-4">
+                  {generateError ? (
+                    isBusy(generateError) ? (
+                      <Alert tone="warning" title="AI design is busy, try again in a minute">
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            icon={<RotateCcw className="size-3.5" />}
+                            onClick={() => void generate()}
+                          >
+                            Try again
+                          </Button>
+                          <Button size="sm" variant="ghost" onClick={() => setGenerateError(null)}>
+                            Keep the current design
+                          </Button>
+                        </div>
+                      </Alert>
+                    ) : (
+                      <Alert tone="error">{errorMessage(generateError)}</Alert>
+                    )
+                  ) : null}
+                  <SourcePicker
+                    value={source}
+                    onChange={(value) => {
+                      setSource(value);
+                      setSourceError(undefined);
+                    }}
+                    capabilities={caps}
+                    error={sourceError}
+                  />
+                  <Button
+                    icon={<WandSparkles className="size-4" />}
+                    disabled={unavailable}
+                    onClick={() => void generate()}
+                  >
+                    {draft ? 'Generate a new draft' : 'Generate design'}
+                  </Button>
+                </div>
+              )}
             </Card>
-          ) : (
-            <Card
-              index={2}
-              icon={<Palette />}
-              title="Adjust by hand"
-              description="Make a draft of the live design to change colors, fonts, sections, texts and images."
-            >
-              <Button
-                variant="outline"
-                disabled={generating}
-                onClick={() => void startManualDraft()}
+
+            {draft ? (
+              <Card
+                index={2}
+                icon={<Palette />}
+                title="Adjust the draft"
+                description="Changes are saved to the draft and shown in the preview."
               >
-                Start a draft
-              </Button>
-            </Card>
-          )}
+                <ThemeAdjustments
+                  theme={draft}
+                  onChange={adjust}
+                  storeId={storeId}
+                  storeName={storeName}
+                  language={language}
+                />
+              </Card>
+            ) : (
+              <Card
+                index={2}
+                icon={<Palette />}
+                title="Adjust by hand"
+                description="Make a draft of the live design to change colors, fonts, sections, texts and images."
+              >
+                <Button
+                  variant="outline"
+                  disabled={generating}
+                  onClick={() => void startManualDraft()}
+                >
+                  Start a draft
+                </Button>
+              </Card>
+            )}
+          </div>
+
+          <div className="min-w-0 xl:sticky xl:top-24">
+            <Preview slug={slug} token={token} version={version} summary={summary} />
+          </div>
         </div>
 
-        <div className="min-w-0 xl:sticky xl:top-24">
-          <Preview slug={slug} token={token} version={version} summary={summary} />
-        </div>
+        {draft ? (
+          <div className="enter-up sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-white/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+            <p className="me-auto text-sm text-slate-500" aria-live="polite">
+              {saving === 'saving'
+                ? 'Saving the draft'
+                : saving === 'error'
+                  ? 'The last change could not be saved. Try again.'
+                  : 'Draft saved. Customers still see the live design.'}
+            </p>
+            <Button variant="outline" onClick={() => setConfirmDiscard(true)} disabled={publishing}>
+              Discard draft
+            </Button>
+            <Button
+              icon={<Upload className="size-4" />}
+              loading={publishing}
+              disabled={saving === 'saving'}
+              onClick={() => void publish()}
+            >
+              Publish design
+            </Button>
+          </div>
+        ) : null}
+
+        <ConfirmDialog
+          show={confirmDiscard}
+          onHide={() => setConfirmDiscard(false)}
+          title="Discard this draft?"
+          confirmLabel="Discard draft"
+          onConfirm={discard}
+        >
+          The draft and its changes are deleted. The live design stays as it is.
+        </ConfirmDialog>
       </div>
-
-      {draft ? (
-        <div className="enter-up sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-slate-200 bg-white/95 px-4 py-4 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          <p className="me-auto text-sm text-slate-500" aria-live="polite">
-            {saving === 'saving'
-              ? 'Saving the draft'
-              : saving === 'error'
-                ? 'The last change could not be saved. Try again.'
-                : 'Draft saved. Customers still see the live design.'}
-          </p>
-          <Button variant="outline" onClick={() => setConfirmDiscard(true)} disabled={publishing}>
-            Discard draft
-          </Button>
-          <Button
-            icon={<Upload className="size-4" />}
-            loading={publishing}
-            disabled={saving === 'saving'}
-            onClick={() => void publish()}
-          >
-            Publish design
-          </Button>
-        </div>
-      ) : null}
-
-      <ConfirmDialog
-        show={confirmDiscard}
-        onHide={() => setConfirmDiscard(false)}
-        title="Discard this draft?"
-        confirmLabel="Discard draft"
-        onConfirm={discard}
-      >
-        The draft and its changes are deleted. The live design stays as it is.
-      </ConfirmDialog>
-    </div>
+    </BannerContext.Provider>
   );
 }
 

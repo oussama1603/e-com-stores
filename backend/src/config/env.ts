@@ -33,6 +33,18 @@ const envSchema = z.object({
     .trim()
     .optional()
     .transform((v) => v || undefined),
+  /** Cloudflare Workers AI makes the banner pictures (account ID and API token). */
+  CLOUDFLARE_ACCOUNT_ID: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
+  CLOUDFLARE_API_TOKEN: z
+    .string()
+    .trim()
+    .optional()
+    .transform((v) => v || undefined),
+  CLOUDFLARE_IMAGE_MODEL: z.string().trim().default('@cf/black-forest-labs/flux-1-schnell'),
   FIGMA_ACCESS_TOKEN: z
     .string()
     .trim()

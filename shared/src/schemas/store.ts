@@ -10,7 +10,7 @@ import {
 import { paginationQuerySchema } from './common.js';
 import { spreadsheetUrlSchema } from './order-sheet.js';
 import { wilayaRatesSchema } from './shipping.js';
-import { metaPixelIdSchema } from './store-settings.js';
+import { metaPixelIdSchema, storeTagsSchema } from './store-settings.js';
 
 export const languageSchema = z.enum(LANGUAGE_CODES, { error: 'Choose a supported language' });
 export const storeStatusSchema = z.enum(STORE_STATUSES);
@@ -37,6 +37,8 @@ export const createStoreSchema = z
     orderSheetUrl: spreadsheetUrlSchema.optional(),
     /** Optional Meta Pixel ID; also editable later in Settings. */
     metaPixelId: metaPixelIdSchema.optional(),
+    /** Words describing the store, for its banner picture. */
+    tags: storeTagsSchema.optional(),
   })
   .superRefine((value, ctx) => {
     const currency = value.currency || getDefaultCurrency(value.language);

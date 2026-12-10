@@ -1,6 +1,7 @@
 import {
   applyAiDesign,
   DESIGN_ERROR_CODES,
+  parseStoreSettings,
   parseStoreTheme,
   storeThemeSchema,
   type DesignCapabilities,
@@ -16,6 +17,7 @@ import { storage } from '../../storage/index.js';
 import { HttpError } from '../../utils/http-error.js';
 import { isStoreImageKey } from '../../utils/store-images.js';
 import { AiBusyError, designAI } from './providers/index.js';
+import { bannerAvailable } from './banner.js';
 import { figmaAvailable, websiteScreenshotsAvailable, type DesignImage } from './sources.js';
 
 export async function getCapabilities(): Promise<DesignCapabilities> {
@@ -24,6 +26,7 @@ export async function getCapabilities(): Promise<DesignCapabilities> {
     provider: designAI.name,
     url: await websiteScreenshotsAvailable(),
     figma: figmaAvailable(),
+    banner: bannerAvailable(),
   };
 }
 
@@ -40,6 +43,7 @@ export async function getDesignState(store: Store): Promise<DesignState> {
     draft,
     previewToken: draft ? signThemePreview(store.id) : null,
     capabilities: await getCapabilities(),
+    tags: parseStoreSettings(store.settings, store.language, store.name).tags,
   };
 }
 

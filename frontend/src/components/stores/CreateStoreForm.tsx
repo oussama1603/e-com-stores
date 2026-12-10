@@ -30,6 +30,7 @@ import {
   Target,
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { TagInput } from '@/components/ui/TagInput';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -148,6 +149,9 @@ export function CreateStoreForm({
   const [formError, setFormError] = useState<string | null>(null);
   const [useReference, setUseReference] = useState(false);
   const [useSheet, setUseSheet] = useState(false);
+  const [tags, setTags] = useState<string[]>([]);
+  const [makeBanner, setMakeBanner] = useState(capabilities.banner);
+  const [bannerPending, setBannerPending] = useState(false);
   const [source, setSource] = useState<SourceDraft>(EMPTY_SOURCE);
   const [sourceError, setSourceError] = useState<string>();
   const {
@@ -187,8 +191,22 @@ export function CreateStoreForm({
         ...values,
         wilayaRates: wilayaDelivery ? values.wilayaRates : undefined,
         orderSheetUrl: useSheet ? values.orderSheetUrl : undefined,
+        tags,
       };
       const { data: store } = await api.post<ApiSuccess<StoreDetail>>('/api/stores', body);
+      // The banner picture is made once the store exists; if it fails the store
+      // keeps its default banner and the owner can try again in the Design tab.
+      if (makeBanner && capabilities.banner && tags.length > 0) {
+        setBannerPending(true);
+        try {
+          await api.post(`/api/stores/${store.id}/design/banner`, { tags, apply: true });
+        } catch {
+          toast.info(
+            'No banner picture yet',
+            'Your store is ready. Make the picture again from the Design tab.',
+          );
+        }
+      }
       if (referenceCheck) {
         // The store exists now with the default template; the AI design follows
         // on the Design tab, and a failed AI call cannot undo the store.
@@ -419,6 +437,46 @@ export function CreateStoreForm({
         </Section>
 
         <Section
+          title="Banner picture"
+          description="Describe your store in a few words and AI makes the picture for the top of your home page."
+        >
+          <div className="flex flex-col gap-4">
+            <TagInput
+              label="Tags"
+              value={tags}
+              onChange={setTags}
+              placeholder="clothes, streetwear, summer..."
+              hint="Press Enter after each word, up to 8. The picture has no text: your store name is shown on it."
+              disabled={busy}
+            />
+            <label
+              className={cn(
+                'flex items-start gap-3 text-sm',
+                capabilities.banner ? 'cursor-pointer' : 'cursor-not-allowed opacity-60',
+              )}
+            >
+              <input
+                type="checkbox"
+                checked={makeBanner && capabilities.banner}
+                disabled={!capabilities.banner || busy}
+                onChange={(e) => setMakeBanner(e.target.checked)}
+                className="mt-0.5 size-4 accent-violet-600"
+              />
+              <span>
+                <span className="block font-medium text-slate-900">
+                  Generate a banner picture from my tags
+                </span>
+                <span className="block text-slate-500">
+                  {capabilities.banner
+                    ? 'Takes about 10 seconds after the store is created. You can make a new one anytime in the Design tab.'
+                    : 'Needs CLOUDFLARE_ACCOUNT_ID and CLOUDFLARE_API_TOKEN on the server. Your tags are still saved.'}
+                </span>
+              </span>
+            </label>
+          </div>
+        </Section>
+
+        <Section
           title="Meta Pixel"
           description="Optional. Measures your Facebook and Instagram ads: page views, products viewed, add to cart, checkout and purchases."
         >
@@ -541,7 +599,11 @@ export function CreateStoreForm({
           loading={busy}
           disabled={useReference && sourceUnavailable(source, capabilities)}
         >
-          {busy ? 'Creating your store' : 'Create store'}
+          {bannerPending
+            ? 'Making your banner picture'
+            : busy
+              ? 'Creating your store'
+              : 'Create store'}
         </Button>
       </div>
     </form>
