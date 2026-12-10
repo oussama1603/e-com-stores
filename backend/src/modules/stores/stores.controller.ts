@@ -1,6 +1,7 @@
 import {
   storeListQuerySchema,
   type CreateStoreInput,
+  type CustomDomainInput,
   type StoreLogoInput,
   type UpdateStoreSettingsInput,
   type UpdateStoreInput,
@@ -37,6 +38,11 @@ export async function updateSettings(req: Request, res: Response): Promise<void>
 export async function setLogo(req: Request, res: Response): Promise<void> {
   const { storageKey } = req.body as StoreLogoInput;
   res.json({ data: await storesService.setStoreLogo(ownedStore(req), storageKey) });
+}
+
+export async function setDomain(req: Request, res: Response): Promise<void> {
+  const { domain } = req.body as CustomDomainInput;
+  res.json({ data: await storesService.setCustomDomain(ownedStore(req), domain) });
 }
 
 export async function removeLogo(req: Request, res: Response): Promise<void> {

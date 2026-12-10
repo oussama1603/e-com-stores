@@ -10,6 +10,7 @@ import { StorefrontProvider } from '@/components/storefront/StorefrontProvider';
 import { themeStyle } from '@/components/storefront/theme-style';
 import { PageTransition } from '@/components/ui/PageTransition';
 import { cn } from '@/lib/cn';
+import { storePublicUrl } from '@/lib/storefront';
 import { getStorefront } from '@/lib/storefront-api';
 
 type Params = { params: Promise<{ slug: string }> };
@@ -17,8 +18,16 @@ type Params = { params: Promise<{ slug: string }> };
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { store, messages } = await getStorefront((await params).slug);
   return {
+    // Relative canonical and image URLs resolve against the store's preferred address.
+    metadataBase: new URL(storePublicUrl(store)),
     title: { absolute: store.name, template: `%s | ${store.name}` },
     description: messages.home.heroSubtitle,
+    openGraph: {
+      type: 'website',
+      siteName: store.name,
+      locale: store.language,
+      ...(store.logoUrl ? { images: [{ url: store.logoUrl, alt: store.name }] } : {}),
+    },
   };
 }
 
@@ -27,7 +36,7 @@ export default async function StorefrontLayout({
   children,
 }: Params & { children: ReactNode }) {
   const sf = await getStorefront((await params).slug);
-  const { store, messages, basePath } = sf;
+  const { store, messages, basePath, address } = sf;
 
   return (
     <div
@@ -40,7 +49,7 @@ export default async function StorefrontLayout({
       )}
     >
       {store.preview ? <PreviewBar exitHref={`/store/${store.slug}?preview=off`} /> : null}
-      <StorefrontProvider store={store} messages={messages} basePath={basePath}>
+      <StorefrontProvider store={store} messages={messages} basePath={basePath} address={address}>
         {store.status === 'INACTIVE' ? (
           <ClosedStore store={store} messages={messages} />
         ) : (

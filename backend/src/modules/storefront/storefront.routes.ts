@@ -18,7 +18,9 @@ import * as service from './storefront.service.js';
  * Public storefront API, mounted at /api/storefront. No session is needed.
  *
  *   GET  /stores/:key?by=slug|subdomain   store, theme and checkout options
+ *   GET  /domains/:host                   the store connected to a custom domain
  *   GET  /:slug/categories
+ *   GET  /:slug/sitemap                   product and category slugs for sitemap.xml
  *   GET  /:slug/products                  search, category, sort, inStock, page
  *   GET  /:slug/products/:productSlug     product and related products
  *   GET  /:slug/pages/:page               footer page text
@@ -39,6 +41,18 @@ storefrontRouter.get('/stores/:key', async (req, res) => {
   // A draft depends on who asks: never let a shared cache keep it.
   if (preview) res.set('Cache-Control', 'private, no-store');
   res.json({ data: await service.resolveStore(key, by, preview) });
+});
+
+// Used by the frontend proxy to route a custom domain to its store.
+storefrontRouter.get('/domains/:host', async (req, res) => {
+  const host = z.string().trim().toLowerCase().min(1).max(253).parse(req.params.host);
+  const store = await prisma.store.findUnique({
+    where: { customDomain: host },
+    select: { subdomain: true },
+  });
+  if (!store) throw HttpError.notFound('No store uses this domain');
+  res.set('Cache-Control', 'public, max-age=60');
+  res.json({ data: { subdomain: store.subdomain } });
 });
 
 /** Loads the store named by :slug. Closed stores answer 403 so the storefront shows its closed page. */
@@ -62,6 +76,10 @@ function publicStore(req: Request): Store {
 }
 
 const slugParam = z.string().trim().min(1).max(160);
+
+storefrontRouter.get('/:slug/sitemap', loadPublicStore(), async (req, res) => {
+  res.json({ data: await service.getSitemap(publicStore(req)) });
+});
 
 storefrontRouter.get('/:slug/categories', loadPublicStore(), async (req, res) => {
   res.json({ data: await service.listCategories(publicStore(req).id) });

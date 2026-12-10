@@ -15,7 +15,6 @@ import {
   goToOrder,
   orderErrorMessage,
   PaymentOptions,
-  returnVia,
 } from './CheckoutParts';
 import { useStorefront } from './StorefrontProvider';
 import { useCartQuote } from './use-cart-quote';
@@ -29,7 +28,7 @@ import {
 
 /** Cart checkout for DZD stores: delivery per wilaya, at home or at the office. */
 export function WilayaCheckoutForm() {
-  const { store, messages, href, basePath } = useStorefront();
+  const { store, messages, href, address } = useStorefront();
   const { lines, ready, clear } = useCart();
   const router = useRouter();
   const m = messages.checkout;
@@ -72,7 +71,7 @@ export function WilayaCheckoutForm() {
         mode: 'wilaya',
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
         paymentMethod,
-        returnVia: returnVia(basePath),
+        returnVia: address,
         ...values,
       });
       setPlaced(true);

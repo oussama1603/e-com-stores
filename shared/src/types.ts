@@ -150,6 +150,8 @@ export interface StorefrontStore {
   name: string;
   slug: string;
   subdomain: string;
+  /** The owner's connected domain, preferred for links shared outside the store. */
+  customDomain: string | null;
   language: LanguageCode;
   currency: string;
   /** INACTIVE stores are shown as closed. */
@@ -461,4 +463,11 @@ export interface OwnerStats {
   series: SalesPoint[];
   stores: StoreSalesRow[];
   recentOrders: (AdminOrderSummary & { storeId: string; storeName: string })[];
+}
+
+/** GET /api/storefront/:slug/sitemap: what search engines may index. */
+export interface StorefrontSitemap {
+  products: { slug: string; updatedAt: string }[];
+  categories: { slug: string }[];
+  updatedAt: string;
 }

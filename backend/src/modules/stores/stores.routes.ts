@@ -1,5 +1,6 @@
 import {
   createStoreSchema,
+  customDomainSchema,
   statsQuerySchema,
   storeLogoSchema,
   updateStoreSchema,
@@ -63,6 +64,12 @@ storesRouter.put(
   controller.setLogo,
 );
 storesRouter.delete('/:storeId/logo', loadOwnedStore, controller.removeLogo);
+storesRouter.put(
+  '/:storeId/domain',
+  loadOwnedStore,
+  validateBody(customDomainSchema),
+  controller.setDomain,
+);
 // Dashboard figures of one store (?range=7d|30d|90d|12m).
 storesRouter.get('/:storeId/stats', loadOwnedStore, async (req, res) => {
   const { range } = statsQuerySchema.parse(req.query);

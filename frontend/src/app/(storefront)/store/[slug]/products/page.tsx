@@ -16,7 +16,7 @@ type Props = {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { messages } = await getStorefront((await params).slug);
-  return { title: messages.catalog.title };
+  return { title: messages.catalog.title, alternates: { canonical: '/products' } };
 }
 
 const FILTER_KEYS = ['q', 'category', 'sort', 'inStock', 'page'] as const;

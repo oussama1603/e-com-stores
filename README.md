@@ -86,6 +86,9 @@ on stock, and about three months of orders.
 | `npm run build`      | Production build of all three packages                            |
 | `npm start`          | Runs the production builds of the API and web app                 |
 | `npm run typecheck`  | Type-checks everything                                            |
+| `npm run lint`       | ESLint on all packages; fails on any warning                      |
+| `npm test`           | Builds `shared`, then runs the Vitest tests                       |
+| `npm run format`     | Formats the repository with Prettier                              |
 | `npm run db:migrate` | Creates and applies a new migration after editing `schema.prisma` |
 | `npm run db:deploy`  | Applies existing migrations (CI and production)                   |
 | `npm run db:seed`    | Loads the sample data                                             |
@@ -251,6 +254,23 @@ Every store answers on `<subdomain>.<STOREFRONT_ROOT_DOMAIN>`, with
 `<STOREFRONT_ROOT_DOMAIN>/store/<slug>` as a fallback. In development that is
 `http://<subdomain>.localhost:3000`; browsers resolve `*.localhost` on their own, so no hosts
 file is needed. Set `STOREFRONT_ROOT_DOMAIN` and `STOREFRONT_PROTOCOL` in `frontend/.env.local`.
+
+**Custom domains.** In **Settings → Custom domain** an owner connects a domain they own
+(`shop.yourbrand.com`). The card shows the DNS record to add: a `CNAME` from the domain to
+`<subdomain>.<STOREFRONT_ROOT_DOMAIN>` (for a bare domain, an `ALIAS`/`ANAME` record). When a
+request arrives on a host that is not the platform's, `frontend/src/proxy.ts` asks
+`GET /api/storefront/domains/:host` which store uses it (remembered for a minute) and serves that
+store; unknown hosts get the platform. A domain can be connected to one store only, and
+addresses on the platform domain are refused. Card payments return the shopper to the domain
+they paid from. To try one locally, send the host header:
+`curl -H "Host: shop.example.test:3000" http://localhost:3000/` after connecting
+`shop.example.test`, or add the name to your hosts file.
+
+**Search engines.** Every store has `/robots.txt` (cart, checkout and order pages excluded) and
+`/sitemap.xml` (home, catalogue, categories, every active product, contact and footer pages).
+Pages give a canonical address and share previews (`og:` tags, the product's first photo) on
+the store's preferred address: its custom domain if connected, otherwise its subdomain. The
+platform's own `robots.txt` keeps the admin pages out.
 
 ### Storefront
 
@@ -529,6 +549,41 @@ To add a language:
 3. Register the file in `shared/src/locales/index.ts`.
 4. If Stripe's payment page speaks it, add the code to `stripeLocale` in
    `backend/src/lib/stripe.ts`.
+
+## Tests and checks
+
+- **Tests** (`npm test`, Vitest): order status rules, checkout validation (including Algerian
+  phone numbers), the wilaya price file reader, custom domain rules, store image keys, the
+  private address guard of the AI designer and the dashboard time windows. They need no
+  database. Test files live in `src/__tests__/` of `shared` and `backend` and are left out of
+  the builds.
+- **Lint** (`npm run lint`): one `eslint.config.mjs` at the root with typescript-eslint, the
+  Next.js rules and React Hooks rules for the frontend.
+- **CI** (`.github/workflows/ci.yml`): every push to `main` and every pull request runs
+  formatting, lint, types, tests and the production builds of the API and web app.
+
+## Deploying
+
+1. **Database:** PostgreSQL. Run `npm run db:deploy` on each release to apply migrations.
+2. **API** (`backend`): `npm run build -w shared && npm run build -w backend`, then
+   `npm start -w backend`. Set every variable of `backend/.env.example`; in production at least
+   `NODE_ENV=production`, `DATABASE_URL`, a fresh random `JWT_SECRET`, `FRONTEND_URL`,
+   `STOREFRONT_ROOT_DOMAIN=yourdomain.com` and `STOREFRONT_PROTOCOL=https`. Optional:
+   `GEMINI_API_KEY`, `STRIPE_SECRET_KEY` with `STRIPE_WEBHOOK_SECRET` (webhook URL
+   `https://yourdomain.com/api/payments/stripe/webhook`) and `GOOGLE_SERVICE_ACCOUNT_KEY_FILE`.
+3. **Web app** (`frontend`): `npm run build -w frontend`, then `npm start -w frontend`, with
+   `BACKEND_URL` (where the API answers, reachable from the web server only), the same
+   `SESSION_COOKIE_NAME` as the API's `COOKIE_NAME`, and the same `STOREFRONT_ROOT_DOMAIN` and
+   `STOREFRONT_PROTOCOL` as the API.
+4. **DNS:** `yourdomain.com` and the wildcard `*.yourdomain.com` both point to the web app.
+   The HTTPS certificate must cover the wildcard (a DNS challenge with Let's Encrypt, or your
+   host's managed certificates). Custom domains need a certificate each: a proxy that issues
+   them on demand (Caddy's on-demand TLS, or your host's custom domain feature) is the usual
+   way.
+5. **Uploads:** `backend/uploads/` must be kept between releases (a volume), or switch
+   `STORAGE_DRIVER` to S3.
+
+Only the web app needs to be public: it forwards `/api` and `/uploads` to the API.
 
 ## File uploads
 

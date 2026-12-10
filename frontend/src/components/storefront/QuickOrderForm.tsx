@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { cn } from '@/lib/cn';
 import { storefrontClient } from '@/lib/storefront-client';
-import { goToOrder, orderErrorMessage, returnVia } from './CheckoutParts';
+import { goToOrder, orderErrorMessage } from './CheckoutParts';
 import { useStorefront } from './StorefrontProvider';
 import { headingFont, sfButton, sfCard } from './ui';
 import {
@@ -28,7 +28,7 @@ export function QuickOrderForm({
   product: StorefrontProduct;
   quantity: number;
 }) {
-  const { store, messages, href, money, basePath } = useStorefront();
+  const { store, messages, href, money, address } = useStorefront();
   const router = useRouter();
   const form = useWilayaForm();
   const { price } = useWilayaDelivery(form);
@@ -45,7 +45,7 @@ export function QuickOrderForm({
         mode: 'wilaya',
         items: [{ productId: product.id, quantity }],
         paymentMethod: store.payments.cashOnDelivery ? 'CASH_ON_DELIVERY' : 'CARD',
-        returnVia: returnVia(basePath),
+        returnVia: address,
         ...values,
       });
       setPlaced(true);

@@ -12,6 +12,7 @@ export * from './schemas/storefront.js';
 export * from './schemas/shipping.js';
 export * from './schemas/order-sheet.js';
 export * from './schemas/stats.js';
+export * from './schemas/domain.js';
 export * from './types.js';
 export * from './locales/index.js';
 export * from './utils/slug.js';

@@ -30,6 +30,7 @@ import {
   type StorefrontProduct,
   type StorefrontProductDetail,
   type StorefrontProductQuery,
+  type StorefrontSitemap,
   type StorefrontStore,
 } from '@multistore/shared';
 import { queueStoreExport } from '../order-sheets/order-sheets.service.js';
@@ -81,6 +82,7 @@ export async function resolveStore(
     name: store.name,
     slug: store.slug,
     subdomain: store.subdomain,
+    customDomain: store.customDomain,
     language: store.language as LanguageCode,
     currency: store.currency,
     status: store.status,
@@ -560,5 +562,27 @@ export async function getOrderConfirmation(
     subtotal: Number(order.subtotal.toString()),
     shippingCost: Number(order.shippingCost.toString()),
     total: Number(order.total.toString()),
+  };
+}
+
+/** Every page a search engine may index: active products and categories that have some. */
+export async function getSitemap(store: Store): Promise<StorefrontSitemap> {
+  const [products, categories] = await Promise.all([
+    prisma.product.findMany({
+      where: { storeId: store.id, status: 'ACTIVE' },
+      orderBy: { updatedAt: 'desc' },
+      take: 5000,
+      select: { slug: true, updatedAt: true },
+    }),
+    prisma.category.findMany({
+      where: { storeId: store.id, products: { some: { status: 'ACTIVE' } } },
+      orderBy: { name: 'asc' },
+      select: { slug: true },
+    }),
+  ]);
+  return {
+    products: products.map((p) => ({ slug: p.slug, updatedAt: p.updatedAt.toISOString() })),
+    categories,
+    updatedAt: store.updatedAt.toISOString(),
   };
 }

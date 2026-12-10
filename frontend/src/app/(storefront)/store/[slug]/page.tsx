@@ -1,5 +1,8 @@
+import type { Metadata } from 'next';
 import { HomeSections } from '@/components/storefront/HomeSections';
 import { fetchCategories, fetchProducts, getStorefront } from '@/lib/storefront-api';
+
+export const metadata: Metadata = { alternates: { canonical: '/' } };
 
 export default async function StoreHomePage({ params }: { params: Promise<{ slug: string }> }) {
   const sf = await getStorefront((await params).slug);

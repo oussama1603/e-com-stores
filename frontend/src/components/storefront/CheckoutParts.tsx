@@ -188,11 +188,6 @@ export function availablePayments(
   ];
 }
 
-/** Which storefront address the shopper is on, so Stripe sends them back to it. */
-export function returnVia(basePath: string): 'subdomain' | 'path' {
-  return basePath ? 'path' : 'subdomain';
-}
-
 /** After an order is placed: card orders go to the Stripe page, others to the confirmation. */
 export function goToOrder(
   order: PlacedOrder,

@@ -50,7 +50,11 @@ export type CartQuoteInput = z.infer<typeof cartQuoteSchema>;
 
 export const STOREFRONT_PAYMENT_METHODS = ['CASH_ON_DELIVERY', 'CARD'] as const;
 
-export const STOREFRONT_ADDRESS_KINDS = ['subdomain', 'path'] as const;
+/**
+ * How the shopper reached the store: its subdomain, the /store/<slug> path on
+ * the platform domain, or the owner's custom domain.
+ */
+export const STOREFRONT_ADDRESS_KINDS = ['subdomain', 'path', 'domain'] as const;
 export type StorefrontAddressKind = (typeof STOREFRONT_ADDRESS_KINDS)[number];
 export type StorefrontPaymentMethod = (typeof STOREFRONT_PAYMENT_METHODS)[number];
 

@@ -42,7 +42,8 @@ export function isCardAvailable(store: Store): boolean {
 /** The storefront address the shopper is using, as Stripe should send them back to it. */
 function storefrontBase(store: Store, via: StorefrontAddressKind): string {
   const root = `${env.STOREFRONT_PROTOCOL}://`;
-  return via === 'subdomain'
+  if (via === 'domain' && store.customDomain) return `${root}${store.customDomain}`;
+  return via === 'subdomain' || via === 'domain'
     ? `${root}${store.subdomain}.${env.STOREFRONT_ROOT_DOMAIN}`
     : `${root}${env.STOREFRONT_ROOT_DOMAIN}/store/${store.slug}`;
 }

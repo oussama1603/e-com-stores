@@ -19,7 +19,6 @@ import {
   goToOrder,
   orderErrorMessage,
   PaymentOptions,
-  returnVia,
 } from './CheckoutParts';
 import { useCartQuote } from './use-cart-quote';
 import { container, sfInput } from './ui';
@@ -68,7 +67,7 @@ function Field({
 }
 
 export function CheckoutForm() {
-  const { store, messages, href, money, basePath } = useStorefront();
+  const { store, messages, href, money, address } = useStorefront();
   const { lines, ready, clear } = useCart();
   const router = useRouter();
   const m = messages.checkout;
@@ -134,7 +133,7 @@ export function CheckoutForm() {
       const order = await storefrontClient.placeOrder(store.slug, {
         mode: 'standard',
         ...values,
-        returnVia: returnVia(basePath),
+        returnVia: address,
         items: lines.map((l) => ({ productId: l.productId, quantity: l.quantity })),
       });
       setPlaced(true);

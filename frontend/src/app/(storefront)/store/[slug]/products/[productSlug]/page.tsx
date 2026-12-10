@@ -18,7 +18,24 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { store } = await getStorefront(slug);
   if (store.status === 'INACTIVE') return {};
   const product = await fetchProduct(store, productSlug);
-  return { title: product.name, description: product.description.slice(0, 160) };
+  const description = product.description.replace(/\s+/g, ' ').trim().slice(0, 160);
+  const image = product.images[0]?.url;
+  return {
+    title: product.name,
+    description,
+    alternates: { canonical: `/products/${product.slug}` },
+    // A page's openGraph replaces the layout's, so the shared fields are repeated here.
+    openGraph: {
+      type: 'website',
+      siteName: store.name,
+      locale: store.language,
+      title: product.name,
+      description,
+      url: `/products/${product.slug}`,
+      ...(image ? { images: [{ url: image, alt: product.name }] } : {}),
+    },
+    twitter: { card: image ? 'summary_large_image' : 'summary' },
+  };
 }
 
 const crumb = 'text-(--sf-muted) no-underline hover:text-(--sf-primary) hover:no-underline';

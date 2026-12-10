@@ -2,10 +2,12 @@ import type { ApiSuccess, SheetCapabilities } from '@multistore/shared';
 import { OrderSheetCard } from '@/components/order-sheets/OrderSheetCard';
 import { StoreContactCard } from '@/components/stores/StoreContactCard';
 import { StoreDangerZone } from '@/components/stores/StoreDangerZone';
+import { StoreDomainCard } from '@/components/stores/StoreDomainCard';
 import { StoreLogoCard } from '@/components/stores/StoreLogoCard';
 import { StorePagesCard } from '@/components/stores/StorePagesCard';
 import { StoreSettingsForm } from '@/components/stores/StoreSettingsForm';
 import { serverFetch } from '@/lib/server-api';
+import { getStorefrontConfig } from '@/lib/storefront';
 import { getStore } from '@/lib/stores';
 
 export const metadata = { title: 'Settings' };
@@ -23,6 +25,9 @@ export default async function StoreSettingsPage({
       .catch(() => ({ available: false, serviceAccountEmail: null })),
   ]);
 
+  const { rootDomain, protocol } = getStorefrontConfig();
+  const dnsTarget = `${store.subdomain}.${rootDomain.replace(/:\d+$/, '')}`;
+
   return (
     <div className="flex max-w-4xl flex-col gap-6">
       {/*
@@ -33,6 +38,7 @@ export default async function StoreSettingsPage({
       <StoreSettingsForm store={store} />
       <StoreLogoCard store={store} />
       <StoreContactCard store={store} />
+      <StoreDomainCard store={store} dnsTarget={dnsTarget} protocol={protocol} />
       <StorePagesCard key={`pages-${store.language}`} store={store} />
       <OrderSheetCard
         key={`sheet-${store.updatedAt}-${store.orderSheet?.connectedAt ?? 'none'}-${store.orderSheet?.lastErrorAt ?? ''}`}

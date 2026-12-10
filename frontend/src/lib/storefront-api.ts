@@ -10,6 +10,8 @@ import {
   type StorefrontProduct,
   type StorefrontProductDetail,
   type StorefrontStore,
+  type StorefrontAddressKind,
+  type StorefrontSitemap,
 } from '@multistore/shared';
 import { cookies, headers } from 'next/headers';
 import { notFound } from 'next/navigation';
@@ -47,6 +49,8 @@ export interface Storefront {
    * "/store/<slug>" on the platform domain.
    */
   basePath: string;
+  /** How the shopper reached the store, so card payments return to the same address. */
+  address: StorefrontAddressKind;
 }
 
 /**
@@ -55,7 +59,10 @@ export interface Storefront {
  * the slug of the /store/<slug> address.
  */
 export const getStorefront = cache(async (key: string): Promise<Storefront> => {
-  const onSubdomain = (await headers()).get(STOREFRONT_HOST_HEADER) === 'subdomain';
+  const host = (await headers()).get(STOREFRONT_HOST_HEADER);
+  const address: StorefrontAddressKind = host === 'subdomain' || host === 'domain' ? host : 'path';
+  // On a subdomain or a custom domain, proxy.ts rewrote the request with the store's subdomain.
+  const onSubdomain = address !== 'path';
   const by = onSubdomain ? 'subdomain' : 'slug';
   // Only the preview cookie is passed on, never the visitor's other cookies.
   const previewToken = onSubdomain ? undefined : (await cookies()).get(THEME_PREVIEW_COOKIE)?.value;
@@ -69,6 +76,7 @@ export const getStorefront = cache(async (key: string): Promise<Storefront> => {
     store,
     messages: getMessages(store.language),
     basePath: onSubdomain ? '' : `/store/${store.slug}`,
+    address,
   };
 });
 
@@ -83,6 +91,12 @@ export function fetchCategories(store: StorefrontStore) {
 export function fetchProducts(store: StorefrontStore, params: URLSearchParams) {
   return storefrontFetch<Paginated<StorefrontProduct>>(
     path(store, `/products?${params.toString()}`),
+  );
+}
+
+export function fetchSitemap(store: StorefrontStore) {
+  return storefrontFetch<ApiSuccess<StorefrontSitemap>>(path(store, '/sitemap')).then(
+    (r) => r.data,
   );
 }
 

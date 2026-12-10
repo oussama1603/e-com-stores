@@ -21,6 +21,7 @@ import { prepareSheet, toOrderSheetInfo } from '../order-sheets/order-sheets.ser
 import { Prisma, type Store } from '../../generated/prisma/client.js';
 import { HttpError } from '../../utils/http-error.js';
 import { isStoreImageKey } from '../../utils/store-images.js';
+import { env } from '../../config/env.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { storage } from '../../storage/index.js';
@@ -261,6 +262,45 @@ export async function removeStoreLogo(current: Store): Promise<StoreDetail> {
     data: { logoStorageKey: null, logoUrl: null },
   });
   await deleteLogoFile(current);
+  return getStoreDetail(current.id);
+}
+
+/** The platform's own host name, without a port: "localhost" or "mydomain.com". */
+function platformHost(): string {
+  return env.STOREFRONT_ROOT_DOMAIN.toLowerCase().replace(/:\d+$/, '');
+}
+
+/**
+ * Connects the owner's own domain, or disconnects it with null. The domain must
+ * not be the platform's (stores already get <subdomain>.<platform domain> for
+ * free) and must not be used by another store.
+ */
+export async function setCustomDomain(current: Store, domain: string | null): Promise<StoreDetail> {
+  if (domain !== null) {
+    const platform = platformHost();
+    if (domain === platform || domain.endsWith(`.${platform}`)) {
+      const message = `Addresses on ${platform} are given by the platform. Enter a domain you own.`;
+      throw HttpError.badRequest(message, { domain: [message] });
+    }
+    const taken = await prisma.store.findFirst({
+      where: { customDomain: domain, NOT: { id: current.id } },
+      select: { id: true },
+    });
+    if (taken) {
+      const message = 'This domain is already connected to another store.';
+      throw new HttpError(409, message, 'DOMAIN_TAKEN', { domain: [message] });
+    }
+  }
+  try {
+    await prisma.store.update({ where: { id: current.id }, data: { customDomain: domain } });
+  } catch (error) {
+    // Two stores saving the same domain at once: the unique index decides.
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+      const message = 'This domain is already connected to another store.';
+      throw new HttpError(409, message, 'DOMAIN_TAKEN', { domain: [message] });
+    }
+    throw error;
+  }
   return getStoreDetail(current.id);
 }
 

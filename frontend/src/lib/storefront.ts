@@ -30,6 +30,17 @@ export function getStorefrontUrls(store: {
   return {
     primary: `${protocol}://${store.subdomain}.${rootDomain}`,
     fallback: `${protocol}://${rootDomain}/store/${store.slug}`,
-    custom: store.customDomain ? `https://${store.customDomain}` : null,
+    custom: store.customDomain ? `${protocol}://${store.customDomain}` : null,
   };
+}
+
+/**
+ * The address search engines and shared links should use: the connected
+ * custom domain, otherwise the store's subdomain.
+ */
+export function storePublicUrl(store: { subdomain: string; customDomain?: string | null }): string {
+  const { rootDomain, protocol } = getStorefrontConfig();
+  return store.customDomain
+    ? `${protocol}://${store.customDomain}`
+    : `${protocol}://${store.subdomain}.${rootDomain}`;
 }
