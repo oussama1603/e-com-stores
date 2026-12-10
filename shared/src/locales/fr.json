@@ -76,7 +76,11 @@
     "orderNowTitle": "Commandez maintenant, payez à la livraison",
     "confirmOrder": "Confirmer la commande",
     "chooseOption": "Choisissez : {option}",
-    "priceFrom": "À partir de {price}"
+    "priceFrom": "À partir de {price}",
+    "pack": "Pack",
+    "packContents": "Dans ce pack",
+    "youSave": "Vous économisez {amount}",
+    "inPacks": "Aussi dans un pack"
   },
   "cart": {
     "title": "Votre panier",

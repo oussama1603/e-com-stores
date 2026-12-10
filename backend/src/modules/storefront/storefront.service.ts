@@ -7,6 +7,8 @@ import { readSwatches } from '../products/products.service.js';
 import {
   getMessages,
   getWilaya,
+  packContentsLabel,
+  packStock,
   getWilayaRates,
   MAX_LINE_QUANTITY,
   usesWilayaDelivery,
@@ -29,6 +31,7 @@ import {
   type StorePageKey,
   type StorefrontCategory,
   type StorefrontPage,
+  type StorefrontPack,
   type StorefrontProduct,
   type StorefrontProductDetail,
   type StorefrontProductQuery,
@@ -41,6 +44,7 @@ import { type Prisma, type Store } from '../../generated/prisma/client.js';
 import { verifyThemePreview } from '../../lib/jwt.js';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../utils/http-error.js';
+import { syncPackStock, type PackContent } from '../../utils/stock.js';
 import { paginated, toSkipTake } from '../../utils/pagination.js';
 import { logger } from '../../lib/logger.js';
 import {
@@ -123,13 +127,53 @@ export function getPage(store: Store, key: string): StorefrontPage {
 
 /* Catalog */
 
+/** A pack's products, with what the shop shows of them. */
+const packItemsInclude = {
+  orderBy: { position: 'asc' },
+  include: {
+    product: {
+      select: {
+        name: true,
+        slug: true,
+        status: true,
+        price: true,
+        optionName: true,
+        option2Name: true,
+        images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
+      },
+    },
+    variant: true,
+  },
+} satisfies Prisma.Product$packItemsArgs;
+
 const productInclude = {
   category: { select: { slug: true, name: true } },
   images: { orderBy: { position: 'asc' }, select: { url: true } },
   variants: { orderBy: { position: 'asc' } },
+  packItems: packItemsInclude,
 } satisfies Prisma.ProductInclude;
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
+type PackItemRow = ProductRow['packItems'][number];
+
+const packItemLabel = (item: PackItemRow) =>
+  item.variant ? variantLabel(item.product, item.variant) : null;
+
+function toStorefrontPack(row: ProductRow): StorefrontPack | null {
+  if (!row.isPack) return null;
+  let regularCents = 0;
+  const items = row.packItems.map((item) => {
+    regularCents += toCents(item.variant?.price ?? item.product.price) * item.quantity;
+    return {
+      name: item.product.name,
+      slug: item.product.status === 'ACTIVE' ? item.product.slug : null,
+      variantLabel: packItemLabel(item),
+      quantity: item.quantity,
+      imageUrl: item.product.images[0]?.url ?? null,
+    };
+  });
+  return { items, regularPrice: fromCents(regularCents) };
+}
 
 function toStorefrontProduct(row: ProductRow): StorefrontProduct {
   const inStock = row.stock > 0;
@@ -156,6 +200,7 @@ function toStorefrontProduct(row: ProductRow): StorefrontProduct {
       inStock: v.stock > 0,
       maxQuantity: Math.min(v.stock, MAX_LINE_QUANTITY),
     })),
+    pack: toStorefrontPack(row),
   };
 }
 
@@ -220,7 +265,25 @@ export async function getProduct(
     take: 4,
   });
 
-  return { ...toStorefrontProduct(row), related: related.map(toStorefrontProduct) };
+  const inPacks = row.isPack
+    ? []
+    : await prisma.product.findMany({
+        where: {
+          storeId,
+          status: 'ACTIVE',
+          isPack: true,
+          packItems: { some: { productId: row.id } },
+        },
+        include: productInclude,
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+        take: 4,
+      });
+
+  return {
+    ...toStorefrontProduct(row),
+    related: related.map(toStorefrontProduct),
+    inPacks: inPacks.map(toStorefrontProduct),
+  };
 }
 
 /** Categories that have at least one active product. */
@@ -270,6 +333,8 @@ function mergeItems(items: CartQuoteInput['items']): MergedItem[] {
 interface PricedLine extends CartQuoteLine {
   sku: string | null;
   unitCents: number;
+  /** For a pack: the products one pack takes from stock. */
+  pack: (PackContent & { name: string; variantLabel: string | null })[] | null;
 }
 
 async function priceItems(
@@ -283,6 +348,13 @@ async function priceItems(
     include: {
       images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } },
       variants: true,
+      packItems: {
+        orderBy: { position: 'asc' },
+        include: {
+          product: { select: { name: true, stock: true, optionName: true, option2Name: true } },
+          variant: true,
+        },
+      },
     },
   });
   const byId = new Map(products.map((p) => [p.id, p]));
@@ -299,7 +371,18 @@ async function priceItems(
       ? (product.variants.find((v) => v.id === requestedVariant) ?? null)
       : null;
     const unitCents = toCents(variant?.price ?? product.price);
-    const stock = hasChoices ? (variant?.stock ?? 0) : product.stock;
+    // A pack's stock is worked out live from its products.
+    const pack = product.isPack
+      ? product.packItems.map((item) => ({
+          productId: item.productId,
+          variantId: item.variantId,
+          quantity: item.quantity,
+          name: item.product.name,
+          variantLabel: item.variant ? variantLabel(item.product, item.variant) : null,
+          stock: item.variant ? item.variant.stock : item.product.stock,
+        }))
+      : null;
+    const stock = pack ? packStock(pack) : hasChoices ? (variant?.stock ?? 0) : product.stock;
     const maxQuantity = Math.min(stock, MAX_LINE_QUANTITY);
     const unavailable =
       product.status !== 'ACTIVE' || stock <= 0 || (hasChoices && variant === null);
@@ -307,7 +390,12 @@ async function priceItems(
     lines.push({
       productId,
       variantId: variant?.id ?? (hasChoices ? requestedVariant : null),
-      variantLabel: variant ? variantLabel(product, variant) : null,
+      variantLabel: pack
+        ? packContentsLabel(pack)
+        : variant
+          ? variantLabel(product, variant)
+          : null,
+      pack: pack?.map(({ stock: _stock, ...content }) => content) ?? null,
       slug: product.slug,
       name: product.name,
       sku: product.sku,
@@ -458,7 +546,40 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
       );
     }
 
+    const cartChanged = () =>
+      new HttpError(
+        409,
+        'Some items in your cart changed. Review your cart and try again.',
+        'CART_CHANGED',
+      );
+    const touched = new Set<string>();
     for (const line of lines) {
+      // A pack takes each of its products from stock; its own stock is
+      // worked out again from theirs below.
+      if (line.pack) {
+        for (const content of line.pack) {
+          const quantity = content.quantity * line.quantity;
+          touched.add(content.productId);
+          if (content.variantId) {
+            const variantReserved = await tx.productVariant.updateMany({
+              where: {
+                id: content.variantId,
+                productId: content.productId,
+                stock: { gte: quantity },
+              },
+              data: { stock: { decrement: quantity } },
+            });
+            if (variantReserved.count === 0) throw cartChanged();
+          }
+          const reserved = await tx.product.updateMany({
+            where: { id: content.productId, storeId: store.id, stock: { gte: quantity } },
+            data: { stock: { decrement: quantity } },
+          });
+          if (reserved.count === 0) throw cartChanged();
+        }
+        continue;
+      }
+      touched.add(line.productId);
       // A chosen size or volume has its own stock, reserved first; the
       // product's stock (the total of its choices) follows.
       if (line.variantId) {
@@ -466,13 +587,7 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
           where: { id: line.variantId, productId: line.productId, stock: { gte: line.quantity } },
           data: { stock: { decrement: line.quantity } },
         });
-        if (variantReserved.count === 0) {
-          throw new HttpError(
-            409,
-            'Some items in your cart changed. Review your cart and try again.',
-            'CART_CHANGED',
-          );
-        }
+        if (variantReserved.count === 0) throw cartChanged();
       }
       const reserved = await tx.product.updateMany({
         where: {
@@ -483,14 +598,9 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
         },
         data: { stock: { decrement: line.quantity } },
       });
-      if (reserved.count === 0) {
-        throw new HttpError(
-          409,
-          'Some items in your cart changed. Review your cart and try again.',
-          'CART_CHANGED',
-        );
-      }
+      if (reserved.count === 0) throw cartChanged();
     }
+    await syncPackStock(tx, { productIds: [...touched] });
 
     const { orderCounter } = await tx.store.update({
       where: { id: store.id },
@@ -520,6 +630,15 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
             productName: l.name,
             variantId: l.variantId,
             variantLabel: l.variantLabel,
+            ...(l.pack
+              ? {
+                  packContents: l.pack.map((c) => ({
+                    productId: c.productId,
+                    variantId: c.variantId,
+                    quantity: c.quantity,
+                  })),
+                }
+              : {}),
             sku: l.sku,
             unitPrice: fromCents(l.unitCents).toFixed(2),
             quantity: l.quantity,

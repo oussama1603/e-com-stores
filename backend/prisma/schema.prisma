@@ -168,6 +168,9 @@ model Product {
   option2Name String?       @map("option2_name")
   /// Color dots for option values, such as { "Red": "#dc2626" }.
   swatches    Json?
+  /// A pack: sold as one product, made of other products of the store (PackItem).
+  /// Its stock is worked out from theirs (see utils/stock.ts).
+  isPack      Boolean       @default(false) @map("is_pack")
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
@@ -176,6 +179,8 @@ model Product {
   images     ProductImage[]
   variants   ProductVariant[]
   orderItems OrderItem[]
+  packItems  PackItem[]       @relation("PackContents")
+  inPacks    PackItem[]       @relation("PackComponent")
 
   @@unique([storeId, sku])
   @@unique([storeId, slug])
@@ -202,9 +207,30 @@ model ProductVariant {
 
   product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
   orderItems OrderItem[]
+  inPacks    PackItem[]
 
   @@index([productId, position])
   @@map("product_variants")
+}
+
+/// One product in a pack, such as "Naxos, 10 ml, x1". A product or choice that
+/// is in a pack cannot be deleted until it is taken out of the pack.
+model PackItem {
+  id        String  @id @default(cuid())
+  packId    String  @map("pack_id")
+  productId String  @map("product_id")
+  /// The choice (10 ml) for a product with choices; null otherwise.
+  variantId String? @map("variant_id")
+  quantity  Int     @default(1)
+  position  Int     @default(0)
+
+  pack    Product         @relation("PackContents", fields: [packId], references: [id], onDelete: Cascade)
+  product Product         @relation("PackComponent", fields: [productId], references: [id], onDelete: Restrict)
+  variant ProductVariant? @relation(fields: [variantId], references: [id], onDelete: Restrict)
+
+  @@index([packId, position])
+  @@index([productId])
+  @@map("pack_items")
 }
 
 model ProductImage {
@@ -267,6 +293,9 @@ model OrderItem {
   /// The chosen option ("Size: XL") as it was when ordered; null without options.
   variantId    String? @map("variant_id")
   variantLabel String? @map("variant_label")
+  /// For a pack: what was in it when ordered, so stock goes back to the right
+  /// products if the order is cancelled ([{ productId, variantId, quantity }]).
+  packContents Json?   @map("pack_contents")
   sku          String?
   unitPrice    Decimal @map("unit_price") @db.Decimal(12, 2)
   quantity     Int

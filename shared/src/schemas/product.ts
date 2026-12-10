@@ -58,6 +58,22 @@ export function variantKey(variant: { label: string; label2?: string | null }): 
   return `${variant.label.trim().toLowerCase()}\u0000${(variant.label2 ?? '').trim().toLowerCase()}`;
 }
 
+/** Most products in one pack, and of one product in a pack. */
+export const MAX_PACK_ITEMS = 10;
+export const MAX_PACK_ITEM_QUANTITY = 20;
+
+/** One product of a pack: which product, which choice (10 ml) and how many. */
+export const packItemInputSchema = z.object({
+  productId: idSchema,
+  variantId: idSchema.nullish().transform((value) => value ?? null),
+  quantity: z
+    .number({ error: 'Enter a quantity' })
+    .int({ error: 'Must be a whole number' })
+    .min(1, { error: 'At least 1' })
+    .max(MAX_PACK_ITEM_QUANTITY, { error: `At most ${MAX_PACK_ITEM_QUANTITY}` }),
+});
+export type PackItemInput = z.infer<typeof packItemInputSchema>;
+
 export const productInputSchema = z
   .object({
     name: z
@@ -106,8 +122,44 @@ export const productInputSchema = z
       .array(productVariantInputSchema)
       .max(MAX_PRODUCT_VARIANTS, { error: `At most ${MAX_PRODUCT_VARIANTS} choices` })
       .default([]),
+    /** A pack sells other products of the store together, for its own price. */
+    isPack: z.boolean().default(false),
+    packItems: z
+      .array(packItemInputSchema)
+      .max(MAX_PACK_ITEMS, { error: `At most ${MAX_PACK_ITEMS} products in a pack` })
+      .default([]),
   })
   .superRefine((product, ctx) => {
+    if (product.isPack) {
+      if (product.variants.length > 0) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['variants'],
+          message: 'A pack has no options: its products have them',
+        });
+      }
+      const total = product.packItems.reduce((sum, item) => sum + item.quantity, 0);
+      if (total < 2) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['packItems'],
+          message: 'Put at least 2 items in the pack',
+        });
+      }
+      const seen = new Set<string>();
+      product.packItems.forEach((item, index) => {
+        const key = `${item.productId}:${item.variantId ?? ''}`;
+        if (seen.has(key)) {
+          ctx.addIssue({
+            code: 'custom',
+            path: ['packItems', index, 'productId'],
+            message: 'Already in the pack: change its quantity instead',
+          });
+        }
+        seen.add(key);
+      });
+      return;
+    }
     if (product.variants.length === 0) return;
     if (!product.optionName) {
       ctx.addIssue({
@@ -147,8 +199,19 @@ export const productInputSchema = z
   // With choices, the product's stock is the sum of theirs. Names and color
   // dots of options that are not used are dropped.
   .transform((product) => {
+    // A pack's stock is worked out from its products on the server.
+    if (product.isPack) {
+      return {
+        ...product,
+        stock: 0,
+        optionName: null,
+        option2Name: null,
+        swatches: {},
+        variants: [],
+      };
+    }
     if (product.variants.length === 0) {
-      return { ...product, optionName: null, option2Name: null, swatches: {} };
+      return { ...product, packItems: [], optionName: null, option2Name: null, swatches: {} };
     }
     const second = product.variants.some((v) => v.label2 !== null);
     const values = new Set(
@@ -156,6 +219,7 @@ export const productInputSchema = z
     );
     return {
       ...product,
+      packItems: [],
       option2Name: second ? product.option2Name : null,
       swatches: Object.fromEntries(
         Object.entries(product.swatches).filter(([value]) => values.has(value)),

@@ -23,6 +23,7 @@ import { cn } from '@/lib/cn';
 import { applyApiErrors } from '@/lib/form-errors';
 import { CategoryField } from './CategoryField';
 import { ImageUploader } from './ImageUploader';
+import { PackContents } from './PackContents';
 import { ProductOptions } from './ProductOptions';
 
 const DESCRIPTION_MAX = 5000;
@@ -47,7 +48,7 @@ function Section({
   );
 }
 
-function toFormValues(product?: Product): ProductFormValues {
+function toFormValues(product: Product | undefined, pack: boolean): ProductFormValues {
   if (!product) {
     return {
       name: '',
@@ -62,6 +63,8 @@ function toFormValues(product?: Product): ProductFormValues {
       option2Name: null,
       swatches: {},
       variants: [],
+      isPack: pack,
+      packItems: [],
     };
   }
   return {
@@ -83,6 +86,12 @@ function toFormValues(product?: Product): ProductFormValues {
       price,
       stock,
     })),
+    isPack: product.isPack,
+    packItems: product.packItems.map(({ productId, variantId, quantity }) => ({
+      productId,
+      variantId,
+      quantity,
+    })),
   };
 }
 
@@ -92,12 +101,17 @@ export function ProductForm({
   currency,
   categories,
   product,
+  pack = false,
 }: {
   storeId: string;
   currency: string;
   categories: Category[];
   product?: Product;
+  /** A new pack (editing knows from the product). */
+  pack?: boolean;
 }) {
+  const isPack = product ? product.isPack : pack;
+  const noun = isPack ? 'Pack' : 'Product';
   const router = useRouter();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
@@ -111,7 +125,7 @@ export function ProductForm({
     formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
   } = useForm<ProductFormValues, unknown, ProductInput>({
     resolver: zodResolver(productInputSchema),
-    defaultValues: toFormValues(product),
+    defaultValues: toFormValues(product, pack),
   });
 
   const descriptionLength = useWatch({ control, name: 'description' })?.length ?? 0;
@@ -125,10 +139,10 @@ export function ProductForm({
     try {
       if (product) {
         await api.put<ApiSuccess<Product>>(`/api/stores/${storeId}/products/${product.id}`, values);
-        toast.success('Product saved', `"${values.name}" was updated.`);
+        toast.success(`${noun} saved`, `"${values.name}" was updated.`);
       } else {
         await api.post<ApiSuccess<Product>>(`/api/stores/${storeId}/products`, values);
-        toast.success('Product added', `"${values.name}" was added to the catalog.`);
+        toast.success(`${noun} added`, `"${values.name}" was added to the catalog.`);
       }
       router.push(listHref);
       router.refresh();
@@ -146,6 +160,7 @@ export function ProductForm({
           'optionName',
           'option2Name',
           'variants',
+          'packItems',
         ]),
       );
       throw error;
@@ -224,18 +239,34 @@ export function ProductForm({
             />
           </Section>
 
-          <Section
-            title="Options"
-            description="Sizes, volumes or other choices, each with its own price and stock."
-          >
-            <ProductOptions
-              control={control}
-              register={register}
-              setValue={setValue}
-              errors={errors}
-              currency={currency}
-            />
-          </Section>
+          {isPack ? (
+            <Section
+              title="Products in this pack"
+              description="Products of your store sold together. Buying a pack takes each of them from stock."
+            >
+              <PackContents
+                storeId={storeId}
+                packId={product?.id ?? null}
+                control={control}
+                setValue={setValue}
+                errors={errors}
+                currency={currency}
+              />
+            </Section>
+          ) : (
+            <Section
+              title="Options"
+              description="Sizes, volumes or other choices, each with its own price and stock."
+            >
+              <ProductOptions
+                control={control}
+                register={register}
+                setValue={setValue}
+                errors={errors}
+                currency={currency}
+              />
+            </Section>
+          )}
         </div>
 
         <div className="flex flex-col gap-6">
@@ -276,11 +307,27 @@ export function ProductForm({
               step="0.01"
               min="0"
               placeholder="0.00"
-              hint={hasChoices ? 'Used for choices without a price of their own.' : undefined}
+              hint={
+                isPack
+                  ? 'What the whole pack costs.'
+                  : hasChoices
+                    ? 'Used for choices without a price of their own.'
+                    : undefined
+              }
               error={errors.price?.message}
               {...register('price', { valueAsNumber: true })}
             />
-            {hasChoices ? (
+            {isPack ? (
+              <TextField
+                key="pack-stock"
+                label="Stock"
+                icon={<Package />}
+                value={product ? product.stock : '–'}
+                readOnly
+                disabled
+                hint="Worked out from the stock of the products in the pack."
+              />
+            ) : hasChoices ? (
               <TextField
                 key="choices-stock"
                 label="Stock"
@@ -344,7 +391,7 @@ export function ProductForm({
           loading={isSubmitting || isSubmitSuccessful}
           disabled={Boolean(product) && !isDirty}
         >
-          {product ? 'Save product' : 'Add product'}
+          {product ? `Save ${noun.toLowerCase()}` : `Add ${noun.toLowerCase()}`}
         </Button>
       </div>
     </form>

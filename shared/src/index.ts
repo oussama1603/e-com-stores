@@ -20,4 +20,5 @@ export * from './utils/slug.js';
 export * from './utils/price.js';
 export * from './utils/variant.js';
 export * from './utils/visits.js';
+export * from './utils/pack.js';
 export * from './store-defaults.js';

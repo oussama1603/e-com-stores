@@ -8,7 +8,7 @@ import { ProductCard, ProductGrid } from '@/components/storefront/ProductCard';
 import { container, headingFont, sfButton } from '@/components/storefront/ui';
 import { cn } from '@/lib/cn';
 import { fetchCategories, fetchProducts, getStorefront } from '@/lib/storefront-api';
-import { formatCardPrice, storeHref } from '@/lib/storefront-format';
+import { formatCardPrice, formatRegularPrice, storeHref } from '@/lib/storefront-format';
 
 type Props = {
   params: Promise<{ slug: string }>;
@@ -98,6 +98,7 @@ export default async function CatalogPage({ params, searchParams }: Props) {
               messages={messages}
               href={storeHref(basePath, `/products/${product.slug}`)}
               price={formatCardPrice(product, store.currency, store.language)}
+              regularPrice={formatRegularPrice(product, store.currency, store.language)}
             />
           ))}
         </ProductGrid>

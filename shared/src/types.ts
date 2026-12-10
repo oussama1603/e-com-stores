@@ -132,8 +132,26 @@ export interface Product {
   swatches: Record<string, string>;
   /** The product's choices in order; empty when it has none. */
   variants: ProductVariant[];
+  /** A pack: sold as one, made of other products (its stock is worked out from theirs). */
+  isPack: boolean;
+  packItems: PackItem[];
   createdAt: string;
   updatedAt: string;
+}
+
+/** One product in a pack, with what the owner needs to see in the pack form. */
+export interface PackItem {
+  productId: string;
+  variantId: string | null;
+  quantity: number;
+  name: string;
+  /** "Volume: 10 ml" for a product with choices. */
+  variantLabel: string | null;
+  /** Price of one, without the pack discount. */
+  unitPrice: number;
+  imageUrl: string | null;
+  /** Stock of the product or of its choice. */
+  stock: number;
 }
 
 /** One choice of a product, such as a size or a bottle volume. */
@@ -232,6 +250,21 @@ export interface StorefrontProduct {
   swatches: Record<string, string>;
   /** The choices in order, each with its own price (the product's when it has none). */
   variants: StorefrontVariant[];
+  /** Set for a pack: what is in it and what it would cost bought one by one. */
+  pack: StorefrontPack | null;
+}
+
+export interface StorefrontPack {
+  items: {
+    name: string;
+    /** Null when the product is not on sale on its own (a draft), so it has no page. */
+    slug: string | null;
+    variantLabel: string | null;
+    quantity: number;
+    imageUrl: string | null;
+  }[];
+  /** The items' prices added up, before the pack price. */
+  regularPrice: number;
 }
 
 /** One choice of a product as shoppers see it. */
@@ -248,6 +281,8 @@ export interface StorefrontVariant {
 
 export interface StorefrontProductDetail extends StorefrontProduct {
   related: StorefrontProduct[];
+  /** Packs on sale that contain this product. */
+  inPacks: StorefrontProduct[];
 }
 
 export interface StorefrontPage {

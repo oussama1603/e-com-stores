@@ -4,13 +4,18 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AddToCart } from '@/components/storefront/AddToCart';
 import { PixelEvent } from '@/components/storefront/MetaPixel';
-import { ProductCard, ProductGrid } from '@/components/storefront/ProductCard';
+import { ProductCard, ProductGrid, ProductImage } from '@/components/storefront/ProductCard';
 import { ProductGallery } from '@/components/storefront/ProductGallery';
 import { container, headingFont } from '@/components/storefront/ui';
 import { cn } from '@/lib/cn';
 import { stagger } from '@/lib/motion';
 import { fetchProduct, getStorefront } from '@/lib/storefront-api';
-import { formatCardPrice, formatPrice, storeHref } from '@/lib/storefront-format';
+import {
+  formatCardPrice,
+  formatRegularPrice,
+  formatPrice,
+  storeHref,
+} from '@/lib/storefront-format';
 
 type Props = { params: Promise<{ slug: string; productSlug: string }> };
 
@@ -103,7 +108,15 @@ export default async function ProductPage({ params }: Props) {
 
       <div className="grid gap-10 md:grid-cols-2 lg:gap-16">
         <div className="enter-up md:sticky md:top-24 md:self-start" style={stagger(0)}>
-          <ProductGallery images={product.images} name={product.name} />
+          <ProductGallery
+            images={
+              // A pack without its own pictures shows its products'.
+              product.images.length > 0 || !product.pack
+                ? product.images
+                : product.pack.items.flatMap((i) => (i.imageUrl ? [{ url: i.imageUrl }] : []))
+            }
+            name={product.name}
+          />
         </div>
 
         <div className="flex flex-col">
@@ -142,6 +155,16 @@ export default async function ProductPage({ params }: Props) {
                 ? interpolate(messages.product.priceFrom, { price: money(price.amount) })
                 : money(price.amount)}
             </p>
+            {product.pack && product.pack.regularPrice > product.price && (
+              <>
+                <s className="text-lg text-(--sf-muted)">{money(product.pack.regularPrice)}</s>
+                <span className="rounded-full bg-(--sf-primary-soft) px-3 py-1 text-sm font-semibold text-(--sf-primary)">
+                  {interpolate(messages.product.youSave, {
+                    amount: money(product.pack.regularPrice - product.price),
+                  })}
+                </span>
+              </>
+            )}
             <span
               className={cn(
                 'inline-flex items-center gap-2 rounded-full px-3 py-1 text-sm font-medium',
@@ -170,6 +193,57 @@ export default async function ProductPage({ params }: Props) {
                   : messages.product.inStock}
             </span>
           </div>
+
+          {product.pack && (
+            <section
+              style={stagger(4)}
+              className="enter-up mt-6 rounded-(--sf-radius) border border-(--sf-border) bg-(--sf-surface) p-4"
+            >
+              <h2 className={cn(headingFont, 'mb-3 text-base font-semibold')}>
+                {messages.product.packContents}
+              </h2>
+              <ul className="flex flex-col gap-3">
+                {product.pack.items.map((item, index) => {
+                  const body = (
+                    <>
+                      <ProductImage
+                        url={item.imageUrl}
+                        alt=""
+                        className="size-12 shrink-0 rounded-(--sf-radius) object-cover"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium" dir="auto">
+                          {item.name}
+                        </span>
+                        {item.variantLabel && (
+                          <span className="block text-xs text-(--sf-muted)" dir="auto">
+                            {item.variantLabel}
+                          </span>
+                        )}
+                      </span>
+                      <span className="shrink-0 text-sm font-semibold tabular-nums">
+                        ×{item.quantity}
+                      </span>
+                    </>
+                  );
+                  return (
+                    <li key={index}>
+                      {item.slug ? (
+                        <Link
+                          href={storeHref(basePath, `/products/${item.slug}`)}
+                          className="flex items-center gap-3 text-(--sf-text) no-underline hover:text-(--sf-primary) hover:no-underline"
+                        >
+                          {body}
+                        </Link>
+                      ) : (
+                        <div className="flex items-center gap-3">{body}</div>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          )}
 
           <div style={stagger(4)} className="enter-up mt-8">
             <AddToCart product={product} />
@@ -213,6 +287,27 @@ export default async function ProductPage({ params }: Props) {
         </div>
       </div>
 
+      {product.inPacks.length > 0 && (
+        <section className="reveal mt-24">
+          <h2 className={cn(headingFont, 'mb-8 text-2xl font-semibold tracking-tight sm:text-3xl')}>
+            {messages.product.inPacks}
+          </h2>
+          <ProductGrid columns={4}>
+            {product.inPacks.map((item) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                theme={store.theme}
+                messages={messages}
+                href={storeHref(basePath, `/products/${item.slug}`)}
+                price={formatCardPrice(item, store.currency, store.language)}
+                regularPrice={formatRegularPrice(item, store.currency, store.language)}
+              />
+            ))}
+          </ProductGrid>
+        </section>
+      )}
+
       {product.related.length > 0 && (
         <section className="reveal mt-24">
           <h2 className={cn(headingFont, 'mb-8 text-2xl font-semibold tracking-tight sm:text-3xl')}>
@@ -227,6 +322,7 @@ export default async function ProductPage({ params }: Props) {
                 messages={messages}
                 href={storeHref(basePath, `/products/${item.slug}`)}
                 price={formatCardPrice(item, store.currency, store.language)}
+                regularPrice={formatRegularPrice(item, store.currency, store.language)}
               />
             ))}
           </ProductGrid>

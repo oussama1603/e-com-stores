@@ -76,7 +76,11 @@
     "orderNowTitle": "Order now, pay on delivery",
     "confirmOrder": "Confirm order",
     "chooseOption": "Choose {option}",
-    "priceFrom": "From {price}"
+    "priceFrom": "From {price}",
+    "pack": "Pack",
+    "packContents": "In this pack",
+    "youSave": "You save {amount}",
+    "inPacks": "Also in a pack"
   },
   "cart": {
     "title": "Your cart",

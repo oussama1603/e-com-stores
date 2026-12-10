@@ -4,10 +4,23 @@ import { ProductForm } from '@/components/products/ProductForm';
 import { listCategories } from '@/lib/products';
 import { getStore } from '@/lib/stores';
 
-export const metadata = { title: 'Add product' };
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  return { title: (await searchParams).type === 'pack' ? 'Add pack' : 'Add product' };
+}
 
-export default async function NewProductPage({ params }: { params: Promise<{ storeId: string }> }) {
+export default async function NewProductPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ storeId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const { storeId } = await params;
+  const pack = (await searchParams).type === 'pack';
   const [store, categories] = await Promise.all([getStore(storeId), listCategories(storeId)]);
 
   return (
@@ -20,9 +33,21 @@ export default async function NewProductPage({ params }: { params: Promise<{ sto
           <ChevronLeft className="size-4" aria-hidden />
           Products
         </Link>
-        <h2 className="text-xl font-semibold text-slate-900">Add product</h2>
+        <h2 className="text-xl font-semibold text-slate-900">
+          {pack ? 'Add pack' : 'Add product'}
+        </h2>
+        {pack ? (
+          <p className="mt-1 text-sm text-slate-500">
+            Sell several of your products together for one price, such as three 10 ml perfumes.
+          </p>
+        ) : null}
       </div>
-      <ProductForm storeId={storeId} currency={store.currency} categories={categories} />
+      <ProductForm
+        storeId={storeId}
+        currency={store.currency}
+        categories={categories}
+        pack={pack}
+      />
     </>
   );
 }

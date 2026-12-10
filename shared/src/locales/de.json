@@ -76,7 +76,11 @@
     "orderNowTitle": "Jetzt bestellen, bei Lieferung bezahlen",
     "confirmOrder": "Bestellung bestätigen",
     "chooseOption": "Bitte wählen: {option}",
-    "priceFrom": "Ab {price}"
+    "priceFrom": "Ab {price}",
+    "pack": "Set",
+    "packContents": "In diesem Set",
+    "youSave": "Du sparst {amount}",
+    "inPacks": "Auch im Set erhältlich"
   },
   "cart": {
     "title": "Ihr Warenkorb",

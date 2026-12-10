@@ -11,7 +11,7 @@ import Link from 'next/link';
 import { cn } from '@/lib/cn';
 import type { Storefront } from '@/lib/storefront-api';
 import { stagger } from '@/lib/motion';
-import { formatCardPrice, storeHref } from '@/lib/storefront-format';
+import { formatCardPrice, formatRegularPrice, storeHref } from '@/lib/storefront-format';
 import { ProductCard, ProductGrid, ProductImage } from './ProductCard';
 import { container, headingFont, sectionY, sfButton } from './ui';
 
@@ -420,6 +420,7 @@ function FeaturedProducts({
                 messages={messages}
                 href={storeHref(basePath, `/products/${product.slug}`)}
                 price={formatCardPrice(product, store.currency, store.language)}
+                regularPrice={formatRegularPrice(product, store.currency, store.language)}
               />
             ))}
           </ProductGrid>

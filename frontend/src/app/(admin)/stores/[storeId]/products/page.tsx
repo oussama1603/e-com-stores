@@ -1,4 +1,4 @@
-import { Package, Plus, SearchX } from 'lucide-react';
+import { Boxes, Package, Plus, SearchX } from 'lucide-react';
 import Link from 'next/link';
 import { stagger } from '@/lib/motion';
 import { redirect } from 'next/navigation';
@@ -76,9 +76,18 @@ export default async function ProductsPage({
 
   const filtered = Object.keys(filterParams).length > 0;
   const addButton = (
-    <ButtonLink href={`${pathname}/new`} icon={<Plus className="size-4" />}>
-      Add product
-    </ButtonLink>
+    <div className="flex flex-wrap gap-2">
+      <ButtonLink
+        href={`${pathname}/new?type=pack`}
+        variant="outline"
+        icon={<Boxes className="size-4" />}
+      >
+        Add pack
+      </ButtonLink>
+      <ButtonLink href={`${pathname}/new`} icon={<Plus className="size-4" />}>
+        Add product
+      </ButtonLink>
+    </div>
   );
 
   if (meta.total === 0 && !filtered) {
@@ -172,6 +181,12 @@ export default async function ProductsPage({
                           >
                             {product.name}
                           </Link>
+                          {product.isPack ? (
+                            <p className="text-xs text-slate-500">
+                              <Badge tone="brand">Pack</Badge> {product.packItems.length}{' '}
+                              {product.packItems.length === 1 ? 'product' : 'products'}
+                            </p>
+                          ) : null}
                           {product.sku ? (
                             <p className="text-xs text-slate-500">{product.sku}</p>
                           ) : null}

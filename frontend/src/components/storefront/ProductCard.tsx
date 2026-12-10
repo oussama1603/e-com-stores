@@ -77,18 +77,50 @@ export function ProductImage({
   );
 }
 
+/** A pack without its own picture: its products' pictures side by side. */
+export function PackCollage({
+  urls,
+  name,
+  className,
+}: {
+  urls: string[];
+  name: string;
+  className?: string;
+}) {
+  const shown = urls.slice(0, 4);
+  return (
+    <div
+      role="img"
+      aria-label={name}
+      className={cn(
+        'grid size-full gap-0.5 bg-(--sf-border)',
+        shown.length === 1 ? 'grid-cols-1' : 'grid-cols-2',
+        shown.length === 3 && 'grid-rows-2 [&>*:first-child]:row-span-2',
+        className,
+      )}
+    >
+      {shown.map((url, i) => (
+        <img key={i} src={url} alt="" loading="lazy" className="size-full object-cover" />
+      ))}
+    </div>
+  );
+}
+
 export function ProductCard({
   product,
   theme,
   messages,
   href,
   price,
+  regularPrice = null,
 }: {
   product: StorefrontProduct;
   theme: StoreTheme;
   messages: Messages;
   href: string;
   price: string;
+  /** A pack's price bought one by one, crossed out next to the price. */
+  regularPrice?: string | null;
 }) {
   const { style, imageAspect } = theme.productCard;
   const padded = style !== 'minimal';
@@ -108,11 +140,19 @@ export function ProductCard({
           !padded && 'rounded-(--sf-radius)',
         )}
       >
-        <ProductImage
-          url={product.images[0]?.url}
-          alt={product.name}
-          className="size-full transition-transform duration-500 ease-out group-hover:scale-[1.06]"
-        />
+        {!product.images[0] && product.pack && product.pack.items.some((i) => i.imageUrl) ? (
+          <PackCollage
+            urls={product.pack.items.flatMap((i) => (i.imageUrl ? [i.imageUrl] : []))}
+            name={product.name}
+            className="transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+          />
+        ) : (
+          <ProductImage
+            url={product.images[0]?.url}
+            alt={product.name}
+            className="size-full transition-transform duration-500 ease-out group-hover:scale-[1.06]"
+          />
+        )}
         <span
           aria-hidden
           className="absolute end-3 bottom-3 flex size-9 translate-y-2 items-center justify-center rounded-full bg-(--sf-surface) text-(--sf-primary) opacity-0 shadow-md transition-all duration-300 group-hover:translate-y-0 group-hover:opacity-100"
@@ -122,6 +162,11 @@ export function ProductCard({
         {!product.inStock && (
           <span className="absolute start-3 top-3 rounded-full bg-slate-900/80 px-2.5 py-1 text-xs font-medium text-white">
             {messages.product.outOfStock}
+          </span>
+        )}
+        {product.pack && (
+          <span className="absolute end-3 top-3 rounded-full bg-(--sf-primary) px-2.5 py-1 text-xs font-semibold text-(--sf-on-primary) shadow-sm">
+            {messages.product.pack}
           </span>
         )}
       </div>
@@ -137,7 +182,10 @@ export function ProductCard({
         >
           {product.name}
         </h3>
-        <span className="mt-auto pt-1 text-base font-semibold text-(--sf-primary)">{price}</span>
+        <span className="mt-auto flex flex-wrap items-baseline gap-x-2 pt-1">
+          <span className="text-base font-semibold text-(--sf-primary)">{price}</span>
+          {regularPrice && <s className="text-sm text-(--sf-muted)">{regularPrice}</s>}
+        </span>
       </div>
     </Link>
   );

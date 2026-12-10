@@ -80,7 +80,11 @@
     "orderNowTitle": "اطلب الآن والدفع عند الاستلام",
     "confirmOrder": "تأكيد الطلب",
     "chooseOption": "اختر {option}",
-    "priceFrom": "ابتداءً من {price}"
+    "priceFrom": "ابتداءً من {price}",
+    "pack": "باقة",
+    "packContents": "محتوى الباقة",
+    "youSave": "توفّر {amount}",
+    "inPacks": "متوفر أيضاً في باقة"
   },
   "cart": {
     "title": "سلة التسوق",

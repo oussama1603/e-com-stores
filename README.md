@@ -586,6 +586,32 @@ is taken from the choice when ordering and given back when an order is cancelled
   `frontend/src/components/storefront/AddToCart.tsx`,
   `backend/src/modules/storefront/storefront.service.ts`.
 
+### Packs
+
+A pack sells several of the store's own products together for one price, for
+example three 10 ml perfumes. On the **Products** page, **Add pack** opens the
+product form in pack mode: search your products, pick which choice goes in
+(the cheapest is picked first, such as 10 ml) and how many of each. The form
+shows the price bought one by one, what customers save, and how many packs the
+stock makes.
+
+- **Data:** a pack is a `Product` with `isPack = true`; its contents are
+  `PackItem` rows (product, choice, quantity), at most 10 products, at least 2
+  items in total. A pack has no choices of its own and cannot hold another pack.
+- **Stock:** a pack has no stock of its own. It is worked out from its products
+  (the smallest `stock / quantity`) and kept up to date in `Product.stock` by
+  `syncPackStock` whenever an order, a cancellation or a product edit changes
+  the stock of one of them.
+- **Orders:** buying a pack takes each product out of stock. The order line keeps
+  the contents as text (`variantLabel`) and as JSON (`packContents`), so
+  cancelling gives each product back even if the pack changed since.
+- **Rules:** a product that is in a pack cannot be deleted, turned into a pack,
+  get choices added, or lose the choice used in the pack until it is taken
+  out of the pack (409 with the pack's name).
+- **Shop:** pack cards show a "Pack" badge and the crossed-out price bought one
+  by one; the pack page lists its contents and "You save"; each product page
+  shows the packs it is in. A pack without its own pictures uses its products'.
+
 ### Banner pictures from tags
 
 On **Create store**, owners type a few tags (up to 8, such as `clothes`, `streetwear`, a brand
