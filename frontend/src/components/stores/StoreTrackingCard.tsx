@@ -57,7 +57,7 @@ export function StoreTrackingCard({ store }: { store: StoreDetail }) {
     <form noValidate onSubmit={onSubmit}>
       <SettingsCard
         title="Meta Pixel"
-        description="Measures your Facebook and Instagram ads. Shoppers are asked for consent first; the pixel loads only after they accept."
+        description="Measures your Facebook and Instagram ads. The pixel loads on every page of your shop."
         footer={
           <>
             {saved ? (

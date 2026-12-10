@@ -228,11 +228,5 @@
     "payment": "Mokėjimas",
     "cashOnDelivery": "Mokėjimas pristatymo metu",
     "cardPaid": "Kortelė (apmokėta)"
-  },
-  "consent": {
-    "text": "Naudojame slapukus, kad įvertintume savo reklamas ir pagerintume jūsų apsipirkimo patirtį.",
-    "accept": "Sutinku",
-    "decline": "Nesutinku",
-    "privacy": "Privatumo politika"
   }
 }

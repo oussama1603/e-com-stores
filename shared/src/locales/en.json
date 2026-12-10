@@ -224,11 +224,5 @@
     "payment": "Payment",
     "cashOnDelivery": "Cash on delivery",
     "cardPaid": "Card (paid)"
-  },
-  "consent": {
-    "text": "We use cookies to measure our ads and improve your shopping experience.",
-    "accept": "Accept",
-    "decline": "Decline",
-    "privacy": "Privacy policy"
   }
 }

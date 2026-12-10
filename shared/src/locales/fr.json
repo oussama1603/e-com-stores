@@ -224,11 +224,5 @@
     "payment": "Paiement",
     "cashOnDelivery": "Paiement à la livraison",
     "cardPaid": "Carte (payée)"
-  },
-  "consent": {
-    "text": "Nous utilisons des cookies pour mesurer nos publicités et améliorer votre expérience d'achat.",
-    "accept": "Accepter",
-    "decline": "Refuser",
-    "privacy": "Politique de confidentialité"
   }
 }

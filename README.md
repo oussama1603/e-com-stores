@@ -522,9 +522,9 @@ never point at an outside address.
 Owners can add a Meta (Facebook) Pixel ID when creating a store or later in **Settings → Meta
 Pixel**. It is kept in the store settings (`settings.tracking.metaPixelId`, digits only).
 
-- **Consent first**: stores with a pixel show a cookie banner in the store's language. Nothing
-  from Meta is loaded until the shopper clicks Accept; Decline is remembered per store in the
-  browser. The owner's draft preview never loads the pixel.
+- **Loading**: the pixel loads on every storefront page as soon as it opens (no cookie banner).
+  The owner's draft preview never loads it. Stores selling in the EU may need their own consent
+  notice under GDPR; that is the owner's responsibility.
 - **Events**: `PageView` on every page (also page changes inside the shop), `ViewContent` on a
   product page, `Search`, `AddToCart`, `InitiateCheckout` (checkout page, or "Order now" in DZD
   stores) and `Purchase` on the confirmation page with the order total. Purchase carries the

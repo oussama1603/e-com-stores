@@ -1,106 +1,35 @@
 'use client';
 
-import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useEffect, useSyncExternalStore } from 'react';
-import { PAGE_URL_SLUGS } from '@/lib/storefront-format';
-import { dropPixelQueue, flushPixelQueue, startPixel, trackPixel } from '@/lib/meta-pixel';
-import { sfButton } from './ui';
+import { useEffect } from 'react';
+import { flushPixelQueue, startPixel, trackPixel } from '@/lib/meta-pixel';
 import { useStorefront } from './StorefrontProvider';
 
-type Consent = 'granted' | 'denied' | 'unknown' | 'server';
-
-const listeners = new Set<() => void>();
-const consentKey = (storeId: string) => `sf-consent:${storeId}`;
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  window.addEventListener('storage', listener);
-  return () => {
-    listeners.delete(listener);
-    window.removeEventListener('storage', listener);
-  };
-}
-
-function readConsent(storeId: string): Consent {
-  try {
-    const value = localStorage.getItem(consentKey(storeId));
-    return value === 'granted' || value === 'denied' ? value : 'unknown';
-  } catch {
-    return 'unknown';
-  }
-}
-
-function saveConsent(storeId: string, value: 'granted' | 'denied') {
-  try {
-    localStorage.setItem(consentKey(storeId), value);
-  } catch {
-    // Private mode: the choice lasts for this page only.
-  }
-  listeners.forEach((l) => l());
-}
+// The page last counted, so a second run of the same effect is not a second view.
+let lastView = { page: '', at: 0 };
 
 /**
- * The store's Meta Pixel and the cookie banner that comes first. Shown only
- * when the owner added a pixel; nothing loads until the shopper accepts. The
- * owner's draft preview never loads it, so previews do not count as visits.
+ * The store's Meta Pixel, loaded as soon as the shop opens when the owner
+ * added one. The owner's draft preview never loads it, so previews do not
+ * count as visits.
  */
 export function MetaPixel() {
-  const { store, messages, href } = useStorefront();
+  const { store } = useStorefront();
   const pixelId = store.preview ? null : store.metaPixelId;
-  const consent = useSyncExternalStore<Consent>(
-    subscribe,
-    () => readConsent(store.id),
-    () => 'server',
-  );
   const pathname = usePathname();
   const search = useSearchParams().toString();
 
   useEffect(() => {
     if (!pixelId) return;
-    if (consent === 'denied') dropPixelQueue();
-    if (consent !== 'granted') return;
     startPixel(pixelId);
-    trackPixel('PageView');
+    const page = `${pathname}?${search}`;
+    const now = Date.now();
+    if (lastView.page !== page || now - lastView.at > 2_000) trackPixel('PageView');
+    lastView = { page, at: now };
     flushPixelQueue();
-  }, [pixelId, consent, pathname, search]);
+  }, [pixelId, pathname, search]);
 
-  if (!pixelId || consent !== 'unknown') return null;
-
-  return (
-    <div
-      role="dialog"
-      aria-live="polite"
-      aria-label={messages.consent.text}
-      className="enter-up fixed inset-x-3 bottom-3 z-50 mx-auto max-w-2xl rounded-(--sf-radius) border border-(--sf-border) bg-(--sf-surface) p-4 text-sm text-(--sf-text) shadow-lg sm:flex sm:items-center sm:gap-4"
-    >
-      <p className="flex-1">
-        {messages.consent.text}{' '}
-        <Link
-          href={href(`/pages/${PAGE_URL_SLUGS.privacy}`)}
-          className="text-(--sf-primary) underline"
-        >
-          {messages.consent.privacy}
-        </Link>
-      </p>
-      <div className="mt-3 flex shrink-0 gap-2 sm:mt-0">
-        <button
-          type="button"
-          className={sfButton({ variant: 'outline', size: 'sm' })}
-          onClick={() => saveConsent(store.id, 'denied')}
-        >
-          {messages.consent.decline}
-        </button>
-        <button
-          type="button"
-          className={sfButton({ size: 'sm' })}
-          onClick={() => saveConsent(store.id, 'granted')}
-        >
-          {messages.consent.accept}
-        </button>
-      </div>
-    </div>
-  );
+  return null;
 }
 
 // When each page event was last raised: React may run a page's effect twice

@@ -1,7 +1,7 @@
 /**
- * Meta Pixel in the storefront. Nothing is loaded or sent until the shopper
- * accepts cookies (see MetaPixel.tsx); events raised before that wait in a
- * short queue and are dropped if the shopper declines.
+ * Meta Pixel in the storefront, started by MetaPixel.tsx. Events raised
+ * before the pixel has started (a page's own event can run first) wait in a
+ * short queue.
  */
 
 type Fbq = ((...args: unknown[]) => void) & {
@@ -65,7 +65,7 @@ function installStub() {
   document.head.appendChild(script);
 }
 
-/** Loads the pixel once, after consent. Safe to call again with the same ID. */
+/** Loads the pixel once. Safe to call again with the same ID. */
 export function startPixel(pixelId: string) {
   if (loadedId === pixelId) return;
   installStub();
@@ -80,12 +80,7 @@ export function flushPixelQueue() {
   if (loadedId) queued.forEach(send);
 }
 
-/** The shopper declined: forget anything waiting. */
-export function dropPixelQueue() {
-  pending = [];
-}
-
-/** Sends an event now, or keeps it until consent is given (at most 20 wait). */
+/** Sends an event now, or keeps it until the pixel has started (at most 20 wait). */
 export function trackPixel(event: PixelEventName, params?: PixelParams, eventId?: string) {
   if (typeof window === 'undefined') return;
   if (loadedId) {
