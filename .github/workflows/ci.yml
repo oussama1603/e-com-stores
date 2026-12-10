@@ -32,7 +32,14 @@ jobs:
         run: npm install -g npm@11.20.0
 
       - name: Install
-        run: npm ci
+        run: npm ci 2>&1 | tee install.log; exit "${PIPESTATUS[0]}"
+        shell: bash
+
+      # Logs need a GitHub sign-in; annotations do not. Shows why an install failed.
+      - name: Report install errors
+        if: failure()
+        shell: bash
+        run: grep -iE "npm (error|ERR)|gyp ERR" install.log | tail -n 15 | while IFS= read -r line; do echo "::error::$line"; done
 
       - name: Build shared package
         run: npm run build:shared
