@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import {
+  getCurrency,
   getDefaultCurrency,
   isCurrencyForLanguage,
   LANGUAGE_CODES,
@@ -58,6 +59,15 @@ export const updateStoreSchema = z
     name: storeNameSchema,
     language: languageSchema,
     status: storeStatusSchema,
+    /**
+     * Any supported currency. Prices are not converted, and switching to or
+     * from DZD is refused by the API (Algerian checkout uses wilaya delivery).
+     */
+    currency: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .refine((code) => getCurrency(code) !== undefined, { error: 'Choose a supported currency' }),
   })
   .partial()
   .refine((v) => Object.keys(v).length > 0, { error: 'Nothing to update' });

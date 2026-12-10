@@ -13,10 +13,14 @@ import {
   type StoreDetail,
   type StoreListQuery,
   type StoreSummary,
+  type StoreSettings,
   type UpdateStoreInput,
+  type UpdateStoreSettingsInput,
 } from '@multistore/shared';
 import { prepareSheet, toOrderSheetInfo } from '../order-sheets/order-sheets.service.js';
-import { Prisma } from '../../generated/prisma/client.js';
+import { Prisma, type Store } from '../../generated/prisma/client.js';
+import { HttpError } from '../../utils/http-error.js';
+import { isStoreImageKey } from '../uploads/uploads.routes.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { storage } from '../../storage/index.js';
@@ -190,13 +194,74 @@ export async function createStore(ownerId: string, input: CreateStoreInput): Pro
 }
 
 /** The slug is not changed on rename, so storefront links keep working. */
-export async function updateStore(storeId: string, input: UpdateStoreInput): Promise<StoreSummary> {
+export async function updateStore(current: Store, input: UpdateStoreInput): Promise<StoreSummary> {
+  // Algerian checkout (wilayas, home or office delivery) only works in DZD, and
+  // other stores have no wilaya prices, so a store cannot move in or out of it.
+  if (
+    input.currency &&
+    input.currency !== current.currency &&
+    usesWilayaDelivery(input.currency) !== usesWilayaDelivery(current.currency)
+  ) {
+    const message = usesWilayaDelivery(current.currency)
+      ? 'Stores priced in DZD use wilaya delivery and cannot switch to another currency'
+      : 'DZD stores need wilaya delivery prices: create a new store to sell in DZD';
+    throw HttpError.badRequest(message, { currency: [message] });
+  }
   const store = await prisma.store.update({
-    where: { id: storeId },
+    where: { id: current.id },
     data: input,
     include: summaryInclude,
   });
   return toSummary(store);
+}
+
+/** Saves the public contact details and/or the footer pages. */
+export async function updateStoreSettings(
+  current: Store,
+  input: UpdateStoreSettingsInput,
+): Promise<StoreDetail> {
+  const settings = parseStoreSettings(current.settings, current.language, current.name);
+  const next: StoreSettings = {
+    ...settings,
+    ...(input.contact ? { contact: input.contact } : {}),
+    ...(input.pages ? { pages: input.pages } : {}),
+  };
+  await prisma.store.update({ where: { id: current.id }, data: { settings: next } });
+  return getStoreDetail(current.id);
+}
+
+async function deleteLogoFile(store: Store): Promise<void> {
+  // Only files the platform stored for this store are removed.
+  if (!store.logoStorageKey || !isStoreImageKey(store.id, store.logoStorageKey)) return;
+  try {
+    await storage.delete(store.logoStorageKey);
+  } catch (error) {
+    logger.warn({ storeId: store.id, error }, 'The old logo file could not be deleted');
+  }
+}
+
+/** Sets the logo to an image uploaded to this store. The URL is derived from the key. */
+export async function setStoreLogo(current: Store, storageKey: string): Promise<StoreDetail> {
+  if (!isStoreImageKey(current.id, storageKey)) {
+    const message = 'This image does not belong to this store';
+    throw HttpError.badRequest(message, { storageKey: [message] });
+  }
+  await prisma.store.update({
+    where: { id: current.id },
+    data: { logoStorageKey: storageKey, logoUrl: storage.getUrl(storageKey) },
+  });
+  if (current.logoStorageKey !== storageKey) await deleteLogoFile(current);
+  return getStoreDetail(current.id);
+}
+
+/** Removes the logo: the storefront shows the store name instead. */
+export async function removeStoreLogo(current: Store): Promise<StoreDetail> {
+  await prisma.store.update({
+    where: { id: current.id },
+    data: { logoStorageKey: null, logoUrl: null },
+  });
+  await deleteLogoFile(current);
+  return getStoreDetail(current.id);
 }
 
 /**

@@ -445,6 +445,41 @@ The **Orders** and **Customers** tabs of a store (`/stores/<id>/orders`, `/store
   `PATCH .../orders/:orderId/status` `{ "status": "SHIPPED" }`, `GET .../customers`,
   `GET .../customers/:customerId`.
 
+### Store settings and theme editor
+
+**Settings** tab (`/stores/<id>/settings`), one card each, saved separately:
+
+- **General:** name, storefront language, currency and status (active or inactive). Changing the
+  currency does not convert product or shipping prices, and past orders keep their own
+  currency. Stores cannot switch to or from DZD, because Algerian checkout uses wilaya delivery
+  prices.
+- **Logo:** upload, replace or remove. It replaces the store name in the storefront header.
+- **Contact details:** email, phone and address, shown on the Contact page and in the footer.
+  Empty fields are hidden.
+- **Footer pages:** title and text of About, Terms, Privacy and Shipping and returns. "Reset to
+  default text" fills in the default page in the store's language (useful after a language
+  change).
+
+**Design** tab: the theme editor works on a draft, shown in the preview, that customers only see
+after **Publish design**. Besides the AI designer it edits all 9 theme colors (5 under "More
+colors"), fonts, corners, spacing, header, product cards and footer, and the home page sections:
+reorder, hide, remove, add (up to 12), and open a section to change its texts (empty means the
+translated default), options and, for the hero, its own image.
+
+API, all under `/api/stores/:storeId` for the store owner:
+
+| Method and path                        | Body                                       | Does                               |
+| -------------------------------------- | ------------------------------------------ | ---------------------------------- |
+| `PATCH /`                              | `{ name?, language?, status?, currency? }` | General settings                   |
+| `PATCH /settings`                      | `{ contact?, pages? }`                     | Contact details and footer pages   |
+| `POST /uploads/images?folder=branding` | multipart `files`                          | Uploads a logo or theme image      |
+| `PUT /logo`                            | `{ storageKey }`                           | Sets the logo to an uploaded image |
+| `DELETE /logo`                         |                                            | Removes the logo and its file      |
+
+Logo and section images must be files uploaded to the same store (`branding/<storeId>/` or
+`products/<storeId>/`). The API builds their URLs from the storage key, so a theme or logo can
+never point at an outside address.
+
 ### Translations
 
 Storefront text lives in `shared/src/locales/<code>.json`. `en.json` is the reference: every

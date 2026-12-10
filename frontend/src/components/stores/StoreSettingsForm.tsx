@@ -2,10 +2,13 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  CURRENCIES,
+  getLanguage,
   languageSchema,
   storeNameSchema,
   storeStatusSchema,
   SUPPORTED_LANGUAGES,
+  usesWilayaDelivery,
   type StoreStatus,
   type StoreSummary,
 } from '@multistore/shared';
@@ -27,6 +30,7 @@ const settingsSchema = z.object({
   name: storeNameSchema,
   language: languageSchema,
   status: storeStatusSchema,
+  currency: z.string().optional(),
 });
 
 const STATUS_OPTIONS: { value: StoreStatus; title: string; description: string }[] = [
@@ -43,6 +47,8 @@ const STATUS_OPTIONS: { value: StoreStatus; title: string; description: string }
 ];
 
 export function StoreSettingsForm({ store }: { store: StoreSummary }) {
+  // Algerian checkout only works in DZD, so DZD stores keep it and others cannot pick it.
+  const dzdStore = usesWilayaDelivery(store.currency);
   const router = useRouter();
   const toast = useToast();
   const [formError, setFormError] = useState<string | null>(null);
@@ -55,11 +61,32 @@ export function StoreSettingsForm({ store }: { store: StoreSummary }) {
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(settingsSchema),
-    defaultValues: { name: store.name, language: store.language, status: store.status },
+    defaultValues: {
+      name: store.name,
+      language: store.language,
+      status: store.status,
+      currency: store.currency,
+    },
   });
 
   const selectedStatus = watch('status');
-  const languageChanged = watch('language') !== store.language;
+  const language = watch('language');
+  const languageChanged = language !== store.language;
+  const currencyChanged = watch('currency') !== store.currency;
+  const suggested = getLanguage(language).currencies as readonly string[];
+  const currencyOptions = CURRENCIES.filter((c) =>
+    dzdStore ? usesWilayaDelivery(c.code) : !usesWilayaDelivery(c.code),
+  );
+  const currencyGroups = [
+    {
+      label: `Usual for ${getLanguage(language).name}`,
+      items: currencyOptions.filter((c) => suggested.includes(c.code)),
+    },
+    {
+      label: 'Other currencies',
+      items: currencyOptions.filter((c) => !suggested.includes(c.code)),
+    },
+  ].filter((g) => g.items.length > 0);
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);
@@ -69,7 +96,7 @@ export function StoreSettingsForm({ store }: { store: StoreSummary }) {
       toast.success('Settings saved');
       router.refresh();
     } catch (error) {
-      setFormError(applyApiErrors(error, setError, ['name', 'language', 'status']));
+      setFormError(applyApiErrors(error, setError, ['name', 'language', 'status', 'currency']));
     }
   });
 
@@ -82,7 +109,7 @@ export function StoreSettingsForm({ store }: { store: StoreSummary }) {
       <div className="border-b border-slate-100 px-6 py-5">
         <h2 className="text-base font-semibold text-slate-900">General</h2>
         <p className="mt-1 text-sm text-slate-500">
-          The store&apos;s name, storefront language and availability.
+          The store&apos;s name, storefront language, currency and availability.
         </p>
       </div>
 
@@ -115,6 +142,36 @@ export function StoreSettingsForm({ store }: { store: StoreSummary }) {
                 : 'All storefront text is shown in this language.'}
             </p>
           </div>
+        </div>
+
+        <div className="flex flex-col gap-1.5 md:max-w-[calc(50%-0.75rem)]">
+          <label htmlFor="store-currency" className="text-sm font-medium text-slate-700">
+            Currency
+          </label>
+          <Select id="store-currency" disabled={dzdStore} {...register('currency')}>
+            {currencyGroups.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.items.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.code} · {c.name}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </Select>
+          {errors.currency?.message ? (
+            <p className="text-sm text-red-600" role="alert">
+              {errors.currency.message}
+            </p>
+          ) : (
+            <p className={cn('text-sm', currencyChanged ? 'text-amber-700' : 'text-slate-500')}>
+              {dzdStore
+                ? 'DZD stores use wilaya delivery prices, so the currency cannot be changed.'
+                : currencyChanged
+                  ? 'Product and shipping prices keep their numbers: they are not converted. Past orders keep their own currency.'
+                  : 'Prices on the storefront and at checkout are shown in this currency.'}
+            </p>
+          )}
         </div>
 
         <fieldset>

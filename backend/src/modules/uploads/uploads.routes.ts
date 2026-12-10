@@ -21,6 +21,23 @@ export function productImageFolder(storeId: string): string {
   return `products/${storeId}`;
 }
 
+/**
+ * Folder for a store's logo and theme images (uploaded with ?folder=branding).
+ * The logo and the hero image may only reference keys in this folder or in the
+ * product folder.
+ */
+export function brandingFolder(storeId: string): string {
+  return `branding/${storeId}`;
+}
+
+/** Whether `key` is a file uploaded to one of this store's folders. */
+export function isStoreImageKey(storeId: string, key: string): boolean {
+  if (key.includes('..')) return false;
+  return [productImageFolder(storeId), brandingFolder(storeId)].some((folder) =>
+    key.startsWith(`${folder}/`),
+  );
+}
+
 /** Mounted at /api/stores/:storeId/uploads, after requireAuth and loadOwnedStore. */
 export const uploadsRouter = Router({ mergeParams: true });
 
@@ -35,13 +52,15 @@ uploadsRouter.post('/images', upload.array('files', MAX_PRODUCT_IMAGES), async (
     }
   }
 
+  const folder =
+    req.query.folder === 'branding' ? brandingFolder(store.id) : productImageFolder(store.id);
   const saved: UploadedImage[] = [];
   for (const file of files) {
     const stored = await storage.save({
       buffer: file.buffer,
       originalName: file.originalname,
       mimeType: sniffImageType(file.buffer) ?? file.mimetype,
-      folder: productImageFolder(store.id),
+      folder,
     });
     saved.push({ url: stored.url, storageKey: stored.key });
   }

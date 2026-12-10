@@ -1,6 +1,8 @@
 import {
   storeListQuerySchema,
   type CreateStoreInput,
+  type StoreLogoInput,
+  type UpdateStoreSettingsInput,
   type UpdateStoreInput,
 } from '@multistore/shared';
 import type { Request, Response } from 'express';
@@ -23,8 +25,22 @@ export async function get(req: Request, res: Response): Promise<void> {
 }
 
 export async function update(req: Request, res: Response): Promise<void> {
-  const store = await storesService.updateStore(ownedStore(req).id, req.body as UpdateStoreInput);
+  const store = await storesService.updateStore(ownedStore(req), req.body as UpdateStoreInput);
   res.json({ data: store });
+}
+
+export async function updateSettings(req: Request, res: Response): Promise<void> {
+  const body = req.body as UpdateStoreSettingsInput;
+  res.json({ data: await storesService.updateStoreSettings(ownedStore(req), body) });
+}
+
+export async function setLogo(req: Request, res: Response): Promise<void> {
+  const { storageKey } = req.body as StoreLogoInput;
+  res.json({ data: await storesService.setStoreLogo(ownedStore(req), storageKey) });
+}
+
+export async function removeLogo(req: Request, res: Response): Promise<void> {
+  res.json({ data: await storesService.removeStoreLogo(ownedStore(req)) });
 }
 
 export async function remove(req: Request, res: Response): Promise<void> {

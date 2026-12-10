@@ -178,11 +178,15 @@ function isBusy(error: unknown) {
 export function DesignStudio({
   storeId,
   slug,
+  storeName,
+  language,
   initial,
   autoGenerate = false,
 }: {
   storeId: string;
   slug: string;
+  storeName: string;
+  language: string;
   initial: DesignState;
   /** Set when coming from Create Store with a design source still to read. */
   autoGenerate?: boolean;
@@ -375,14 +379,20 @@ export function DesignStudio({
               title="Adjust the draft"
               description="Changes are saved to the draft and shown in the preview."
             >
-              <ThemeAdjustments theme={draft} onChange={adjust} />
+              <ThemeAdjustments
+                theme={draft}
+                onChange={adjust}
+                storeId={storeId}
+                storeName={storeName}
+                language={language}
+              />
             </Card>
           ) : (
             <Card
               index={2}
               icon={<Palette />}
               title="Adjust by hand"
-              description="Make a draft of the live design to change colors, fonts and sections."
+              description="Make a draft of the live design to change colors, fonts, sections, texts and images."
             >
               <Button
                 variant="outline"

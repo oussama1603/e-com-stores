@@ -1,0 +1,419 @@
+'use client';
+
+import {
+  getMessages,
+  interpolate,
+  type ThemeSection,
+  type ThemeSectionOf,
+} from '@multistore/shared';
+import { ImagePlus, Loader2, Trash2 } from 'lucide-react';
+import { useId, useRef, useState, type ReactNode } from 'react';
+import { errorMessage } from '@/lib/api-error';
+import { checkImageFile, uploadBrandingImage } from '@/lib/branding';
+import { cn } from '@/lib/cn';
+
+const inputClass =
+  'w-full rounded-md border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 shadow-xs transition-[border-color,box-shadow] duration-150 placeholder:text-slate-400 hover:border-slate-300 focus:border-violet-500 focus:ring-3 focus:ring-violet-100 focus:outline-none';
+
+/**
+ * A text that replaces the section's translated default. Leaving it empty
+ * brings the default back, which the placeholder shows.
+ */
+function OverrideText({
+  label,
+  value,
+  placeholder,
+  max,
+  multiline = false,
+  onChange,
+}: {
+  label: string;
+  value: string | null;
+  placeholder: string;
+  max: number;
+  multiline?: boolean;
+  onChange: (value: string | null) => void;
+}) {
+  const id = useId();
+  const props = {
+    id,
+    value: value ?? '',
+    placeholder,
+    maxLength: max,
+    dir: 'auto' as const,
+    className: cn(inputClass, multiline && 'resize-y leading-relaxed'),
+    onChange: (e: { target: { value: string } }) =>
+      onChange(e.target.value.trim() === '' ? null : e.target.value),
+  };
+  return (
+    <div className="flex flex-col gap-1">
+      <label htmlFor={id} className="text-xs font-medium text-slate-600">
+        {label}
+      </label>
+      {multiline ? <textarea rows={3} {...props} /> : <input type="text" {...props} />}
+    </div>
+  );
+}
+
+function Options<T extends string | number>({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: T;
+  options: { value: T; label: string }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-medium text-slate-600">{label}</span>
+      <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1">
+        {options.map((option) => {
+          const active = option.value === value;
+          return (
+            <button
+              key={String(option.value)}
+              type="button"
+              role="radio"
+              aria-checked={active}
+              onClick={() => onChange(option.value)}
+              className={cn(
+                'h-7 min-w-8 cursor-pointer rounded-md border px-2 text-xs font-medium transition-colors duration-(--motion-duration)',
+                active
+                  ? 'border-violet-500 bg-violet-50 text-violet-700'
+                  : 'border-slate-200 bg-white text-slate-600 hover:border-slate-300',
+              )}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+const range = (from: number, to: number) =>
+  Array.from({ length: to - from + 1 }, (_, i) => ({ value: from + i, label: String(from + i) }));
+
+function HeroImage({
+  storeId,
+  section,
+  onChange,
+}: {
+  storeId: string;
+  section: ThemeSectionOf<'hero'>;
+  onChange: (image: ThemeSectionOf<'hero'>['image']) => void;
+}) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function upload(file: File) {
+    setError(null);
+    const problem = checkImageFile(file);
+    if (problem) return setError(problem);
+    setBusy(true);
+    try {
+      onChange(await uploadBrandingImage(storeId, file));
+    } catch (err) {
+      setError(errorMessage(err, 'The upload failed. Please try again.'));
+    } finally {
+      setBusy(false);
+      if (inputRef.current) inputRef.current.value = '';
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-1">
+      <span className="text-xs font-medium text-slate-600">Image</span>
+      <div className="flex items-center gap-3">
+        <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-50">
+          {section.image ? (
+            // eslint-disable-next-line @next/next/no-img-element -- uploaded file of any size
+            <img src={section.image.url} alt="" className="size-full object-cover" />
+          ) : (
+            <span className="px-1 text-center text-[10px] leading-tight text-slate-400">
+              Product photos
+            </span>
+          )}
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="image/jpeg,image/png,image/webp,image/gif"
+            className="sr-only"
+            tabIndex={-1}
+            aria-hidden
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              if (file) void upload(file);
+            }}
+          />
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => inputRef.current?.click()}
+            className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 hover:border-slate-300 disabled:opacity-60 [&>svg]:size-3.5"
+          >
+            {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+            {section.image ? 'Replace' : 'Upload'}
+          </button>
+          {section.image ? (
+            <button
+              type="button"
+              onClick={() => onChange(null)}
+              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 [&>svg]:size-3.5"
+            >
+              <Trash2 />
+              Remove
+            </button>
+          ) : null}
+        </div>
+      </div>
+      {error ? (
+        <p className="text-xs text-red-600" role="alert">
+          {error}
+        </p>
+      ) : (
+        <p className="text-xs text-slate-500">
+          Without an image, the hero shows your product photos.
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The settings of one home page section, shown under its row in the list. */
+export function SectionEditor({
+  section,
+  storeId,
+  storeName,
+  language,
+  onChange,
+}: {
+  section: ThemeSection;
+  storeId: string;
+  storeName: string;
+  language: string;
+  onChange: (section: ThemeSection) => void;
+}) {
+  const m = getMessages(language).home;
+  let fields: ReactNode;
+
+  switch (section.type) {
+    case 'hero': {
+      const set = (patch: Partial<ThemeSectionOf<'hero'>>) => onChange({ ...section, ...patch });
+      fields = (
+        <>
+          <Options
+            label="Layout"
+            value={section.layout}
+            options={[
+              { value: 'split', label: 'Side by side' },
+              { value: 'centered', label: 'Centered' },
+              { value: 'fullBleed', label: 'Full width' },
+            ]}
+            onChange={(layout) => set({ layout })}
+          />
+          <OverrideText
+            label="Heading"
+            value={section.heading}
+            placeholder={interpolate(m.heroTitle, { store: storeName })}
+            max={120}
+            onChange={(heading) => set({ heading })}
+          />
+          <OverrideText
+            label="Subheading"
+            value={section.subheading}
+            placeholder={m.heroSubtitle}
+            max={240}
+            multiline
+            onChange={(subheading) => set({ subheading })}
+          />
+          <OverrideText
+            label="Button"
+            value={section.ctaLabel}
+            placeholder={m.heroCta}
+            max={40}
+            onChange={(ctaLabel) => set({ ctaLabel })}
+          />
+          <HeroImage storeId={storeId} section={section} onChange={(image) => set({ image })} />
+        </>
+      );
+      break;
+    }
+    case 'featuredProducts': {
+      const set = (patch: Partial<ThemeSectionOf<'featuredProducts'>>) =>
+        onChange({ ...section, ...patch });
+      fields = (
+        <>
+          <OverrideText
+            label="Heading"
+            value={section.heading}
+            placeholder={m.featuredTitle}
+            max={120}
+            onChange={(heading) => set({ heading })}
+          />
+          <Options
+            label="Products shown"
+            value={section.limit}
+            options={[4, 6, 8, 12].map((n) => ({ value: n, label: String(n) }))}
+            onChange={(limit) => set({ limit })}
+          />
+          <Options
+            label="Columns on large screens"
+            value={section.columns}
+            options={range(2, 4)}
+            onChange={(columns) => set({ columns })}
+          />
+        </>
+      );
+      break;
+    }
+    case 'categories': {
+      const set = (patch: Partial<ThemeSectionOf<'categories'>>) =>
+        onChange({ ...section, ...patch });
+      fields = (
+        <>
+          <OverrideText
+            label="Heading"
+            value={section.heading}
+            placeholder={m.categoriesTitle}
+            max={120}
+            onChange={(heading) => set({ heading })}
+          />
+          <Options
+            label="Style"
+            value={section.layout}
+            options={[
+              { value: 'grid', label: 'Tiles' },
+              { value: 'pills', label: 'Pills' },
+            ]}
+            onChange={(layout) => set({ layout })}
+          />
+          <Options
+            label="Categories shown"
+            value={section.limit}
+            options={[3, 4, 6, 8, 12].map((n) => ({ value: n, label: String(n) }))}
+            onChange={(limit) => set({ limit })}
+          />
+        </>
+      );
+      break;
+    }
+    case 'banner': {
+      const set = (patch: Partial<ThemeSectionOf<'banner'>>) => onChange({ ...section, ...patch });
+      fields = (
+        <>
+          <Options
+            label="Style"
+            value={section.style}
+            options={[
+              { value: 'solid', label: 'Solid' },
+              { value: 'soft', label: 'Soft' },
+              { value: 'outline', label: 'Outline' },
+            ]}
+            onChange={(style) => set({ style })}
+          />
+          <OverrideText
+            label="Heading"
+            value={section.heading}
+            placeholder={m.bannerTitle}
+            max={120}
+            onChange={(heading) => set({ heading })}
+          />
+          <OverrideText
+            label="Text"
+            value={section.text}
+            placeholder={m.bannerText}
+            max={300}
+            multiline
+            onChange={(text) => set({ text })}
+          />
+          <OverrideText
+            label="Button"
+            value={section.ctaLabel}
+            placeholder={m.bannerCta}
+            max={40}
+            onChange={(ctaLabel) => set({ ctaLabel })}
+          />
+        </>
+      );
+      break;
+    }
+    case 'features':
+      fields = (
+        <>
+          <Options
+            label="Style"
+            value={section.style}
+            options={[
+              { value: 'plain', label: 'Plain' },
+              { value: 'cards', label: 'Cards' },
+            ]}
+            onChange={(style) => onChange({ ...section, style })}
+          />
+          <p className="text-xs text-slate-500">
+            Shows delivery, returns and secure payment, translated into the store&apos;s language.
+          </p>
+        </>
+      );
+      break;
+    case 'richText': {
+      const set = (patch: Partial<ThemeSectionOf<'richText'>>) =>
+        onChange({ ...section, ...patch });
+      fields = (
+        <>
+          <OverrideText
+            label="Heading"
+            value={section.heading}
+            placeholder="Optional"
+            max={120}
+            onChange={(heading) => set({ heading })}
+          />
+          <div className="flex flex-col gap-1">
+            <label htmlFor={`${section.id}-body`} className="text-xs font-medium text-slate-600">
+              Text
+            </label>
+            <textarea
+              id={`${section.id}-body`}
+              rows={5}
+              dir="auto"
+              maxLength={4000}
+              value={section.body}
+              placeholder="Tell customers about your store, an offer or your story."
+              onChange={(e) => set({ body: e.target.value })}
+              className={cn(inputClass, 'resize-y leading-relaxed')}
+            />
+          </div>
+          <Options
+            label="Alignment"
+            value={section.align}
+            options={[
+              { value: 'start', label: 'Start' },
+              { value: 'center', label: 'Center' },
+            ]}
+            onChange={(align) => set({ align })}
+          />
+          {!section.heading && !section.body.trim() ? (
+            <p className="text-xs text-amber-700">An empty text block is not shown.</p>
+          ) : null}
+        </>
+      );
+      break;
+    }
+  }
+
+  return (
+    <div className="flex flex-col gap-3 border-t border-slate-100 px-3 pt-3 pb-3.5">
+      {fields}
+      {section.type !== 'richText' && section.type !== 'features' ? (
+        <p className="text-xs text-slate-400">Empty texts use the translated default shown.</p>
+      ) : null}
+    </div>
+  );
+}

@@ -23,6 +23,8 @@ export default async function StoreDesignPage({
     <DesignStudio
       storeId={store.id}
       slug={store.slug}
+      storeName={store.name}
+      language={store.language}
       initial={state}
       autoGenerate={generate === '1'}
     />

@@ -20,12 +20,31 @@ const storePageSchema = z.object({
 });
 export type StorePage = z.infer<typeof storePageSchema>;
 
+export const storeContactSchema = z.object({
+  email: z.union([z.literal(''), z.email({ error: 'Enter a valid email address' })]).default(''),
+  phone: z
+    .string()
+    .trim()
+    .max(40, { error: 'Phone must be at most 40 characters' })
+    .default(''),
+  address: z
+    .string()
+    .trim()
+    .max(300, { error: 'Address must be at most 300 characters' })
+    .default(''),
+});
+export type StoreContact = z.infer<typeof storeContactSchema>;
+
+export const storePagesSchema = z.object({
+  about: storePageSchema,
+  terms: storePageSchema,
+  privacy: storePageSchema,
+  shippingReturns: storePageSchema,
+});
+export type StorePages = z.infer<typeof storePagesSchema>;
+
 export const storeSettingsSchema = z.object({
-  contact: z.object({
-    email: z.union([z.literal(''), z.email({ error: 'Enter a valid email address' })]).default(''),
-    phone: z.string().trim().max(40).default(''),
-    address: z.string().trim().max(300).default(''),
-  }),
+  contact: storeContactSchema,
   payments: z
     .object({
       cashOnDelivery: z.boolean().default(true),
@@ -49,14 +68,30 @@ export const storeSettingsSchema = z.object({
       }),
     )
     .default({}),
-  pages: z.object({
-    about: storePageSchema,
-    terms: storePageSchema,
-    privacy: storePageSchema,
-    shippingReturns: storePageSchema,
-  }),
+  pages: storePagesSchema,
 });
 export type StoreSettings = z.infer<typeof storeSettingsSchema>;
+
+/**
+ * PATCH /api/stores/:storeId/settings: the public contact details and the
+ * footer pages. Payment settings have their own endpoint.
+ */
+export const updateStoreSettingsSchema = z
+  .object({ contact: storeContactSchema, pages: storePagesSchema })
+  .partial()
+  .refine((v) => Object.keys(v).length > 0, { error: 'Nothing to update' });
+export type UpdateStoreSettingsInput = z.infer<typeof updateStoreSettingsSchema>;
+
+/** PUT /api/stores/:storeId/logo: an image uploaded with ?folder=branding. */
+export const storeLogoSchema = z.object({
+  storageKey: z.string().trim().min(1).max(300),
+});
+export type StoreLogoInput = z.infer<typeof storeLogoSchema>;
+
+/** The footer pages a store starts with, in `language`. */
+export function createDefaultPages(language: string, storeName: string): StorePages {
+  return createDefaultSettings(language, storeName).pages;
+}
 
 /** Settings for a new store, with footer pages written in the store's language. */
 export function createDefaultSettings(language: string, storeName: string): StoreSettings {

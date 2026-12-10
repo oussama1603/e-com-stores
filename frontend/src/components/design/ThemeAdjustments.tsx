@@ -2,17 +2,21 @@
 
 import {
   ensureReadableColors,
+  MAX_THEME_SECTIONS,
   mixColors,
   THEME_FONTS,
+  themeSectionSchema,
+  type ThemeSectionType,
   type StoreTheme,
   type ThemeColors,
   type ThemeSection,
 } from '@multistore/shared';
-import { ArrowDown, ArrowUp, Eye, EyeOff } from 'lucide-react';
-import { useId, type ReactNode } from 'react';
+import { ArrowDown, ArrowUp, ChevronDown, Eye, EyeOff, Pencil, Plus, Trash2 } from 'lucide-react';
+import { useId, useState, type ReactNode } from 'react';
 import { Select } from '@/components/ui/Select';
 import { cn } from '@/lib/cn';
 import { stagger } from '@/lib/motion';
+import { SectionEditor } from './SectionEditor';
 
 const COLOR_FIELDS: { key: keyof ThemeColors; label: string }[] = [
   { key: 'primary', label: 'Accent' },
@@ -20,6 +24,30 @@ const COLOR_FIELDS: { key: keyof ThemeColors; label: string }[] = [
   { key: 'surface', label: 'Cards and header' },
   { key: 'text', label: 'Text' },
 ];
+
+const MORE_COLOR_FIELDS: { key: keyof ThemeColors; label: string }[] = [
+  { key: 'primaryHover', label: 'Accent on hover' },
+  { key: 'onPrimary', label: 'Text on accent' },
+  { key: 'primarySoft', label: 'Soft accent tint' },
+  { key: 'mutedText', label: 'Secondary text' },
+  { key: 'border', label: 'Borders' },
+];
+
+const ADDABLE_SECTIONS: ThemeSectionType[] = [
+  'richText',
+  'banner',
+  'featuredProducts',
+  'categories',
+  'features',
+  'hero',
+];
+
+/** A new section with its defaults and an id no other section uses. */
+function newSection(type: ThemeSectionType, taken: ThemeSection[]): ThemeSection {
+  let n = 1;
+  while (taken.some((s) => s.id === `${type}-${n}`)) n += 1;
+  return themeSectionSchema.parse({ id: `${type}-${n}`, type });
+}
 
 export const SECTION_LABELS: Record<ThemeSection['type'], string> = {
   hero: 'Hero',
@@ -143,10 +171,20 @@ function FontSelect({
 function SectionList({
   sections,
   onChange,
+  storeId,
+  storeName,
+  language,
 }: {
   sections: ThemeSection[];
   onChange: (sections: ThemeSection[]) => void;
+  storeId: string;
+  storeName: string;
+  language: string;
 }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const full = sections.length >= MAX_THEME_SECTIONS;
+
   function move(index: number, delta: number) {
     const next = [...sections];
     const [item] = next.splice(index, 1);
@@ -162,68 +200,156 @@ function SectionList({
         <li
           key={section.id}
           className={cn(
-            'flex items-center gap-2 rounded-lg border px-3 py-2 transition-[opacity,border-color] duration-(--motion-duration)',
-            section.enabled
-              ? 'border-slate-200 bg-white'
-              : 'border-dashed border-slate-200 opacity-60',
+            'rounded-lg border transition-[opacity,border-color] duration-(--motion-duration)',
+            section.enabled ? 'border-slate-200 bg-white' : 'border-dashed border-slate-200',
+            open === section.id && 'border-violet-300 ring-1 ring-violet-200',
           )}
         >
-          <span className="min-w-0 flex-1 truncate text-sm text-slate-800">
-            {SECTION_LABELS[section.type]}
-          </span>
-          {[
-            {
-              label: 'Move up',
-              icon: <ArrowUp />,
-              disabled: index === 0,
-              run: () => move(index, -1),
-            },
-            {
-              label: 'Move down',
-              icon: <ArrowDown />,
-              disabled: index === sections.length - 1,
-              run: () => move(index, 1),
-            },
-            {
-              label: section.enabled ? 'Hide section' : 'Show section',
-              icon: section.enabled ? <Eye /> : <EyeOff />,
-              // The home page needs at least one visible section.
-              disabled: section.enabled && visible <= 1,
-              run: () =>
-                onChange(
-                  sections.map((s) => (s.id === section.id ? { ...s, enabled: !s.enabled } : s)),
-                ),
-            },
-          ].map((action) => (
+          <div
+            className={cn('flex items-center gap-1 px-3 py-2', !section.enabled && 'opacity-60')}
+          >
             <button
-              key={action.label}
               type="button"
-              aria-label={`${action.label}: ${SECTION_LABELS[section.type]}`}
-              title={action.label}
-              disabled={action.disabled}
-              onClick={action.run}
-              className="flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30 [&>svg]:size-3.5"
+              aria-expanded={open === section.id}
+              onClick={() => setOpen(open === section.id ? null : section.id)}
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 border-0 bg-transparent p-0 text-start text-sm text-slate-800"
             >
-              {action.icon}
+              <ChevronDown
+                className={cn(
+                  'size-3.5 shrink-0 text-slate-400 transition-transform duration-(--motion-duration)',
+                  open !== section.id && '-rotate-90 rtl:rotate-90',
+                )}
+                aria-hidden
+              />
+              <span className="truncate">{SECTION_LABELS[section.type]}</span>
             </button>
-          ))}
+            {[
+              {
+                label: 'Move up',
+                icon: <ArrowUp />,
+                disabled: index === 0,
+                run: () => move(index, -1),
+              },
+              {
+                label: 'Move down',
+                icon: <ArrowDown />,
+                disabled: index === sections.length - 1,
+                run: () => move(index, 1),
+              },
+              {
+                label: 'Edit section',
+                icon: <Pencil />,
+                disabled: false,
+                run: () => setOpen(open === section.id ? null : section.id),
+              },
+              {
+                label: section.enabled ? 'Hide section' : 'Show section',
+                icon: section.enabled ? <Eye /> : <EyeOff />,
+                // The home page needs at least one visible section.
+                disabled: section.enabled && visible <= 1,
+                run: () =>
+                  onChange(
+                    sections.map((s) => (s.id === section.id ? { ...s, enabled: !s.enabled } : s)),
+                  ),
+              },
+              {
+                label: 'Remove section',
+                icon: <Trash2 />,
+                // Same rule: removing the last visible section would leave an empty page.
+                disabled: section.enabled && visible <= 1,
+                run: () => {
+                  onChange(sections.filter((s) => s.id !== section.id));
+                  if (open === section.id) setOpen(null);
+                },
+              },
+            ].map((action) => (
+              <button
+                key={action.label}
+                type="button"
+                aria-label={`${action.label}: ${SECTION_LABELS[section.type]}`}
+                title={action.label}
+                disabled={action.disabled}
+                onClick={action.run}
+                className="flex size-7 cursor-pointer items-center justify-center rounded-md border-0 bg-transparent text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30 [&>svg]:size-3.5"
+              >
+                {action.icon}
+              </button>
+            ))}
+          </div>
+          {open === section.id ? (
+            <SectionEditor
+              section={section}
+              storeId={storeId}
+              storeName={storeName}
+              language={language}
+              onChange={(next) => onChange(sections.map((s) => (s.id === next.id ? next : s)))}
+            />
+          ) : null}
         </li>
       ))}
+      <li>
+        {adding ? (
+          <div className="flex flex-col gap-2 rounded-lg border border-dashed border-violet-300 bg-violet-50/40 p-3">
+            <span className="text-xs font-medium text-slate-600">Add a section</span>
+            <div className="grid grid-cols-2 gap-1.5">
+              {ADDABLE_SECTIONS.map((type) => (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => {
+                    const section = newSection(type, sections);
+                    onChange([...sections, section]);
+                    setOpen(section.id);
+                    setAdding(false);
+                  }}
+                  className="h-8 cursor-pointer rounded-md border border-slate-200 bg-white px-2 text-start text-xs font-medium text-slate-700 hover:border-violet-400 hover:text-violet-700"
+                >
+                  {SECTION_LABELS[type]}
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              onClick={() => setAdding(false)}
+              className="cursor-pointer self-start border-0 bg-transparent p-0 text-xs text-slate-500 hover:text-slate-800"
+            >
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            disabled={full}
+            onClick={() => setAdding(true)}
+            className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-dashed border-slate-300 bg-transparent text-sm font-medium text-slate-600 transition-colors hover:border-violet-400 hover:text-violet-700 disabled:cursor-not-allowed disabled:opacity-50 [&>svg]:size-4"
+          >
+            <Plus />
+            {full ? `At most ${MAX_THEME_SECTIONS} sections` : 'Add section'}
+          </button>
+        )}
+      </li>
     </ul>
   );
 }
 
 /**
- * Quick manual changes to the draft design. The full theme editor (section
- * texts, images, every color) comes with the settings stage.
+ * The theme editor: every color, fonts, shapes, and the home page sections
+ * with their own texts, options and images. Edits go to the draft.
  */
 export function ThemeAdjustments({
   theme,
   onChange,
+  storeId,
+  storeName,
+  language,
 }: {
   theme: StoreTheme;
   onChange: (theme: StoreTheme) => void;
+  storeId: string;
+  storeName: string;
+  language: string;
 }) {
+  const [moreColors, setMoreColors] = useState(false);
   function setColor(key: keyof ThemeColors, value: string) {
     const colors = { ...theme.colors, [key]: value };
     // A new accent gets a matching hover shade, tint and readable button text,
@@ -249,8 +375,36 @@ export function ThemeAdjustments({
             />
           ))}
         </div>
+        <button
+          type="button"
+          aria-expanded={moreColors}
+          onClick={() => setMoreColors((v) => !v)}
+          className="flex cursor-pointer items-center gap-1 self-start border-0 bg-transparent p-0 text-xs font-medium text-violet-700 hover:text-violet-900"
+        >
+          <ChevronDown
+            className={cn(
+              'size-3.5 transition-transform',
+              !moreColors && '-rotate-90 rtl:rotate-90',
+            )}
+            aria-hidden
+          />
+          {moreColors ? 'Fewer colors' : 'More colors'}
+        </button>
+        {moreColors ? (
+          <div className="grid grid-cols-2 gap-3">
+            {MORE_COLOR_FIELDS.map(({ key, label }) => (
+              <ColorInput
+                key={key}
+                label={label}
+                value={theme.colors[key]}
+                onChange={(value) => setColor(key, value)}
+              />
+            ))}
+          </div>
+        ) : null}
         <p className="text-xs text-slate-500">
-          Text colors are corrected automatically when they would be hard to read.
+          Text colors are corrected automatically when they would be hard to read. Changing the
+          accent also updates its hover shade, tint and text.
         </p>
       </Group>
 
@@ -311,6 +465,17 @@ export function ThemeAdjustments({
           onChange={(style) => onChange({ ...theme, header: { ...theme.header, style } })}
         />
         <Choice
+          label="Search in the header"
+          value={theme.header.showSearch ? 'on' : 'off'}
+          options={[
+            { value: 'on', label: 'Show' },
+            { value: 'off', label: 'Hide' },
+          ]}
+          onChange={(v) =>
+            onChange({ ...theme, header: { ...theme.header, showSearch: v === 'on' } })
+          }
+        />
+        <Choice
           label="Product cards"
           value={theme.productCard.style}
           options={[
@@ -321,6 +486,18 @@ export function ThemeAdjustments({
           onChange={(style) => onChange({ ...theme, productCard: { ...theme.productCard, style } })}
         />
         <Choice
+          label="Product photos"
+          value={theme.productCard.imageAspect}
+          options={[
+            { value: 'square', label: 'Square' },
+            { value: 'portrait', label: 'Portrait' },
+            { value: 'landscape', label: 'Landscape' },
+          ]}
+          onChange={(imageAspect) =>
+            onChange({ ...theme, productCard: { ...theme.productCard, imageAspect } })
+          }
+        />
+        <Choice
           label="Footer"
           value={theme.footer.style}
           options={[
@@ -329,12 +506,24 @@ export function ThemeAdjustments({
           ]}
           onChange={(style) => onChange({ ...theme, footer: { ...theme.footer, style } })}
         />
+        <Choice
+          label="Footer layout"
+          value={theme.footer.layout}
+          options={[
+            { value: 'columns', label: 'Columns' },
+            { value: 'simple', label: 'Simple' },
+          ]}
+          onChange={(layout) => onChange({ ...theme, footer: { ...theme.footer, layout } })}
+        />
       </Group>
 
       <Group title="Home page sections" index={3}>
         <SectionList
           sections={theme.sections}
           onChange={(sections) => onChange({ ...theme, sections })}
+          storeId={storeId}
+          storeName={storeName}
+          language={language}
         />
       </Group>
     </div>

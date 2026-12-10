@@ -1,4 +1,9 @@
-import { createStoreSchema, updateStoreSchema } from '@multistore/shared';
+import {
+  createStoreSchema,
+  storeLogoSchema,
+  updateStoreSchema,
+  updateStoreSettingsSchema,
+} from '@multistore/shared';
 import { Router } from 'express';
 import { requireAuth } from '../../middleware/auth.js';
 import { loadOwnedStore } from '../../middleware/store-ownership.js';
@@ -37,6 +42,20 @@ storesRouter.post('/', validateBody(createStoreSchema), controller.create);
 storesRouter.get('/:storeId', loadOwnedStore, controller.get);
 storesRouter.patch('/:storeId', loadOwnedStore, validateBody(updateStoreSchema), controller.update);
 storesRouter.delete('/:storeId', loadOwnedStore, controller.remove);
+// Contact details and footer pages.
+storesRouter.patch(
+  '/:storeId/settings',
+  loadOwnedStore,
+  validateBody(updateStoreSettingsSchema),
+  controller.updateSettings,
+);
+storesRouter.put(
+  '/:storeId/logo',
+  loadOwnedStore,
+  validateBody(storeLogoSchema),
+  controller.setLogo,
+);
+storesRouter.delete('/:storeId/logo', loadOwnedStore, controller.removeLogo);
 
 // Everything below acts inside one store, so ownership is checked once here.
 storesRouter.use('/:storeId/products', loadOwnedStore, productsRouter);

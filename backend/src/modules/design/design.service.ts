@@ -12,7 +12,9 @@ import { Prisma, type Store } from '../../generated/prisma/client.js';
 import { signThemePreview } from '../../lib/jwt.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
+import { storage } from '../../storage/index.js';
 import { HttpError } from '../../utils/http-error.js';
+import { isStoreImageKey } from '../uploads/uploads.routes.js';
 import { AiBusyError, designAI } from './providers/index.js';
 import { figmaAvailable, websiteScreenshotsAvailable, type DesignImage } from './sources.js';
 
@@ -83,7 +85,28 @@ export async function generateDraft(
 }
 
 /** Manual adjustments to the draft (or a new draft made from the published theme). */
-export async function saveDraft(store: Store, theme: StoreTheme): Promise<DesignState> {
+/**
+ * Section images must be files uploaded to this store; their URLs are derived
+ * from the storage key, so a theme cannot point at an outside address.
+ */
+function checkThemeImages(storeId: string, theme: StoreTheme): StoreTheme {
+  return {
+    ...theme,
+    sections: theme.sections.map((section) => {
+      if (section.type !== 'hero' || !section.image) return section;
+      if (!isStoreImageKey(storeId, section.image.storageKey)) {
+        throw HttpError.badRequest('A section image does not belong to this store');
+      }
+      return {
+        ...section,
+        image: { ...section.image, url: storage.getUrl(section.image.storageKey) },
+      };
+    }),
+  };
+}
+
+export async function saveDraft(store: Store, input: StoreTheme): Promise<DesignState> {
+  const theme = checkThemeImages(store.id, input);
   const updated = await prisma.store.update({
     where: { id: store.id },
     data: { themeDraft: theme },
