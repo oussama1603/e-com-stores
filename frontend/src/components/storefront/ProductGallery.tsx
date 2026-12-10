@@ -1,31 +1,20 @@
 'use client';
 
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { useState, type KeyboardEvent } from 'react';
 import { cn } from '@/lib/cn';
 import { ProductImage } from './ProductCard';
 
 /**
- * Product photos: the main image crossfades when another is chosen and
- * zooms towards the cursor on hover. Arrow keys and the side buttons move
- * between photos.
+ * Product photos: the main image crossfades when another is chosen. Arrow
+ * keys and the side buttons move between photos.
  */
 export function ProductGallery({ images, name }: { images: { url: string }[]; name: string }) {
   const [active, setActive] = useState(0);
-  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const current = images[active] ?? images[0];
   const many = images.length > 1;
 
   const go = (delta: number) => setActive((i) => (i + delta + images.length) % images.length);
-
-  const onMove = (event: MouseEvent<HTMLDivElement>) => {
-    if (!current) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    setZoom({
-      x: ((event.clientX - rect.left) / rect.width) * 100,
-      y: ((event.clientY - rect.top) / rect.height) * 100,
-    });
-  };
 
   const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!many) return;
@@ -37,26 +26,17 @@ export function ProductGallery({ images, name }: { images: { url: string }[]; na
     'absolute top-1/2 z-10 flex size-10 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full border-0 bg-(--sf-surface)/90 text-(--sf-text) opacity-0 shadow-lg backdrop-blur transition-all duration-300 group-hover:opacity-100 focus-visible:opacity-100 hover:scale-110 hover:text-(--sf-primary)';
 
   return (
-    <div className="space-y-4">
+    // Kept a little narrower than its column, next to the product details.
+    <div className="mx-auto w-full max-w-md space-y-4 md:me-0">
       <div
         className="group relative overflow-hidden rounded-[calc(var(--sf-radius)*1.5)] bg-(--sf-primary-soft) shadow-[0_30px_60px_-34px_rgb(15_23_42/0.45)]"
-        onMouseMove={onMove}
-        onMouseLeave={() => setZoom(null)}
         onKeyDown={onKey}
         tabIndex={many ? 0 : undefined}
         aria-roledescription={many ? 'carousel' : undefined}
         aria-label={many ? `${name} ${active + 1} / ${images.length}` : undefined}
       >
         <div key={active} className="fade-swap">
-          <ProductImage
-            url={current?.url}
-            alt={name}
-            className={cn(
-              'aspect-square w-full transition-transform duration-300 ease-out',
-              current && zoom && 'scale-[1.8] cursor-zoom-in',
-            )}
-            style={zoom ? { transformOrigin: `${zoom.x}% ${zoom.y}%` } : undefined}
-          />
+          <ProductImage url={current?.url} alt={name} className="aspect-square w-full" />
         </div>
         {many && (
           <>

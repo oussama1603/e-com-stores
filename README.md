@@ -301,7 +301,7 @@ subdomain requests to these routes, so one set of pages serves both addresses.
 - The default design (stores without a design reference) uses Poppins headings, large corners,
   raised product cards, a solid promo banner and feature cards. Its hero shows the store's first
   products as floating cards; products without photos get a soft gradient with their initial.
-- The product page has a crossfading gallery with zoom on hover, arrows and keyboard support,
+- The product page has a crossfading gallery (at most 448 px wide, no zoom on hover), arrows and keyboard support,
   a sticky gallery on wide screens, a stock badge, trust notes, and on phones an "Order now"
   bar that slides up once the main buttons scroll away.
 - Every color, font, corner radius and spacing comes from the store theme, applied as CSS
