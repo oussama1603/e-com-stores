@@ -1,0 +1,11 @@
+-- The standard wilaya delivery prices change. Stores keep only the prices
+-- that differ from the standard ones, so every Algerian store first gets its
+-- current prices written out in full: nothing changes for its shoppers.
+-- Prices the owner already set (the right side of ||) win.
+UPDATE "stores"
+SET "settings" = jsonb_set(
+  COALESCE("settings"::jsonb, '{}'::jsonb),
+  '{wilayaDelivery}',
+  '{"1":{"home":1400,"office":900},"2":{"home":600,"office":400},"3":{"home":750,"office":500},"4":{"home":750,"office":500},"5":{"home":750,"office":500},"6":{"home":600,"office":400},"7":{"home":750,"office":500},"8":{"home":950,"office":650},"9":{"home":600,"office":400},"10":{"home":600,"office":400},"11":{"home":1400,"office":900},"12":{"home":750,"office":500},"13":{"home":600,"office":400},"14":{"home":750,"office":500},"15":{"home":600,"office":400},"16":{"home":400,"office":250},"17":{"home":750,"office":500},"18":{"home":600,"office":400},"19":{"home":600,"office":400},"20":{"home":750,"office":500},"21":{"home":600,"office":400},"22":{"home":600,"office":400},"23":{"home":600,"office":400},"24":{"home":600,"office":400},"25":{"home":600,"office":400},"26":{"home":600,"office":400},"27":{"home":600,"office":400},"28":{"home":750,"office":500},"29":{"home":600,"office":400},"30":{"home":950,"office":650},"31":{"home":600,"office":400},"32":{"home":950,"office":650},"33":{"home":1400,"office":900},"34":{"home":600,"office":400},"35":{"home":600,"office":400},"36":{"home":600,"office":400},"37":{"home":1400,"office":900},"38":{"home":750,"office":500},"39":{"home":950,"office":650},"40":{"home":750,"office":500},"41":{"home":600,"office":400},"42":{"home":600,"office":400},"43":{"home":600,"office":400},"44":{"home":600,"office":400},"45":{"home":950,"office":650},"46":{"home":600,"office":400},"47":{"home":950,"office":650},"48":{"home":600,"office":400},"49":{"home":1400,"office":900},"50":{"home":1400,"office":900},"51":{"home":750,"office":500},"52":{"home":950,"office":650},"53":{"home":1400,"office":900},"54":{"home":1400,"office":900},"55":{"home":950,"office":650},"56":{"home":1400,"office":900},"57":{"home":950,"office":650},"58":{"home":950,"office":650}}'::jsonb || COALESCE("settings"::jsonb -> 'wilayaDelivery', '{}'::jsonb)
+)
+WHERE "currency" = 'DZD';

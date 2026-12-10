@@ -7,7 +7,7 @@ import {
   type WilayaRate,
   type WilayaRateOverrides,
 } from '@multistore/shared';
-import { Download, Search, Upload } from 'lucide-react';
+import { Download, RotateCcw, Search, Upload } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -187,6 +187,21 @@ export function WilayaPricesCard({
             onClick={() => downloadPriceTemplate(getWilayaRates(overrides))}
           >
             Download current prices
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            icon={<RotateCcw className="size-4" />}
+            disabled={saving}
+            onClick={() => {
+              setRows(toRows(getWilayaRates()));
+              toast.success(
+                'Standard prices filled in',
+                'North: 500 DA stop desk, 900 DA home. South: 900 DA stop desk, 1,300 DA home. Check them, then save.',
+              );
+            }}
+          >
+            Use standard prices
           </Button>
         </div>
         {importing ? (

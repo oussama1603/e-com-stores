@@ -1,11 +1,9 @@
 import { z } from 'zod';
 import {
   getCurrency,
-  getDefaultCurrency,
   isCurrencyForLanguage,
   LANGUAGE_CODES,
   STORE_STATUSES,
-  usesWilayaDelivery,
 } from '../constants/index.js';
 import { paginationQuerySchema } from './common.js';
 import { spreadsheetUrlSchema } from './order-sheet.js';
@@ -25,13 +23,15 @@ export const storeNameSchema = z
  * The store builder asks for a name and a language. Languages used in several
  * countries (Arabic) also ask for a currency; when it is left out, the
  * language's default is used. Stores in Algerian dinars also need their
- * delivery prices per wilaya, read from the owner's price file.
+ * delivery prices per wilaya: read from the owner's price file, or the standard
+ * prices when there is none.
  */
 export const createStoreSchema = z
   .object({
     name: storeNameSchema,
     language: languageSchema,
     currency: z.string().trim().toUpperCase().optional(),
+    /** Algerian stores: prices from the owner's file; left out, the standard prices apply. */
     wilayaRates: wilayaRatesSchema.optional(),
     /** Optional Google Sheet that receives the store's orders. */
     orderSheetUrl: spreadsheetUrlSchema.optional(),
@@ -41,14 +41,6 @@ export const createStoreSchema = z
     tags: storeTagsSchema.optional(),
   })
   .superRefine((value, ctx) => {
-    const currency = value.currency || getDefaultCurrency(value.language);
-    if (usesWilayaDelivery(currency) && !value.wilayaRates) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['wilayaRates'],
-        message: 'Upload your delivery price file',
-      });
-    }
     if (value.currency && !isCurrencyForLanguage(value.language, value.currency)) {
       ctx.addIssue({
         code: 'custom',

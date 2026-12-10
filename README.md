@@ -326,9 +326,14 @@ Stores that sell in Algerian dinars deliver per wilaya instead of using shipping
 - The cart checkout asks for the same details.
 - Each of the 58 wilayas has a home delivery price and a stop desk (office pickup) price. The
   shopper pays the price of the wilaya and delivery type they choose.
-- **Delivery price file.** Creating a store in DZD requires the owner's price file (the API
-  answers `400` on `wilayaRates` without it). Owners can upload a new file later in the store's
-  "Shipping & payments" tab, or edit single prices there.
+- **Standard prices.** Without a price file, a store starts with: north (Algiers, the coast and
+  the highlands) 500 DA stop desk and 900 DA home delivery; south (the Sahara wilayas) 900 DA
+  stop desk and 1,300 DA home delivery. Home delivery is the stop desk price plus 400 DA
+  (`STANDARD_OFFICE_PRICE` and `HOME_DELIVERY_EXTRA` in `shared/src/constants/algeria.ts`).
+  "Use standard prices" in "Shipping & payments" fills them in again.
+- **Delivery price file (optional).** The owner can upload the price list of their delivery
+  company when creating the store, or later in the store's "Shipping & payments" tab, where
+  single prices can also be edited.
   - Formats: Excel `.xlsx` or `.csv` (separated by `;`, `,` or tab). Old `.xls` files must be
     saved as `.xlsx` first. "Download template" gives a ready CSV with all 58 wilayas.
   - One row per wilaya. The wilaya can be its number (`16`, `16 - Alger`) or its name in French

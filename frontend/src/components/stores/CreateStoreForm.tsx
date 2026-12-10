@@ -376,7 +376,7 @@ export function CreateStoreForm({
         {wilayaDelivery ? (
           <Section
             title="Delivery prices"
-            description="Upload the price list of your delivery company. Customers pay the home or stop desk price of their wilaya."
+            description="Optional. Upload the price list of your delivery company, or skip it to start with standard prices: 500 DA stop desk and 900 DA home delivery in the north, 900 DA stop desk and 1,300 DA home delivery in the south. You can change any price later in Shipping & payments."
           >
             <WilayaPriceFileInput
               disabled={busy}

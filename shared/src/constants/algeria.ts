@@ -18,13 +18,31 @@ export type DeliveryType = (typeof DELIVERY_TYPES)[number];
 /** Price zones used for the default delivery prices, from Algiers outwards. */
 type DeliveryZone = 'algiers' | 'north' | 'highlands' | 'south' | 'farSouth';
 
-/** Starting prices in DZD. Store owners can change them per wilaya. */
+/** Stop desk prices in DZD used when the owner uploads no price file: north and south. */
+export const STANDARD_OFFICE_PRICE = { north: 500, south: 900 } as const;
+/** Home delivery costs this much more than the stop desk. */
+export const HOME_DELIVERY_EXTRA = 400;
+
+const NORTH = {
+  home: STANDARD_OFFICE_PRICE.north + HOME_DELIVERY_EXTRA,
+  office: STANDARD_OFFICE_PRICE.north,
+};
+const SOUTH = {
+  home: STANDARD_OFFICE_PRICE.south + HOME_DELIVERY_EXTRA,
+  office: STANDARD_OFFICE_PRICE.south,
+};
+
+/**
+ * Standard prices in DZD, for stores without a price file: the north
+ * (Algiers, the coast and the highlands) and the south (the Sahara
+ * wilayas). Owners can change them per wilaya.
+ */
 export const DEFAULT_WILAYA_PRICES: Record<DeliveryZone, { home: number; office: number }> = {
-  algiers: { home: 400, office: 250 },
-  north: { home: 600, office: 400 },
-  highlands: { home: 750, office: 500 },
-  south: { home: 950, office: 650 },
-  farSouth: { home: 1400, office: 900 },
+  algiers: NORTH,
+  north: NORTH,
+  highlands: NORTH,
+  south: SOUTH,
+  farSouth: SOUTH,
 };
 
 export interface Wilaya {
