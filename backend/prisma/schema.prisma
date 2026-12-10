@@ -163,6 +163,10 @@ model Product {
   status      ProductStatus @default(DRAFT)
   /// What the choices are called, such as "Size" or "Volume". Null when the product has none.
   optionName  String?       @map("option_name")
+  /// A second option ("Color"); each choice is then a combination of both.
+  option2Name String?       @map("option2_name")
+  /// Color dots for option values, such as { "Red": "#dc2626" }.
+  swatches    Json?
   createdAt   DateTime      @default(now()) @map("created_at")
   updatedAt   DateTime      @updatedAt @map("updated_at")
 
@@ -187,6 +191,8 @@ model ProductVariant {
   id        String   @id @default(cuid())
   productId String   @map("product_id")
   label     String
+  /// The second option's value ("Red") when the product has two options.
+  label2    String?
   /// Null means the product's price.
   price     Decimal? @db.Decimal(12, 2)
   stock     Int      @default(0)

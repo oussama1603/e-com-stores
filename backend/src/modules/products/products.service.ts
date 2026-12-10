@@ -17,6 +17,17 @@ const productInclude = {
 
 type ProductRow = Prisma.ProductGetPayload<{ include: typeof productInclude }>;
 
+/** The stored color dots, ignoring anything that is not a value-to-color map. */
+export function readSwatches(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] =>
+        typeof entry[1] === 'string' && /^#[0-9a-f]{6}$/i.test(entry[1]),
+    ),
+  );
+}
+
 export function toProduct(row: ProductRow): Product {
   return {
     id: row.id,
@@ -37,9 +48,12 @@ export function toProduct(row: ProductRow): Product {
       position: img.position,
     })),
     optionName: row.variants.length > 0 ? row.optionName : null,
+    option2Name: row.variants.length > 0 ? row.option2Name : null,
+    swatches: readSwatches(row.swatches),
     variants: row.variants.map((v) => ({
       id: v.id,
       label: v.label,
+      label2: v.label2,
       price: v.price === null ? null : Number(v.price.toString()),
       stock: v.stock,
       position: v.position,
@@ -141,6 +155,7 @@ async function assertValidReferences(
 function variantRows(input: ProductInput) {
   return input.variants.map((v, position) => ({
     label: v.label,
+    label2: v.label2,
     price: v.price,
     stock: v.stock,
     position,
@@ -182,6 +197,8 @@ export async function createProduct(storeId: string, input: ProductInput): Promi
       status: input.status,
       categoryId: input.categoryId,
       optionName: input.optionName,
+      option2Name: input.option2Name,
+      swatches: input.swatches,
       images: { create: imageRows(input) },
       variants: { create: variantRows(input) },
     },
@@ -238,6 +255,8 @@ export async function updateProduct(
         status: input.status,
         categoryId: input.categoryId,
         optionName: input.optionName,
+        option2Name: input.option2Name,
+        swatches: input.swatches,
         images: { create: imageRows(input) },
       },
       include: productInclude,

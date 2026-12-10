@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { cartItemSchema, displayPrice, productInputSchema } from '../index.js';
+import { cartItemSchema, displayPrice, productInputSchema, variantLabel } from '../index.js';
 
 const base = { name: 'Oud perfume', price: 23000, stock: 0 };
 
@@ -54,5 +54,57 @@ describe('product choices', () => {
       amount: 50,
       from: false,
     });
+  });
+
+  it('takes combinations of two options with color dots', () => {
+    const product = productInputSchema.parse({
+      ...base,
+      optionName: 'Size',
+      option2Name: 'Color',
+      swatches: { Red: '#DC2626', Green: '#16a34a' },
+      variants: [
+        { label: 'M', label2: 'Red', stock: 2 },
+        { label: 'L', label2: 'Red', stock: 3 },
+      ],
+    });
+    expect(product.stock).toBe(5);
+    // Dots for values no choice uses are dropped; colors are kept lower case.
+    expect(product.swatches).toEqual({ Red: '#dc2626' });
+  });
+
+  it('refuses a repeated combination or a missing second value', () => {
+    const result = productInputSchema.safeParse({
+      ...base,
+      optionName: 'Size',
+      option2Name: 'Color',
+      variants: [
+        { label: 'M', label2: 'Red', stock: 1 },
+        { label: 'm', label2: 'red', stock: 1 },
+        { label: 'L', stock: 1 },
+      ],
+    });
+    const paths = result.error?.issues.map((i) => i.path.join('.'));
+    expect(paths).toContain('variants.1.label');
+    expect(paths).toContain('variants.2.label2');
+  });
+
+  it('allows the same size in two colors', () => {
+    const result = productInputSchema.safeParse({
+      ...base,
+      optionName: 'Size',
+      option2Name: 'Color',
+      variants: [
+        { label: 'M', label2: 'Red', stock: 1 },
+        { label: 'M', label2: 'Blue', stock: 1 },
+      ],
+    });
+    expect(result.success).toBe(true);
+  });
+
+  it('writes the chosen combination for carts and orders', () => {
+    expect(variantLabel({ optionName: 'Volume' }, { label: '10 ml' })).toBe('Volume: 10 ml');
+    expect(
+      variantLabel({ optionName: 'Size', option2Name: 'Color' }, { label: 'M', label2: 'Red' }),
+    ).toBe('Size: M · Color: Red');
   });
 });

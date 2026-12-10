@@ -22,6 +22,13 @@ export const productVariantInputSchema = z.object({
     .trim()
     .min(1, { error: 'Each choice needs a name' })
     .max(40, { error: 'A choice name must be at most 40 characters' }),
+  /** The second option's value ("Red") when the product has two options. */
+  label2: z
+    .string()
+    .trim()
+    .max(40, { error: 'A choice name must be at most 40 characters' })
+    .nullish()
+    .transform((value) => value || null),
   /** Empty means the product's price. */
   price: moneySchema.nullish().transform((value) => value ?? null),
   stock: z
@@ -31,6 +38,25 @@ export const productVariantInputSchema = z.object({
     .max(1_000_000, { error: 'Stock is too large' }),
 });
 export type ProductVariantInput = z.infer<typeof productVariantInputSchema>;
+
+/** A color dot such as #dc2626. */
+export const swatchColorSchema = z
+  .string()
+  .trim()
+  .regex(/^#[0-9a-fA-F]{6}$/, { error: 'A color must look like #dc2626' })
+  .transform((value) => value.toLowerCase());
+
+const optionNameSchema = z
+  .string()
+  .trim()
+  .max(30, { error: 'The option name must be at most 30 characters' })
+  .nullish()
+  .transform((value) => value || null);
+
+/** The key of a choice: its value, or both values for two options. */
+export function variantKey(variant: { label: string; label2?: string | null }): string {
+  return `${variant.label.trim().toLowerCase()}\u0000${(variant.label2 ?? '').trim().toLowerCase()}`;
+}
 
 export const productInputSchema = z
   .object({
@@ -71,12 +97,11 @@ export const productInputSchema = z
       .max(MAX_PRODUCT_IMAGES, { error: `At most ${MAX_PRODUCT_IMAGES} images` })
       .default([]),
     /** What the choices are called ("Size", "Volume"); needed when there are choices. */
-    optionName: z
-      .string()
-      .trim()
-      .max(30, { error: 'The option name must be at most 30 characters' })
-      .nullish()
-      .transform((value) => value || null),
+    optionName: optionNameSchema,
+    /** A second option ("Color"): each choice is then a combination of both. */
+    option2Name: optionNameSchema,
+    /** Color dots for option values, such as { Red: "#dc2626" }. */
+    swatches: z.record(z.string().trim().min(1).max(40), swatchColorSchema).default({}),
     variants: z
       .array(productVariantInputSchema)
       .max(MAX_PRODUCT_VARIANTS, { error: `At most ${MAX_PRODUCT_VARIANTS} choices` })
@@ -91,9 +116,24 @@ export const productInputSchema = z
         message: 'Name the option, such as Size or Volume',
       });
     }
+    const second = product.variants.some((v) => v.label2 !== null);
+    if (second && !product.option2Name) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['option2Name'],
+        message: 'Name the second option, such as Color',
+      });
+    }
     const seen = new Set<string>();
     product.variants.forEach((variant, index) => {
-      const key = variant.label.toLowerCase();
+      if (second && variant.label2 === null) {
+        ctx.addIssue({
+          code: 'custom',
+          path: ['variants', index, 'label2'],
+          message: 'Each choice needs a value for both options',
+        });
+      }
+      const key = variantKey(variant);
       if (seen.has(key)) {
         ctx.addIssue({
           code: 'custom',
@@ -104,12 +144,25 @@ export const productInputSchema = z
       seen.add(key);
     });
   })
-  // With choices, the product's stock is the sum of theirs.
-  .transform((product) =>
-    product.variants.length > 0
-      ? { ...product, stock: product.variants.reduce((sum, v) => sum + v.stock, 0) }
-      : { ...product, optionName: null },
-  );
+  // With choices, the product's stock is the sum of theirs. Names and color
+  // dots of options that are not used are dropped.
+  .transform((product) => {
+    if (product.variants.length === 0) {
+      return { ...product, optionName: null, option2Name: null, swatches: {} };
+    }
+    const second = product.variants.some((v) => v.label2 !== null);
+    const values = new Set(
+      product.variants.flatMap((v) => (second && v.label2 ? [v.label, v.label2] : [v.label])),
+    );
+    return {
+      ...product,
+      option2Name: second ? product.option2Name : null,
+      swatches: Object.fromEntries(
+        Object.entries(product.swatches).filter(([value]) => values.has(value)),
+      ),
+      stock: product.variants.reduce((sum, v) => sum + v.stock, 0),
+    };
+  });
 export type ProductInput = z.infer<typeof productInputSchema>;
 export type ProductFormValues = z.input<typeof productInputSchema>;
 

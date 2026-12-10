@@ -3,13 +3,14 @@
  * products are visible, prices always come from the database, and nothing
  * about the owner or other stores is returned.
  */
-import { variantLabelOf } from '../../utils/stock.js';
+import { readSwatches } from '../products/products.service.js';
 import {
   getMessages,
   getWilaya,
   getWilayaRates,
   MAX_LINE_QUANTITY,
   usesWilayaDelivery,
+  variantLabel,
   wilayaLabel,
   parseStoreSettings,
   parseStoreTheme,
@@ -145,9 +146,12 @@ function toStorefrontProduct(row: ProductRow): StorefrontProduct {
     images: row.images,
     category: row.category,
     optionName: row.variants.length > 0 ? row.optionName : null,
+    option2Name: row.variants.length > 0 ? row.option2Name : null,
+    swatches: row.variants.length > 0 ? readSwatches(row.swatches) : {},
     variants: row.variants.map((v) => ({
       id: v.id,
       label: v.label,
+      label2: v.label2,
       price: Number((v.price ?? row.price).toString()),
       inStock: v.stock > 0,
       maxQuantity: Math.min(v.stock, MAX_LINE_QUANTITY),
@@ -303,7 +307,7 @@ async function priceItems(
     lines.push({
       productId,
       variantId: variant?.id ?? (hasChoices ? requestedVariant : null),
-      variantLabel: variant ? variantLabelOf(product.optionName, variant.label) : null,
+      variantLabel: variant ? variantLabel(product, variant) : null,
       slug: product.slug,
       name: product.name,
       sku: product.sku,

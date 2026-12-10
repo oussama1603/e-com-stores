@@ -126,6 +126,10 @@ export interface Product {
   images: ProductImage[];
   /** What the choices are called ("Size"); null when the product has none. */
   optionName: string | null;
+  /** A second option ("Color"); each choice is then a combination of both. */
+  option2Name: string | null;
+  /** Color dots for option values, such as { Red: "#dc2626" }. */
+  swatches: Record<string, string>;
   /** The product's choices in order; empty when it has none. */
   variants: ProductVariant[];
   createdAt: string;
@@ -136,6 +140,8 @@ export interface Product {
 export interface ProductVariant {
   id: string;
   label: string;
+  /** The second option's value, when the product has two options. */
+  label2: string | null;
   /** Null means the product's price. */
   price: number | null;
   stock: number;
@@ -220,6 +226,10 @@ export interface StorefrontProduct {
   category: { slug: string; name: string } | null;
   /** What the choices are called ("Size"); null when the product has none. */
   optionName: string | null;
+  /** A second option ("Color"); each choice is then a combination of both. */
+  option2Name: string | null;
+  /** Color dots for option values, such as { Red: "#dc2626" }. */
+  swatches: Record<string, string>;
   /** The choices in order, each with its own price (the product's when it has none). */
   variants: StorefrontVariant[];
 }
@@ -228,6 +238,8 @@ export interface StorefrontProduct {
 export interface StorefrontVariant {
   id: string;
   label: string;
+  /** The second option's value, when the product has two options. */
+  label2: string | null;
   price: number;
   inStock: boolean;
   /** How many can be bought (stock capped at the per-line maximum). */

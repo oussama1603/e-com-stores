@@ -59,6 +59,8 @@ function toFormValues(product?: Product): ProductFormValues {
       status: 'DRAFT',
       images: [],
       optionName: null,
+      option2Name: null,
+      swatches: {},
       variants: [],
     };
   }
@@ -72,7 +74,15 @@ function toFormValues(product?: Product): ProductFormValues {
     status: product.status,
     images: product.images.map(({ url, storageKey }) => ({ url, storageKey })),
     optionName: product.optionName,
-    variants: product.variants.map(({ id, label, price, stock }) => ({ id, label, price, stock })),
+    option2Name: product.option2Name,
+    swatches: product.swatches,
+    variants: product.variants.map(({ id, label, label2, price, stock }) => ({
+      id,
+      label,
+      label2,
+      price,
+      stock,
+    })),
   };
 }
 
@@ -134,6 +144,7 @@ export function ProductForm({
           'status',
           'images',
           'optionName',
+          'option2Name',
           'variants',
         ]),
       );
@@ -271,6 +282,7 @@ export function ProductForm({
             />
             {hasChoices ? (
               <TextField
+                key="choices-stock"
                 label="Stock"
                 icon={<Package />}
                 value={choicesStock}
@@ -280,6 +292,7 @@ export function ProductForm({
               />
             ) : (
               <TextField
+                key="stock"
                 label="Stock"
                 type="number"
                 inputMode="numeric"

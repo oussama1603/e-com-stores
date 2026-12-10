@@ -1,10 +1,5 @@
 import type { Prisma } from '../generated/prisma/client.js';
 
-/** "Size: XL": how an order line names the chosen choice. */
-export function variantLabelOf(optionName: string | null, label: string): string {
-  return optionName ? `${optionName}: ${label}` : label;
-}
-
 /**
  * Puts the items of a cancelled order back in stock: the product's stock and,
  * for a chosen size or volume, that choice's stock too. Deleted products and
