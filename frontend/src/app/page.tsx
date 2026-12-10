@@ -169,7 +169,7 @@ export default async function LandingPage() {
           </div>
 
           <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pt-16 pb-24 lg:grid-cols-[1fr_1.1fr] lg:pt-24">
-            <div>
+            <div className="relative z-10">
               <span
                 style={stagger(0)}
                 className="enter-up inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/80 px-3 py-1 text-xs font-semibold text-violet-700 shadow-sm"
@@ -214,10 +214,15 @@ export default async function LandingPage() {
               </dl>
             </div>
 
-            <div style={stagger(3)} className="enter-up relative">
+            {/* Below the text on small screens, a little smaller; beside it from lg up. */}
+            <div
+              style={stagger(3)}
+              className="enter-up relative z-0 mx-auto w-full max-w-lg lg:max-w-none"
+            >
+              {/* A soft glow with no edges, so the animation reads as part of the background. */}
               <div
                 aria-hidden
-                className="absolute -inset-6 -z-10 rounded-[40px] bg-gradient-to-br from-violet-200/70 via-white to-fuchsia-100/70 blur-2xl"
+                className="absolute -inset-[12%] -z-10 rounded-full bg-[radial-gradient(closest-side,rgb(221_214_254/0.75),rgb(245_208_254/0.35)_55%,transparent)] blur-2xl"
               />
               <OrderJourney />
             </div>

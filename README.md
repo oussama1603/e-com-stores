@@ -159,7 +159,8 @@ Storefronts and the home page add a few more expressive effects on top (all in
   HTML and CSS, not a video file: an order is placed, the owner is told (with a Google Sheet
   row), it is packed, shipped and delivered. It loops every 16 seconds without stopping and has
   no controls. Only visitors whose device asks for reduced motion see a still frame of the
-  packed box instead.
+  packed box instead. It has no frame: it sits straight on the hero background, its edges fade
+  out through a CSS mask, and on small screens it shows below the text.
 
 ## Database
 

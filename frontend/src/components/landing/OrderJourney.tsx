@@ -38,13 +38,6 @@ export function OrderJourney() {
       className={cn(s.player, 'm-0')}
       aria-label="Animation: an order is placed, the store owner is notified, the order is packed, shipped and delivered."
     >
-      <div className={s.chrome} aria-hidden>
-        <span className={s.dot} />
-        <span className={s.dot} />
-        <span className={s.dot} />
-        <span className="ms-2">yourstore.multistore.app</span>
-      </div>
-
       <div className={s.stage} aria-hidden>
         {/* Act 1 */}
         <div className={cn(s.scene, s.s1)}>

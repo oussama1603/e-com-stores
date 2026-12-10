@@ -18,39 +18,28 @@
   --violet-mist: #f5f3ff;
   container-type: inline-size;
   position: relative;
-  border-radius: 28px;
-  background: #fff;
-  box-shadow:
-    0 50px 100px -40px rgb(76 29 149 / 0.45),
-    0 0 0 1px rgb(124 58 237 / 0.12);
-  overflow: hidden;
-}
-
-.chrome {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 16px;
-  border-bottom: 1px solid #f1f0fb;
-  font-size: 12px;
-  color: #6b7280;
-}
-
-.dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 999px;
-  background: #e9e5fb;
+  /* No frame: the scene sits straight on the hero background. */
+  background: transparent;
 }
 
 .stage {
   position: relative;
   aspect-ratio: 16 / 10;
   overflow: hidden;
-  background:
-    radial-gradient(circle at 80% 10%, #ede9fe 0, transparent 45%),
-    radial-gradient(circle at 10% 90%, #f3e8ff 0, transparent 40%), #fbfaff;
+  background: transparent;
   color: var(--ink);
+  /*
+   * Soft edges on every side, so elements sliding in and out (the delivery
+   * van, the cards) melt into the hero instead of stopping at a hard line.
+   */
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 8%, #000 92%, transparent),
+    linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 8%, #000 92%, transparent),
+    linear-gradient(to bottom, transparent, #000 7%, #000 93%, transparent);
+  mask-composite: intersect;
 }
 
 /* Every animated element runs on the shared clock. */
@@ -910,14 +899,13 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 12px 16px 14px;
-  border-top: 1px solid #f1f0fb;
+  padding: 4px 3% 0;
 }
 
 .chips {
   display: grid;
   flex: 1;
-  grid-template-columns: 20fr 22fr 28fr 20fr 10fr;
+  grid-template-columns: 20fr 22fr 24fr 20fr 14fr;
   gap: 4px;
 }
 
