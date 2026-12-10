@@ -1,5 +1,6 @@
 'use client';
 
+import { errorMessage } from '@/lib/api-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
   createDefaultTheme,
@@ -200,10 +201,10 @@ export function CreateStoreForm({
         setBannerPending(true);
         try {
           await api.post(`/api/stores/${store.id}/design/banner`, { tags, apply: true });
-        } catch {
+        } catch (err) {
           toast.info(
             'No banner picture yet',
-            'Your store is ready. Make the picture again from the Design tab.',
+            `Your store is ready. ${errorMessage(err, 'The picture could not be made.')} You can make it later from the Design tab.`,
           );
         }
       }

@@ -73,6 +73,17 @@ async function askModel(model: string, prompt: string): Promise<Buffer> {
   }
 
   if (res.status === 429) {
+    const text = await res.text().catch(() => '');
+    // Code 4006: the account's free daily allowance (10,000 neurons) is spent.
+    // It comes back at midnight UTC, so "try again in a minute" would mislead.
+    if (text.includes('4006') || /daily free allocation/i.test(text)) {
+      logger.warn('Banner picture: the Cloudflare free daily allowance is used up');
+      throw new HttpError(
+        429,
+        "Today's free picture allowance is used up. It comes back at midnight UTC (01:00 in Algeria). Upload a picture instead, or try again tomorrow.",
+        DESIGN_ERROR_CODES.busy,
+      );
+    }
     throw new HttpError(
       429,
       'Picture making is busy, try again in a minute',

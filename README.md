@@ -534,6 +534,10 @@ puts a new picture in the draft. Tags are saved in the store settings (`settings
   minutes in production).
 - Setup: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (a token with the Workers AI
   permission) in `backend/.env`. Without them the option is shown as not set up.
+- Cloudflare's free plan allows 10,000 neurons a day, which is only a handful of wide Lucid Origin
+  pictures. When it is spent, owners see "Today's free picture allowance is used up"; it comes
+  back at midnight UTC. The Workers Paid plan removes the limit, or set `CLOUDFLARE_IMAGE_MODEL`
+  to `@cf/black-forest-labs/flux-1-schnell` for many more (square, smaller) pictures a day.
 - Code: `backend/src/modules/design/banner.ts`.
 
 ### Meta Pixel
