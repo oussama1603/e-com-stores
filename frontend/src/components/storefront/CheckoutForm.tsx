@@ -5,7 +5,7 @@ import { createStandardCheckoutSchema, interpolate } from '@multistore/shared';
 import { Loader2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
-import { useForm, type FieldError, type UseFormRegisterReturn } from 'react-hook-form';
+import { useForm, useWatch, type FieldError, type UseFormRegisterReturn } from 'react-hook-form';
 import type { z } from 'zod';
 import { cn } from '@/lib/cn';
 import { storefrontClient } from '@/lib/storefront-client';
@@ -86,7 +86,7 @@ export function CheckoutForm() {
   const {
     register,
     handleSubmit,
-    watch,
+    control,
     setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormInput, unknown, FormOutput>({
@@ -99,8 +99,8 @@ export function CheckoutForm() {
     },
   });
 
-  const shippingMethodId = watch('shippingMethodId');
-  const paymentMethod = watch('paymentMethod');
+  const shippingMethodId = useWatch({ control, name: 'shippingMethodId' });
+  const paymentMethod = useWatch({ control, name: 'paymentMethod' });
   const {
     quote,
     loading,

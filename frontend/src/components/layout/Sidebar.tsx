@@ -12,7 +12,7 @@ import { MAIN_NAV } from './nav';
 export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   const pathname = usePathname();
   const activeHref = MAIN_NAV.find((item) => item.isActive(pathname))?.href ?? '';
-  const indicator = useActiveIndicator<HTMLDivElement>(activeHref);
+  const { containerRef, box, animate } = useActiveIndicator<HTMLDivElement>(activeHref);
 
   return (
     <>
@@ -52,10 +52,10 @@ export function Sidebar({ open, onClose }: { open: boolean; onClose: () => void 
           <p className="px-3 pb-2 text-xs font-medium tracking-wide text-slate-400 uppercase">
             Workspace
           </p>
-          <div ref={indicator.containerRef} className="relative">
+          <div ref={containerRef} className="relative">
             <ActiveIndicator
-              box={indicator.box}
-              animate={indicator.animate}
+              box={box}
+              animate={animate}
               variant="pill"
               className="rounded-lg bg-violet-50"
             />

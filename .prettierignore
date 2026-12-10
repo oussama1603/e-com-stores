@@ -4,3 +4,6 @@ dist
 backend/src/generated
 backend/prisma/migrations
 package-lock.json
+frontend/next-env.d.ts
+backend/uploads
+coverage

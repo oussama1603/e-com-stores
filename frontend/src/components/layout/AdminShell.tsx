@@ -13,9 +13,11 @@ export function AdminShell({ user, children }: { user: AuthUser; children: React
   const pathname = usePathname();
 
   // Close the mobile sidebar after navigating.
-  useEffect(() => {
+  const [shownPath, setShownPath] = useState(pathname);
+  if (pathname !== shownPath) {
+    setShownPath(pathname);
     setSidebarOpen(false);
-  }, [pathname]);
+  }
 
   // Close it with the Escape key.
   useEffect(() => {

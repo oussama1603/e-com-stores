@@ -13,7 +13,7 @@ import { Barcode, Package, Type } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type ReactNode } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Alert } from '@/components/ui/Alert';
 import { Button, buttonClasses } from '@/components/ui/Button';
@@ -92,15 +92,14 @@ export function ProductForm({
     control,
     handleSubmit,
     setError,
-    watch,
     formState: { errors, isSubmitting, isDirty, isSubmitSuccessful },
   } = useForm<ProductFormValues, unknown, ProductInput>({
     resolver: zodResolver(productInputSchema),
     defaultValues: toFormValues(product),
   });
 
-  const descriptionLength = watch('description')?.length ?? 0;
-  const status = watch('status');
+  const descriptionLength = useWatch({ control, name: 'description' })?.length ?? 0;
+  const status = useWatch({ control, name: 'status' });
 
   const onSubmit = handleSubmit(async (values) => {
     setFormError(null);

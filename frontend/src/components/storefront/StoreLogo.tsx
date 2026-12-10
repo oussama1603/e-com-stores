@@ -4,7 +4,6 @@ import { headingFont } from './ui';
 
 export function StoreLogo({ store, className }: { store: StorefrontStore; className?: string }) {
   if (store.logoUrl) {
-    // eslint-disable-next-line @next/next/no-img-element
     return <img src={store.logoUrl} alt={store.name} className={cn('h-9 w-auto', className)} />;
   }
   return (

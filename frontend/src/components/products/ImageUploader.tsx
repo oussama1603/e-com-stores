@@ -9,7 +9,7 @@ import {
   type UploadedImage,
 } from '@multistore/shared';
 import { ChevronLeft, ChevronRight, ImagePlus, Loader2, X } from 'lucide-react';
-import { useId, useRef, useState, type DragEvent } from 'react';
+import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { api } from '@/lib/api-client';
 import { errorMessage } from '@/lib/api-error';
 import { cn } from '@/lib/cn';
@@ -37,7 +37,9 @@ export function ImageUploader({
   const [uploadError, setUploadError] = useState<string | null>(null);
   // Latest list, so uploads that finish after another change are appended correctly.
   const latest = useRef(value);
-  latest.current = value;
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
 
   const remaining = MAX_PRODUCT_IMAGES - value.length - uploading;
 

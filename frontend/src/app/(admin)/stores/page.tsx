@@ -3,7 +3,7 @@ import { Plus, SearchX, Store } from 'lucide-react';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import { StoreCard } from '@/components/stores/StoreCard';
-import { STORE_SORTS, StoresToolbar } from '@/components/stores/StoresToolbar';
+import { type STORE_SORTS, StoresToolbar } from '@/components/stores/StoresToolbar';
 import { ButtonLink } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { PageHeader } from '@/components/ui/PageHeader';

@@ -47,7 +47,6 @@ export default async function InvoicePage({
         <header className="flex flex-col justify-between gap-6 border-b border-slate-200 pb-8 sm:flex-row">
           <div>
             {store.logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
               <img src={store.logoUrl} alt="" className="mb-3 h-12 w-auto object-contain" />
             ) : null}
             <p className="m-0 text-lg font-semibold text-slate-900" dir="auto">

@@ -65,7 +65,7 @@ export function ProductImage({
       </div>
     );
   }
-  // eslint-disable-next-line @next/next/no-img-element
+
   return (
     <img
       src={url}

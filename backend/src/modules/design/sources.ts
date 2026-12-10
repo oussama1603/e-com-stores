@@ -1,4 +1,5 @@
 import { existsSync } from 'node:fs';
+import type * as Playwright from 'playwright';
 import { DESIGN_ERROR_CODES, DESIGN_IMAGE_MAX_MB, parseFigmaLink } from '@multistore/shared';
 import { env } from '../../config/env.js';
 import { logger } from '../../lib/logger.js';
@@ -39,7 +40,7 @@ export function fromUpload(file: { buffer: Buffer; originalname: string }): Desi
 
 /* Website screenshot */
 
-type PlaywrightModule = typeof import('playwright');
+type PlaywrightModule = typeof Playwright;
 let playwright: PlaywrightModule | null | undefined;
 
 async function loadPlaywright(): Promise<PlaywrightModule | null> {

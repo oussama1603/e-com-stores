@@ -76,13 +76,14 @@ function Preview({
   summary: string | null;
 }) {
   const [device, setDevice] = useState<'desktop' | 'mobile'>('desktop');
-  const [loading, setLoading] = useState(true);
   const src = token
     ? `/store/${encodeURIComponent(slug)}?preview=${encodeURIComponent(token)}`
     : `/store/${encodeURIComponent(slug)}?preview=off`;
 
   // Every new version reloads the frame; show the skeleton until it has painted.
-  useEffect(() => setLoading(true), [src, version]);
+  const frameKey = `${src}#${version}`;
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
+  const loading = loadedKey !== frameKey;
 
   return (
     <section
@@ -162,7 +163,7 @@ function Preview({
             key={`${src}#${String(version)}`}
             src={src}
             title={token ? 'Draft design preview' : 'Live storefront preview'}
-            onLoad={() => setLoading(false)}
+            onLoad={() => setLoadedKey(frameKey)}
             className="block h-[720px] w-full border-0"
           />
         </div>
@@ -241,6 +242,8 @@ export function DesignStudio({
     autoStarted.current = true;
     const pending = takePendingSource(storeId);
     if (pending) {
+      // sessionStorage is only readable in the browser, so this runs after the page loads.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setSource(pending);
       void generate(pending);
     }

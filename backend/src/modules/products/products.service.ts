@@ -1,13 +1,13 @@
 import type { Paginated, Product, ProductInput, ProductListQuery } from '@multistore/shared';
 import { env } from '../../config/env.js';
-import { Prisma } from '../../generated/prisma/client.js';
+import { type Prisma } from '../../generated/prisma/client.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { storage } from '../../storage/index.js';
 import { HttpError } from '../../utils/http-error.js';
 import { paginated, toSkipTake } from '../../utils/pagination.js';
 import { slugify, uniqueSlug } from '../../utils/slug.js';
-import { productImageFolder } from '../uploads/uploads.routes.js';
+import { productImageFolder } from '../../utils/store-images.js';
 
 const productInclude = {
   category: { select: { id: true, name: true } },

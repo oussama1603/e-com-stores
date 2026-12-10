@@ -30,7 +30,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Alert } from '@/components/ui/Alert';
 import { Button, ButtonLink } from '@/components/ui/Button';
@@ -155,16 +155,16 @@ export function CreateStoreForm({
     setError,
     setValue,
     trigger,
-    watch,
+    control,
     formState: { errors, isSubmitting, isSubmitSuccessful, isSubmitted },
   } = useForm<CreateStoreInput>({
     resolver: zodResolver(createStoreSchema),
     defaultValues: { name: '', language: 'en', currency: getDefaultCurrency('en') },
   });
 
-  const name = watch('name');
-  const language = watch('language');
-  const currency = watch('currency');
+  const name = useWatch({ control, name: 'name' });
+  const language = useWatch({ control, name: 'language' });
+  const currency = useWatch({ control, name: 'currency' });
   const currencyChoices = getLanguage(language).currencies;
   const wilayaDelivery = usesWilayaDelivery(currency || getDefaultCurrency(language));
 

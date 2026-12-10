@@ -35,20 +35,15 @@ const TABS: Tab[] = [
 export function StoreTabs({ storeId }: { storeId: string }) {
   const pathname = usePathname();
   const base = `/stores/${storeId}`;
-  const indicator = useActiveIndicator<HTMLElement>(pathname);
+  const { containerRef, box, animate } = useActiveIndicator<HTMLElement>(pathname);
 
   return (
     <nav
-      ref={indicator.containerRef}
+      ref={containerRef}
       aria-label="Store sections"
       className="relative -mb-px flex gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
-      <ActiveIndicator
-        box={indicator.box}
-        animate={indicator.animate}
-        variant="underline"
-        className="bg-violet-600"
-      />
+      <ActiveIndicator box={box} animate={animate} variant="underline" className="bg-violet-600" />
       {TABS.map(({ label, segment, icon: Icon }) => {
         const href = `${base}${segment}`;
         const active = segment === '' ? pathname === base : pathname.startsWith(href);

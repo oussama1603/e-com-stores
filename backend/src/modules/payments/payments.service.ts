@@ -18,7 +18,7 @@ import {
 import { queueOrderExport } from '../order-sheets/order-sheets.service.js';
 import type Stripe from 'stripe';
 import { env } from '../../config/env.js';
-import { Prisma, type Store } from '../../generated/prisma/client.js';
+import { type Prisma, type Store } from '../../generated/prisma/client.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { getStripe, stripeLocale, toStripeAmount } from '../../lib/stripe.js';

@@ -57,7 +57,6 @@ export function StoreLogoCard({ store }: { store: StoreDetail }) {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
           <div className="flex h-24 w-full shrink-0 items-center justify-center rounded-lg border border-dashed border-slate-200 bg-[repeating-conic-gradient(#f8fafc_0%_25%,#fff_0%_50%)] bg-[length:16px_16px] p-3 sm:w-56">
             {logoUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element -- uploaded file of any size
               <img
                 src={logoUrl}
                 alt={`${store.name} logo`}

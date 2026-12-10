@@ -20,7 +20,7 @@ import {
 import { prepareSheet, toOrderSheetInfo } from '../order-sheets/order-sheets.service.js';
 import { Prisma, type Store } from '../../generated/prisma/client.js';
 import { HttpError } from '../../utils/http-error.js';
-import { isStoreImageKey } from '../uploads/uploads.routes.js';
+import { isStoreImageKey } from '../../utils/store-images.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { storage } from '../../storage/index.js';

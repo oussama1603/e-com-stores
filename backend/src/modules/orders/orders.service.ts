@@ -9,7 +9,7 @@ import {
   type OrderStatus,
   type OrderStatusCounts,
 } from '@multistore/shared';
-import { Prisma } from '../../generated/prisma/client.js';
+import { type Prisma } from '../../generated/prisma/client.js';
 import { logger } from '../../lib/logger.js';
 import { prisma } from '../../lib/prisma.js';
 import { getStripe } from '../../lib/stripe.js';

@@ -107,7 +107,6 @@ export function ProductGallery({ images, name }: { images: { url: string }[]; na
                   : 'border-transparent opacity-70 hover:-translate-y-0.5 hover:opacity-100',
               )}
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={image.url} alt="" className="aspect-square w-full object-cover" />
             </button>
           ))}

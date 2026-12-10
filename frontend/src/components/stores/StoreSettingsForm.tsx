@@ -15,7 +15,7 @@ import {
 import { Store as StoreIcon } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Alert } from '@/components/ui/Alert';
@@ -57,7 +57,7 @@ export function StoreSettingsForm({ store }: { store: StoreSummary }) {
     handleSubmit,
     setError,
     reset,
-    watch,
+    control,
     formState: { errors, isSubmitting, isDirty },
   } = useForm({
     resolver: zodResolver(settingsSchema),
@@ -69,10 +69,10 @@ export function StoreSettingsForm({ store }: { store: StoreSummary }) {
     },
   });
 
-  const selectedStatus = watch('status');
-  const language = watch('language');
+  const selectedStatus = useWatch({ control, name: 'status' });
+  const language = useWatch({ control, name: 'language' });
   const languageChanged = language !== store.language;
-  const currencyChanged = watch('currency') !== store.currency;
+  const currencyChanged = useWatch({ control, name: 'currency' }) !== store.currency;
   const suggested = getLanguage(language).currencies as readonly string[];
   const currencyOptions = CURRENCIES.filter((c) =>
     dzdStore ? usesWilayaDelivery(c.code) : !usesWilayaDelivery(c.code),

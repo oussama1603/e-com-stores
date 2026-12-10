@@ -21,7 +21,11 @@ export function CatalogFilters({ categories }: { categories: StorefrontCategory[
 
   // Keep the box in step when the header search or a link changes the query.
   const urlQuery = params.get('q') ?? '';
-  useEffect(() => setQuery(urlQuery), [urlQuery]);
+  const [shownQuery, setShownQuery] = useState(urlQuery);
+  if (urlQuery !== shownQuery) {
+    setShownQuery(urlQuery);
+    setQuery(urlQuery);
+  }
   useEffect(() => () => clearTimeout(timer.current), []);
 
   const update = (changes: Record<string, string>) => {

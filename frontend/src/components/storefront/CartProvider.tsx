@@ -62,6 +62,9 @@ export function CartProvider({ storeId, children }: { storeId: string; children:
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    // localStorage only exists in the browser: reading it during render would make the
+    // server and browser HTML differ, so the saved cart is loaded after the page loads.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setLines(readCart(key));
     setReady(true);
     const onStorage = (event: StorageEvent) => {

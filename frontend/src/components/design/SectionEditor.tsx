@@ -132,7 +132,6 @@ function HeroImage({
       <div className="flex items-center gap-3">
         <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-50">
           {section.image ? (
-            // eslint-disable-next-line @next/next/no-img-element -- uploaded file of any size
             <img src={section.image.url} alt="" className="size-full object-cover" />
           ) : (
             <span className="px-1 text-center text-[10px] leading-tight text-slate-400">

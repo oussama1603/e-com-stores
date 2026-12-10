@@ -7,25 +7,23 @@
  * of one owner's orders, and this keeps the bucketing in one readable place.
  */
 import {
-  getStatsRange,
   ORDER_STATUSES,
   type LowStockProduct,
   type OrderStatus,
   type OwnerStats,
   type SalesPoint,
   type SalesTotals,
-  type StatsGranularity,
   type StatsRange,
   type StoreStats,
   type StorefrontPaymentMethod,
   type TopProduct,
 } from '@multistore/shared';
 import { env } from '../../config/env.js';
-import { Prisma, type Store } from '../../generated/prisma/client.js';
+import { type Prisma, type Store } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma.js';
 import { summarySelect, toOrderSummary } from '../orders/orders.service.js';
+import { bucketStart, dateKey, isCounted, statsWindow, type StatsWindow } from './stats.window.js';
 
-const DAY = 86_400_000;
 const toCents = (value: Prisma.Decimal) => Math.round(Number(value.toString()) * 100);
 const fromCents = (cents: number) => Math.round(cents) / 100;
 
@@ -39,55 +37,6 @@ const countedOrder = {
 const toFulfilOrder = {
   OR: [{ status: 'PAID' }, { status: 'PENDING', paymentMethod: 'CASH_ON_DELIVERY' }],
 } satisfies Prisma.OrderWhereInput;
-
-function isCounted(o: { status: OrderStatus; paymentMethod: StorefrontPaymentMethod }): boolean {
-  return o.status !== 'CANCELLED' && !(o.paymentMethod === 'CARD' && o.status === 'PENDING');
-}
-
-function startOfUtcDay(date: Date): Date {
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
-}
-
-/** Start of the bucket that holds `date`. */
-function bucketStart(date: Date, granularity: StatsGranularity): Date {
-  const day = startOfUtcDay(date);
-  if (granularity === 'day') return day;
-  if (granularity === 'week') {
-    const sinceMonday = (day.getUTCDay() + 6) % 7;
-    return new Date(day.getTime() - sinceMonday * DAY);
-  }
-  return new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 1));
-}
-
-function addBuckets(date: Date, granularity: StatsGranularity, n: number): Date {
-  if (granularity === 'day') return new Date(date.getTime() + n * DAY);
-  if (granularity === 'week') return new Date(date.getTime() + n * 7 * DAY);
-  return new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + n, 1));
-}
-
-const dateKey = (date: Date) => date.toISOString().slice(0, 10);
-
-interface Window {
-  range: StatsRange;
-  granularity: StatsGranularity;
-  /** First bucket of the chart. */
-  from: Date;
-  /** Start of the previous period of the same length. */
-  previousFrom: Date;
-  buckets: Date[];
-}
-
-function statsWindow(rangeKey: StatsRange, now = new Date()): Window {
-  const range = getStatsRange(rangeKey);
-  const { granularity } = range;
-  const count =
-    granularity === 'day' ? range.days : granularity === 'week' ? Math.ceil(range.days / 7) : 12;
-  const last = bucketStart(now, granularity);
-  const from = addBuckets(last, granularity, -(count - 1));
-  const buckets = Array.from({ length: count }, (_, i) => addBuckets(from, granularity, i));
-  const previousFrom = new Date(from.getTime() - (now.getTime() - from.getTime()));
-  return { range: range.key, granularity, from, previousFrom, buckets };
-}
 
 interface OrderRow {
   storeId: string;
@@ -109,7 +58,7 @@ const orderRowSelect = {
   items: { select: { quantity: true } },
 } satisfies Prisma.OrderSelect;
 
-function emptySeries(window: Window): Map<string, { cents: number; orders: number }> {
+function emptySeries(window: StatsWindow): Map<string, { cents: number; orders: number }> {
   return new Map(window.buckets.map((b) => [dateKey(b), { cents: 0, orders: 0 }]));
 }
 
@@ -162,7 +111,7 @@ async function lowStockProducts(storeId: string): Promise<LowStockProduct[]> {
   }));
 }
 
-async function topProducts(store: Store, window: Window): Promise<TopProduct[]> {
+async function topProducts(store: Store, window: StatsWindow): Promise<TopProduct[]> {
   const groups = await prisma.orderItem.groupBy({
     by: ['productId', 'productName'],
     where: {

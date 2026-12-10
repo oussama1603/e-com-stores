@@ -165,7 +165,6 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
     return (
       <section className="relative isolate overflow-hidden bg-(--sf-primary) text-(--sf-on-primary)">
         {fallbackImage && (
-          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={fallbackImage}
             alt=""
@@ -372,7 +371,6 @@ function Categories({ section, data }: { section: ThemeSectionOf<'categories'>; 
                   </span>
                 )}
                 {category.imageUrl && (
-                  // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={category.imageUrl}
                     alt=""

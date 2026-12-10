@@ -34,7 +34,7 @@ import {
 } from '@multistore/shared';
 import { queueStoreExport } from '../order-sheets/order-sheets.service.js';
 import { env } from '../../config/env.js';
-import { Prisma, type Store } from '../../generated/prisma/client.js';
+import { type Prisma, type Store } from '../../generated/prisma/client.js';
 import { verifyThemePreview } from '../../lib/jwt.js';
 import { prisma } from '../../lib/prisma.js';
 import { HttpError } from '../../utils/http-error.js';

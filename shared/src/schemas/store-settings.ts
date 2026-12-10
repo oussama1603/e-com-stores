@@ -22,11 +22,7 @@ export type StorePage = z.infer<typeof storePageSchema>;
 
 export const storeContactSchema = z.object({
   email: z.union([z.literal(''), z.email({ error: 'Enter a valid email address' })]).default(''),
-  phone: z
-    .string()
-    .trim()
-    .max(40, { error: 'Phone must be at most 40 characters' })
-    .default(''),
+  phone: z.string().trim().max(40, { error: 'Phone must be at most 40 characters' }).default(''),
   address: z
     .string()
     .trim()

@@ -67,8 +67,11 @@ const ENGLISH_CHECKOUT_MESSAGES: CheckoutMessages = {
   chooseWilaya: 'Choose a wilaya',
 };
 
-/** Algerian mobile and landline numbers: 0XXXXXXXXX or +213XXXXXXXXX, spaces allowed. */
-const ALGERIAN_PHONE = /^(?:\+213|00213|0)[2-7]\d{8}$/;
+/**
+ * Algerian numbers, spaces allowed: mobiles 05/06/07 + 8 digits (0555 12 34 56)
+ * and landlines 02/03/04 + 7 digits (021 12 34 56), or the same after +213 / 00213.
+ */
+const ALGERIAN_PHONE = /^(?:\+213|00213|0)(?:[5-7]\d{8}|[2-4]\d{7})$/;
 
 function fields(messages: CheckoutMessages) {
   const required = (max: number) => z.string().trim().min(1, { error: messages.required }).max(max);

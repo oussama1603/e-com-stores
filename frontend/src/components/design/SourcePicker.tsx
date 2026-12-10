@@ -41,7 +41,9 @@ function ImageDrop({
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
+    // An object URL is a browser resource that must be revoked, so it lives in an effect.
     if (!file) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setPreviewUrl(null);
       return;
     }
@@ -61,7 +63,6 @@ function ImageDrop({
   if (file && previewUrl) {
     return (
       <div className="flex items-center gap-3 rounded-lg border border-slate-200 p-2.5">
-        {/* eslint-disable-next-line @next/next/no-img-element -- a local object URL */}
         <img
           src={previewUrl}
           alt=""

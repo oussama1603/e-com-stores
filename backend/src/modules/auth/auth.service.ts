@@ -1,5 +1,5 @@
 import type { AuthUser, LoginInput, RegisterInput } from '@multistore/shared';
-import { Prisma } from '../../generated/prisma/client.js';
+import { type Prisma } from '../../generated/prisma/client.js';
 import { signSession } from '../../lib/jwt.js';
 import { hashPassword, verifyPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
