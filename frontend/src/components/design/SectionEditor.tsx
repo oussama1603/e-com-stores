@@ -109,7 +109,8 @@ function HeroImage({
 }: {
   storeId: string;
   section: ThemeSectionOf<'hero'>;
-  onChange: (image: ThemeSectionOf<'hero'>['image']) => void;
+  /** `generated` is true for a picture made by AI, which suits the cover layout. */
+  onChange: (image: ThemeSectionOf<'hero'>['image'], generated?: boolean) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -126,7 +127,7 @@ function HeroImage({
         `/api/stores/${encodeURIComponent(storeId)}/design/banner`,
         { tags: banner.tags },
       );
-      onChange(data.image);
+      onChange(data.image, true);
     } catch (err) {
       setError(errorMessage(err, 'The picture could not be made. Please try again.'));
     } finally {
@@ -259,6 +260,7 @@ export function SectionEditor({
               { value: 'split', label: 'Side by side' },
               { value: 'centered', label: 'Centered' },
               { value: 'fullBleed', label: 'Full width' },
+              { value: 'cover', label: 'Photo behind text' },
             ]}
             onChange={(layout) => set({ layout })}
           />
@@ -293,7 +295,11 @@ export function SectionEditor({
             max={40}
             onChange={(ctaLabel) => set({ ctaLabel })}
           />
-          <HeroImage storeId={storeId} section={section} onChange={(image) => set({ image })} />
+          <HeroImage
+            storeId={storeId}
+            section={section}
+            onChange={(image, generated) => set(generated ? { image, layout: 'cover' } : { image })}
+          />
         </>
       );
       break;

@@ -13,8 +13,9 @@ export function bannerPrompt(tags: string[]): string {
   // page mockups. So the prompt only describes what should be seen: plain,
   // unbranded products on a seamless background.
   return [
-    `Minimalist still-life product photograph of ${subject}.`,
+    `Wide panoramic minimalist still-life product photograph of ${subject}.`,
     'Plain unbranded items with smooth blank surfaces, neatly arranged on a clean light surface against a seamless soft pastel backdrop.',
+    'The products sit in the right third of the frame; the left half is calm, empty, softly lit backdrop.',
     'Soft natural window light, gentle shadows, premium editorial style, shallow depth of field, high detail.',
   ].join(' ');
 }
@@ -31,7 +32,7 @@ export function withBannerImage(
     ...(hero ?? { id: 'hero', type: 'hero', heading: null, subheading: null, ctaLabel: null }),
     type: 'hero',
     enabled: true,
-    layout: 'fullBleed',
+    layout: 'cover',
     background: 'light',
     image,
   };

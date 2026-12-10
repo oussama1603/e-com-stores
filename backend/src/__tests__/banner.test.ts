@@ -30,14 +30,14 @@ describe('bannerPrompt', () => {
 describe('withBannerImage', () => {
   const image = { url: '/uploads/branding/s1/a.jpg', storageKey: 'branding/s1/a.jpg' };
 
-  it('puts the picture in a full-width light hero and keeps its texts', () => {
+  it('puts the picture behind the text of a light hero and keeps its texts', () => {
     const base = createDefaultTheme();
     base.sections = base.sections.map((s) =>
       s.type === 'hero' ? { ...s, heading: 'My heading' } : s,
     );
     const hero = withBannerImage(base, image).sections.find((s) => s.type === 'hero');
     expect(hero).toMatchObject({
-      layout: 'fullBleed',
+      layout: 'cover',
       background: 'light',
       image,
       heading: 'My heading',

@@ -23,11 +23,39 @@ function failed(message = 'The banner picture could not be made. Try again in a 
   return new HttpError(502, message, DESIGN_ERROR_CODES.failed);
 }
 
-/** One picture from Cloudflare Workers AI (JSON with base64, or the image itself). */
+/** Used when the chosen model fails for a reason other than the key. */
+const FALLBACK_MODEL = '@cf/black-forest-labs/flux-1-schnell';
+
+/** Banner size: wide like the banner itself (about 2.3 : 1), sharp on large screens. */
+const BANNER_WIDTH = 1920;
+const BANNER_HEIGHT = 832;
+
+/**
+ * The request body for a model. Leonardo and FLUX.2 models take a size, so
+ * the picture is wide; FLUX.1 schnell only makes 1024 x 1024 squares.
+ */
+function pictureRequest(model: string, prompt: string): Record<string, unknown> {
+  if (model.includes('flux-1-schnell')) return { prompt, steps: 8 };
+  return { prompt, width: BANNER_WIDTH, height: BANNER_HEIGHT, steps: 25 };
+}
+
+/** One picture, from the chosen model and then the fallback model. */
 async function makePicture(prompt: string): Promise<Buffer> {
+  try {
+    return await askModel(env.CLOUDFLARE_IMAGE_MODEL, prompt);
+  } catch (error) {
+    const refused = error instanceof HttpError && error.status !== 502;
+    if (refused || env.CLOUDFLARE_IMAGE_MODEL === FALLBACK_MODEL) throw error;
+    logger.warn(`Banner picture: ${env.CLOUDFLARE_IMAGE_MODEL} failed, trying ${FALLBACK_MODEL}`);
+    return askModel(FALLBACK_MODEL, prompt);
+  }
+}
+
+/** One picture from Cloudflare Workers AI (JSON with base64, or the image itself). */
+async function askModel(model: string, prompt: string): Promise<Buffer> {
   const url = `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(
     env.CLOUDFLARE_ACCOUNT_ID ?? '',
-  )}/ai/run/${env.CLOUDFLARE_IMAGE_MODEL}`;
+  )}/ai/run/${model}`;
   let res: Response;
   try {
     res = await fetch(url, {
@@ -36,7 +64,7 @@ async function makePicture(prompt: string): Promise<Buffer> {
         Authorization: `Bearer ${env.CLOUDFLARE_API_TOKEN ?? ''}`,
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ prompt, steps: 8 }),
+      body: JSON.stringify(pictureRequest(model, prompt)),
       signal: AbortSignal.timeout(60_000),
     });
   } catch (error) {
@@ -58,8 +86,10 @@ async function makePicture(prompt: string): Promise<Buffer> {
       'Banner picture: Cloudflare error',
     );
     if (res.status === 401 || res.status === 403) {
-      throw failed(
+      throw new HttpError(
+        503,
         'Picture making is not set up correctly on this server (Cloudflare refused it).',
+        DESIGN_ERROR_CODES.notConfigured,
       );
     }
     throw failed();

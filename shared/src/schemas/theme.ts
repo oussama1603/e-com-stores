@@ -78,7 +78,8 @@ const sectionBase = {
 const heroSectionSchema = z.object({
   ...sectionBase,
   type: z.literal('hero'),
-  layout: z.enum(['centered', 'split', 'fullBleed']).default('split'),
+  /** cover: a wide photo fills the whole banner, the text sits on its calm side. */
+  layout: z.enum(['centered', 'split', 'fullBleed', 'cover']).default('split'),
   /** tinted: the brand color behind the text; light: the plain page background. */
   background: z.enum(['tinted', 'light']).default('tinted'),
   heading: overrideText(120),

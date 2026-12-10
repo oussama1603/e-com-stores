@@ -521,9 +521,10 @@ never point at an outside address.
 
 On **Create store**, owners type a few tags (up to 8, such as `clothes`, `streetwear`, a brand
 name) and can tick "Generate a banner picture from my tags". Once the store exists, the server
-asks Cloudflare Workers AI (`CLOUDFLARE_IMAGE_MODEL`, FLUX.1 schnell by default) for a picture,
-saves it in the store's branding folder and puts it in the home page banner, as a full-width light
-banner. The picture never contains text; the store name is the banner's heading. If it fails, the
+asks Cloudflare Workers AI (`CLOUDFLARE_IMAGE_MODEL`, Leonardo Lucid Origin by default: a wide 1920 x 832 photo, falling back to FLUX.1 schnell squares if it fails) for a picture,
+saves it in the store's branding folder and puts it in the home page banner with the **Photo
+behind text** layout (`cover`): the photo fills the banner and the heading sits on its calm side,
+over a soft fade (mirrored for right-to-left languages). The picture never contains text; the store name is the banner's heading. If it fails, the
 store is still created and the owner can try again.
 
 In the **Design** tab, the banner section has **Generate picture** with the same tags, which

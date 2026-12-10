@@ -179,6 +179,45 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
 
   const light = section.background === 'light';
 
+  // Photo behind text: a wide photo fills the banner and the text sits on its
+  // calm side, over a fade in the page color so it always reads. The photo is
+  // mirrored in right-to-left languages, where the text sits on the right.
+  if (section.layout === 'cover' && fallbackImage) {
+    return (
+      <section className="relative isolate flex min-h-[460px] items-center overflow-hidden bg-(--sf-surface) sm:min-h-[560px] lg:min-h-[min(680px,44vw)]">
+        <img
+          src={fallbackImage}
+          alt=""
+          fetchPriority="high"
+          className="absolute inset-0 -z-20 size-full object-cover object-[70%_center] rtl:-scale-x-100"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-[color-mix(in_srgb,var(--sf-surface)_72%,transparent)] sm:bg-[linear-gradient(to_right,color-mix(in_srgb,var(--sf-surface)_94%,transparent)_0%,color-mix(in_srgb,var(--sf-surface)_75%,transparent)_38%,transparent_68%)] sm:rtl:bg-[linear-gradient(to_left,color-mix(in_srgb,var(--sf-surface)_94%,transparent)_0%,color-mix(in_srgb,var(--sf-surface)_75%,transparent)_38%,transparent_68%)]"
+        />
+        <div className={cn(container, 'w-full py-20 sm:py-24')}>
+          <div className="max-w-xl text-center sm:text-start">
+            <h1
+              style={stagger(0)}
+              className={cn(
+                headingFont,
+                'enter-up text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl',
+              )}
+            >
+              {heading}
+            </h1>
+            <p style={stagger(2)} className="enter-up mt-5 text-lg text-(--sf-muted) sm:text-xl">
+              {subheading}
+            </p>
+            <div style={stagger(4)} className="enter-up mt-8">
+              {cta}
+            </div>
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   // Light and full width: big text on the page background, then a large product photo.
   if (section.layout === 'fullBleed' && light) {
     return (
@@ -259,7 +298,8 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
     );
   }
 
-  if (section.layout === 'centered') {
+  // A cover banner with no picture yet looks like the centered one.
+  if (section.layout === 'centered' || section.layout === 'cover') {
     return (
       <section
         className={cn(

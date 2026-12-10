@@ -44,7 +44,7 @@ const envSchema = z.object({
     .trim()
     .optional()
     .transform((v) => v || undefined),
-  CLOUDFLARE_IMAGE_MODEL: z.string().trim().default('@cf/black-forest-labs/flux-1-schnell'),
+  CLOUDFLARE_IMAGE_MODEL: z.string().trim().default('@cf/leonardo/lucid-origin'),
   FIGMA_ACCESS_TOKEN: z
     .string()
     .trim()
