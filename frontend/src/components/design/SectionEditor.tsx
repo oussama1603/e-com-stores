@@ -3,11 +3,12 @@
 import {
   getMessages,
   interpolate,
+  MAX_HERO_SLIDES,
   type ThemeSection,
   type ThemeSectionOf,
 } from '@multistore/shared';
 import type { ApiSuccess, BannerResult } from '@multistore/shared';
-import { ImagePlus, Loader2, Trash2, WandSparkles } from 'lucide-react';
+import { ImagePlus, Loader2, X, WandSparkles } from 'lucide-react';
 import { useId, useRef, useState, type ReactNode } from 'react';
 import { TagInput } from '@/components/ui/TagInput';
 import { api } from '@/lib/api-client';
@@ -102,7 +103,13 @@ function Options<T extends string | number>({
 const range = (from: number, to: number) =>
   Array.from({ length: to - from + 1 }, (_, i) => ({ value: from + i, label: String(from + i) }));
 
-function HeroImage({
+type SectionImage = NonNullable<ThemeSectionOf<'hero'>['image']>;
+
+/**
+ * The banner pictures: the main one (uploaded or made by AI) and more
+ * uploaded ones, which the banner shows in turn every 5 seconds.
+ */
+function HeroImages({
   storeId,
   section,
   onChange,
@@ -110,13 +117,15 @@ function HeroImage({
   storeId: string;
   section: ThemeSectionOf<'hero'>;
   /** `generated` is true for a picture made by AI, which suits the cover layout. */
-  onChange: (image: ThemeSectionOf<'hero'>['image'], generated?: boolean) => void;
+  onChange: (images: SectionImage[], generated?: boolean) => void;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const banner = useBannerTools();
+  const images = [...(section.image ? [section.image] : []), ...section.slides];
+  const room = MAX_HERO_SLIDES + 1 - images.length;
 
   async function generate() {
     setError(null);
@@ -127,7 +136,8 @@ function HeroImage({
         `/api/stores/${encodeURIComponent(storeId)}/design/banner`,
         { tags: banner.tags },
       );
-      onChange(data.image, true);
+      // The new picture becomes the main one; uploaded ones stay after it.
+      onChange([data.image, ...images.slice(1)], true);
     } catch (err) {
       setError(errorMessage(err, 'The picture could not be made. Please try again.'));
     } finally {
@@ -135,13 +145,19 @@ function HeroImage({
     }
   }
 
-  async function upload(file: File) {
+  async function upload(files: File[]) {
     setError(null);
-    const problem = checkImageFile(file);
+    if (files.length > room) {
+      setError(`You can add ${room} more ${room === 1 ? 'picture' : 'pictures'}.`);
+      files = files.slice(0, room);
+    }
+    const problem = files.map(checkImageFile).find(Boolean);
     if (problem) return setError(problem);
     setBusy(true);
     try {
-      onChange(await uploadBrandingImage(storeId, file));
+      const uploaded: SectionImage[] = [];
+      for (const file of files) uploaded.push(await uploadBrandingImage(storeId, file));
+      onChange([...images, ...uploaded]);
     } catch (err) {
       setError(errorMessage(err, 'The upload failed. Please try again.'));
     } finally {
@@ -152,30 +168,51 @@ function HeroImage({
 
   return (
     <div className="flex flex-col gap-1">
-      <span className="text-xs font-medium text-slate-600">Image</span>
-      <div className="flex items-center gap-3">
-        <div className="flex h-14 w-20 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-50">
-          {section.image ? (
-            <img src={section.image.url} alt="" className="size-full object-cover" />
-          ) : (
+      <span className="text-xs font-medium text-slate-600">
+        Pictures{images.length > 0 ? ` (${images.length}/${MAX_HERO_SLIDES + 1})` : ''}
+      </span>
+      <div className="flex flex-wrap items-center gap-2">
+        {images.length === 0 ? (
+          <div className="flex h-14 w-20 shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-50">
             <span className="px-1 text-center text-[10px] leading-tight text-slate-400">
               Product photos
             </span>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          <input
-            ref={inputRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp,image/gif"
-            className="sr-only"
-            tabIndex={-1}
-            aria-hidden
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) void upload(file);
-            }}
-          />
+          </div>
+        ) : (
+          images.map((image, index) => (
+            <div
+              key={image.storageKey || image.url}
+              className="group relative h-14 w-20 shrink-0 overflow-hidden rounded-md border border-slate-200 bg-slate-50"
+            >
+              <img src={image.url} alt="" className="size-full object-cover" />
+              <span className="absolute start-1 top-1 rounded bg-black/55 px-1 text-[10px] font-medium text-white">
+                {index + 1}
+              </span>
+              <button
+                type="button"
+                aria-label={`Remove picture ${index + 1}`}
+                onClick={() => onChange(images.filter((_, i) => i !== index))}
+                className="absolute end-1 top-1 flex size-5 cursor-pointer items-center justify-center rounded-full border-0 bg-white/90 text-slate-700 shadow hover:bg-white hover:text-red-600 [&>svg]:size-3"
+              >
+                <X />
+              </button>
+            </div>
+          ))
+        )}
+        <input
+          ref={inputRef}
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp,image/gif"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            const files = Array.from(e.target.files ?? []);
+            if (files.length > 0) void upload(files);
+          }}
+        />
+        {room > 0 ? (
           <button
             type="button"
             disabled={busy}
@@ -183,19 +220,9 @@ function HeroImage({
             className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 hover:border-slate-300 disabled:opacity-60 [&>svg]:size-3.5"
           >
             {busy ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-            {section.image ? 'Replace' : 'Upload'}
+            {images.length > 0 ? 'Add pictures' : 'Upload'}
           </button>
-          {section.image ? (
-            <button
-              type="button"
-              onClick={() => onChange(null)}
-              className="inline-flex h-7 cursor-pointer items-center gap-1.5 rounded-md border-0 bg-transparent px-2 text-xs font-medium text-slate-500 hover:bg-slate-100 hover:text-slate-800 [&>svg]:size-3.5"
-            >
-              <Trash2 />
-              Remove
-            </button>
-          ) : null}
-        </div>
+        ) : null}
       </div>
       {error ? (
         <p className="text-xs text-red-600" role="alert">
@@ -203,7 +230,9 @@ function HeroImage({
         </p>
       ) : (
         <p className="text-xs text-slate-500">
-          Without an image, the hero shows your product photos.
+          {images.length > 1
+            ? 'The banner changes picture every 5 seconds, in this order.'
+            : `Upload up to ${MAX_HERO_SLIDES + 1} pictures: the banner changes picture every 5 seconds. Without one, it shows your product photos.`}
         </p>
       )}
       {banner.available ? (
@@ -295,10 +324,25 @@ export function SectionEditor({
             max={40}
             onChange={(ctaLabel) => set({ ctaLabel })}
           />
-          <HeroImage
+          <Options
+            label="Heading motion"
+            value={section.marquee ? 'moving' : 'still'}
+            options={[
+              { value: 'still', label: 'Still' },
+              { value: 'moving', label: 'Moving (right to left)' },
+            ]}
+            onChange={(value) => set({ marquee: value === 'moving' })}
+          />
+          <HeroImages
             storeId={storeId}
             section={section}
-            onChange={(image, generated) => set(generated ? { image, layout: 'cover' } : { image })}
+            onChange={(images, generated) =>
+              set({
+                image: images[0] ?? null,
+                slides: images.slice(1),
+                ...(generated ? { layout: 'cover' as const } : {}),
+              })
+            }
           />
         </>
       );

@@ -97,13 +97,17 @@ function checkThemeImages(storeId: string, theme: StoreTheme): StoreTheme {
   return {
     ...theme,
     sections: theme.sections.map((section) => {
-      if (section.type !== 'hero' || !section.image) return section;
-      if (!isStoreImageKey(storeId, section.image.storageKey)) {
-        throw HttpError.badRequest('A section image does not belong to this store');
-      }
+      if (section.type !== 'hero') return section;
+      const check = (image: { url: string; storageKey: string }) => {
+        if (!isStoreImageKey(storeId, image.storageKey)) {
+          throw HttpError.badRequest('A section image does not belong to this store');
+        }
+        return { ...image, url: storage.getUrl(image.storageKey) };
+      };
       return {
         ...section,
-        image: { ...section.image, url: storage.getUrl(section.image.storageKey) },
+        image: section.image ? check(section.image) : null,
+        slides: section.slides.map(check),
       };
     }),
   };

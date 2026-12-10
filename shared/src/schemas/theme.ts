@@ -75,6 +75,15 @@ const sectionBase = {
   enabled: z.boolean().default(true),
 };
 
+/** A picture the store owner uploaded; never one taken from a reference design. */
+const sectionImageSchema = z.object({
+  url: z.string().trim().min(1).max(500),
+  storageKey: z.string().trim().max(300),
+});
+
+/** Most extra banner pictures after the main one; they change every few seconds. */
+export const MAX_HERO_SLIDES = 5;
+
 const heroSectionSchema = z.object({
   ...sectionBase,
   type: z.literal('hero'),
@@ -85,11 +94,12 @@ const heroSectionSchema = z.object({
   heading: overrideText(120),
   subheading: overrideText(240),
   ctaLabel: overrideText(40),
-  /** An image the store owner uploaded; never one taken from a reference design. */
-  image: z
-    .object({ url: z.string().trim().min(1).max(500), storageKey: z.string().trim().max(300) })
-    .nullable()
-    .default(null),
+  /** The main banner picture (uploaded or made by AI). */
+  image: sectionImageSchema.nullable().default(null),
+  /** More uploaded pictures: the banner shows them in turn with the main one. */
+  slides: z.array(sectionImageSchema).max(MAX_HERO_SLIDES).default([]),
+  /** The heading scrolls across the banner from right to left, in a loop. */
+  marquee: z.boolean().default(false),
 });
 
 const featuredProductsSectionSchema = z.object({

@@ -633,6 +633,18 @@ puts a new picture in the draft. Tags are saved in the store settings (`settings
   to `@cf/black-forest-labs/flux-1-schnell` for many more (square, smaller) pictures a day.
 - Code: `backend/src/modules/design/banner.ts`.
 
+### Banner pictures and moving heading
+
+In the **Design** tab, the hero section takes up to 6 pictures: the main one (uploaded or
+made by AI) and up to 5 more uploaded with **Add pictures** (several files at once). With more
+than one, the banner shows them in turn, changing every 5 seconds with a crossfade, in every
+layout that shows a picture. **Heading motion: Moving** makes the banner heading scroll from
+right to left in a loop; it stays still for visitors whose device asks for reduced motion.
+
+- Theme: `image` (main picture), `slides` (the others) and `marquee` on the hero section.
+- Code: `frontend/src/components/storefront/HeroSlides.tsx`, the `sf-marquee` styles in
+  `frontend/src/app/globals.css`, `HeroImages` in `frontend/src/components/design/SectionEditor.tsx`.
+
 ### Meta Pixel
 
 Owners can add a Meta (Facebook) Pixel ID when creating a store or later in **Settings → Meta

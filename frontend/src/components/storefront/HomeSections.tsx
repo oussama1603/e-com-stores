@@ -12,6 +12,7 @@ import { cn } from '@/lib/cn';
 import type { Storefront } from '@/lib/storefront-api';
 import { stagger } from '@/lib/motion';
 import { formatCardPrice, storeHref } from '@/lib/storefront-format';
+import { HeroSlides } from './HeroSlides';
 import { ProductCard, ProductGrid, ProductImage } from './ProductCard';
 import { container, headingFont, sectionY, sfButton } from './ui';
 
@@ -102,14 +103,14 @@ function Backdrop({ strong = false }: { strong?: boolean }) {
   );
 }
 
-/** Up to three of the store's products as floating cards, or the hero image. */
-function Showcase({ imageUrl, data }: { imageUrl: string | undefined; data: HomeData }) {
+/** Up to three of the store's products as floating cards, or the banner pictures. */
+function Showcase({ imageUrls, data }: { imageUrls: string[]; data: HomeData }) {
   const { store } = data.sf;
-  if (imageUrl) {
+  if (imageUrls.length > 0) {
     return (
       <div className="enter-up relative" style={stagger(3)}>
         <div className="float-y overflow-hidden rounded-[calc(var(--sf-radius)*2)] shadow-[0_40px_80px_-30px_rgb(15_23_42/0.45)] ring-1 ring-black/5">
-          <ProductImage url={imageUrl} alt="" className="aspect-[4/3] w-full" />
+          <HeroSlides urls={imageUrls} imgClassName="aspect-[4/3] w-full object-cover" />
         </div>
       </div>
     );
@@ -169,8 +170,30 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
       />
     </Link>
   );
-  const imageUrl = section.image?.url;
-  const fallbackImage = imageUrl ?? data.products.find((p) => p.images[0])?.images[0]?.url;
+  // The owner's pictures, shown in turn; without any, a product photo.
+  const imageUrls = [
+    ...(section.image ? [section.image.url] : []),
+    ...section.slides.map((s) => s.url),
+  ];
+  const productImage = data.products.find((p) => p.images[0])?.images[0]?.url;
+  const pictures = imageUrls.length > 0 ? imageUrls : productImage ? [productImage] : [];
+  const fallbackImage = pictures[0];
+  // A moving heading scrolls from right to left; the copy is for the loop only.
+  const title = section.marquee ? (
+    <span
+      className="sf-marquee"
+      style={
+        { '--marquee-duration': `${Math.max(12, heading.length * 0.5)}s` } as React.CSSProperties
+      }
+    >
+      <span className="sf-marquee-track">
+        <span>{heading}</span>
+        <span aria-hidden>{heading}</span>
+      </span>
+    </span>
+  ) : (
+    heading
+  );
   const trust = [
     { icon: Truck, label: messages.home.featureShippingTitle },
     { icon: RotateCcw, label: messages.home.featureReturnsTitle },
@@ -185,18 +208,24 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
   if (section.layout === 'cover' && fallbackImage) {
     return (
       <section className="relative isolate flex min-h-[460px] items-center overflow-hidden bg-(--sf-surface) sm:min-h-[560px] lg:min-h-[min(680px,44vw)]">
-        <img
-          src={fallbackImage}
-          alt=""
-          fetchPriority="high"
-          className="absolute inset-0 -z-20 size-full object-cover object-[70%_center] rtl:-scale-x-100"
+        <HeroSlides
+          urls={pictures}
+          fill
+          className="absolute inset-0 -z-20"
+          imgClassName="object-cover object-[70%_center] rtl:-scale-x-100"
         />
         <div
           aria-hidden
           className="absolute inset-0 -z-10 bg-[color-mix(in_srgb,var(--sf-surface)_72%,transparent)] sm:bg-[linear-gradient(to_right,color-mix(in_srgb,var(--sf-surface)_94%,transparent)_0%,color-mix(in_srgb,var(--sf-surface)_75%,transparent)_38%,transparent_68%)] sm:rtl:bg-[linear-gradient(to_left,color-mix(in_srgb,var(--sf-surface)_94%,transparent)_0%,color-mix(in_srgb,var(--sf-surface)_75%,transparent)_38%,transparent_68%)]"
         />
         <div className={cn(container, 'w-full py-20 sm:py-24')}>
-          <div className="max-w-xl text-center sm:text-start">
+          <div
+            className={cn(
+              'text-center sm:text-start',
+              // A moving heading runs across the whole banner; the rest keeps its width.
+              !section.marquee && 'max-w-xl',
+            )}
+          >
             <h1
               style={stagger(0)}
               className={cn(
@@ -204,9 +233,12 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
                 'enter-up text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl',
               )}
             >
-              {heading}
+              {title}
             </h1>
-            <p style={stagger(2)} className="enter-up mt-5 text-lg text-(--sf-muted) sm:text-xl">
+            <p
+              style={stagger(2)}
+              className="enter-up mt-5 max-w-xl text-lg text-(--sf-muted) sm:text-xl"
+            >
               {subheading}
             </p>
             <div style={stagger(4)} className="enter-up mt-8">
@@ -230,7 +262,7 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
               'enter-up mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl',
             )}
           >
-            {heading}
+            {title}
           </h1>
           <p
             style={stagger(2)}
@@ -242,12 +274,12 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
             {cta}
           </div>
           {fallbackImage && (
-            <img
-              src={fallbackImage}
-              alt=""
-              style={stagger(6)}
-              className="enter-up mx-auto mt-12 max-h-[520px] w-full max-w-4xl rounded-(--sf-radius) object-contain"
-            />
+            <div style={stagger(6)} className="enter-up mx-auto mt-12 w-full max-w-4xl">
+              <HeroSlides
+                urls={pictures}
+                imgClassName="max-h-[520px] w-full rounded-(--sf-radius) object-contain"
+              />
+            </div>
           )}
         </div>
       </section>
@@ -258,10 +290,11 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
     return (
       <section className="relative isolate overflow-hidden bg-(--sf-primary) text-(--sf-on-primary)">
         {fallbackImage && (
-          <img
-            src={fallbackImage}
-            alt=""
-            className="absolute inset-0 -z-20 size-full scale-105 object-cover opacity-30"
+          <HeroSlides
+            urls={pictures}
+            fill
+            className="absolute inset-0 -z-20 opacity-30"
+            imgClassName="scale-105 object-cover"
           />
         )}
         <div
@@ -276,7 +309,7 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
               'enter-up mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl',
             )}
           >
-            {heading}
+            {title}
           </h1>
           <p style={stagger(2)} className="enter-up mx-auto mt-6 max-w-xl text-lg opacity-90">
             {subheading}
@@ -316,7 +349,7 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
               'enter-up mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl',
             )}
           >
-            {heading}
+            {title}
           </h1>
           <p
             style={stagger(2)}
@@ -349,7 +382,7 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
               'enter-up text-4xl leading-[1.08] font-bold tracking-tight text-balance sm:text-6xl',
             )}
           >
-            {heading}
+            {title}
           </h1>
           <p style={stagger(2)} className="enter-up mt-6 max-w-lg text-lg text-(--sf-muted)">
             {subheading}
@@ -368,7 +401,7 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
             ))}
           </ul>
         </div>
-        <Showcase imageUrl={imageUrl} data={data} />
+        <Showcase imageUrls={imageUrls} data={data} />
       </div>
     </section>
   );
