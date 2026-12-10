@@ -113,16 +113,32 @@ export async function fromWebsite(rawUrl: string): Promise<DesignImage> {
     const page = await context.newPage();
 
     // Every request the page makes, redirects included, must also go to a public address.
+    // A shop page loads hundreds of files from a few hosts: each host is checked once.
+    const hostChecks = new Map<string, Promise<boolean>>();
+    const isPublicHost = (url: URL) => {
+      const key = `${url.protocol}//${url.host}`;
+      let check = hostChecks.get(key);
+      if (!check) {
+        check = resolvePublicUrl(`${key}/`).then(
+          () => true,
+          () => false,
+        );
+        hostChecks.set(key, check);
+      }
+      return check;
+    };
     await page.route('**/*', async (route) => {
       const url = route.request().url();
       if (url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
       try {
-        const { hostname } = new URL(url);
-        if (hostname.replace(/^\[|\]$/g, '') === host) return await route.continue();
-        await resolvePublicUrl(url);
+        const parsed = new URL(url);
+        if (parsed.hostname.replace(/^\[|\]$/g, '') === host) return await route.continue();
+        if (url.length > 8_000 || !(await isPublicHost(parsed))) {
+          return await route.abort('blockedbyclient');
+        }
         return await route.continue();
       } catch {
-        return route.abort('blockedbyclient');
+        return route.abort('blockedbyclient').catch(() => undefined);
       }
     });
     // WebSockets are not covered by route(): close any the page opens.
@@ -135,12 +151,12 @@ export async function fromWebsite(rawUrl: string): Promise<DesignImage> {
       }
     });
 
+    // Wait for the site to answer, then give a slow shop page time to build itself.
+    // Busy shops often need 10 to 20 seconds; if the page is still not ready, the
+    // screenshot shows what has loaded instead of failing.
     let response;
     try {
-      response = await page.goto(target.url.toString(), {
-        waitUntil: 'domcontentloaded',
-        timeout: 20_000,
-      });
+      response = await page.goto(target.url.toString(), { waitUntil: 'commit', timeout: 20_000 });
     } catch (error) {
       logger.info({ err: error, host }, 'Website screenshot: page did not load');
       throw sourceError(
@@ -153,6 +169,11 @@ export async function fromWebsite(rawUrl: string): Promise<DesignImage> {
     if (status >= 400) {
       throw sourceError(`${host} answered with an error (${String(status)}). Check the address.`);
     }
+    await page
+      .waitForLoadState('domcontentloaded', { timeout: 25_000 })
+      .catch(() =>
+        logger.info({ host }, 'Website screenshot: page still loading, captured anyway'),
+      );
     // Give images and fonts a little time, but do not wait for every tracker and ad.
     await page.waitForLoadState('load', { timeout: 8_000 }).catch(() => undefined);
     await page.waitForTimeout(1_000);
