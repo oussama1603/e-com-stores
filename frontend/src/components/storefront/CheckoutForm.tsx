@@ -162,7 +162,8 @@ export function CheckoutForm() {
         />
       }
     >
-      <CheckoutPanel index={0} title={m.contactSection}>
+      {/* One section: who receives the order and where. Name and phone are how the store contacts them. */}
+      <CheckoutPanel index={0} title={m.shippingSection}>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field
             id={fieldId('name')}
@@ -170,7 +171,6 @@ export function CheckoutForm() {
             autoComplete="name"
             registration={register('customer.name')}
             error={errors.customer?.name}
-            className="sm:col-span-2"
           />
           <Field
             id={fieldId('phone')}
@@ -180,13 +180,7 @@ export function CheckoutForm() {
             dir="ltr"
             registration={register('customer.phone')}
             error={errors.customer?.phone}
-            className="sm:col-span-2"
           />
-        </div>
-      </CheckoutPanel>
-
-      <CheckoutPanel index={1} title={m.shippingSection}>
-        <div className="grid gap-4 sm:grid-cols-2">
           <Field
             id={fieldId('line1')}
             label={m.address1}
@@ -212,7 +206,7 @@ export function CheckoutForm() {
         </div>
       </CheckoutPanel>
 
-      <CheckoutPanel index={2} title={m.shippingMethod}>
+      <CheckoutPanel index={1} title={m.shippingMethod}>
         {methods.length === 0 ? (
           <p className="text-sm text-(--sf-muted)">{m.noShipping}</p>
         ) : (
@@ -257,7 +251,7 @@ export function CheckoutForm() {
         )}
       </CheckoutPanel>
 
-      <CheckoutPanel index={3} title={m.paymentSection}>
+      <CheckoutPanel index={2} title={m.paymentSection}>
         <PaymentOptions
           value={paymentMethod}
           onChange={(method) => setValue('paymentMethod', method)}

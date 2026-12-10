@@ -313,7 +313,7 @@ Stores that sell in Algerian dinars deliver per wilaya instead of using shipping
   `+213`). These orders have no email address.
 
 Checkout never asks for an email. Standard stores ask for **full name, phone, address, city and
-postal code** (all required); Algerian stores ask for first and last name, phone, wilaya and
+postal code** (all required), in a single "Shipping address" section; Algerian stores ask for first and last name, phone, wilaya and
 delivery type. Shoppers are told the store will call them to confirm. Card payers can still
 give an email on the Stripe page itself. Orders placed before this change may still show an
 email, a second address line, a region or a country.
