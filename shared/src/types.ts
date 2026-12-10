@@ -253,7 +253,11 @@ export interface PaymentCapabilities {
   stripe: boolean;
 }
 
-/** Address stored on an order. Wilaya orders keep only the wilaya and the country. */
+/**
+ * Address stored on an order. New standard orders keep line1, city and
+ * postalCode; wilaya orders keep the wilaya and the country. The other fields
+ * may appear on orders placed before checkout was simplified.
+ */
 export interface OrderAddress {
   line1?: string;
   line2?: string;
@@ -262,7 +266,7 @@ export interface OrderAddress {
   postalCode?: string;
   /** "16 - Alger", in the store language. */
   wilaya?: string;
-  country: string;
+  country?: string;
 }
 
 export interface OrderConfirmation {

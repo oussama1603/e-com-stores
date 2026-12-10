@@ -401,14 +401,12 @@ export async function placeOrder(store: Store, input: CheckoutInput): Promise<Pl
       });
     }
     const { address } = input;
-    customer = input.customer;
+    // Checkout does not ask for an email: orders are confirmed by phone.
+    customer = { ...input.customer, email: null };
     shippingAddress = {
       line1: address.line1,
-      ...(address.line2 ? { line2: address.line2 } : {}),
       city: address.city,
-      ...(address.region ? { region: address.region } : {}),
-      ...(address.postalCode ? { postalCode: address.postalCode } : {}),
-      country: address.country,
+      postalCode: address.postalCode,
     };
   }
   const shippingCents = shipping.cents;

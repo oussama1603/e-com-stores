@@ -57,14 +57,12 @@ export type StorefrontPaymentMethod = (typeof STOREFRONT_PAYMENT_METHODS)[number
 /** Messages shown on checkout fields; the storefront passes its translations. */
 export interface CheckoutMessages {
   required: string;
-  invalidEmail: string;
   invalidPhone: string;
   chooseWilaya: string;
 }
 
 const ENGLISH_CHECKOUT_MESSAGES: CheckoutMessages = {
   required: 'This field is required',
-  invalidEmail: 'Enter a valid email address',
   invalidPhone: 'Enter a valid phone number',
   chooseWilaya: 'Choose a wilaya',
 };
@@ -84,16 +82,14 @@ function fields(messages: CheckoutMessages) {
      * the store's subdomain or the /store/<slug> fallback.
      */
     returnVia: z.enum(STOREFRONT_ADDRESS_KINDS).default('path'),
-    email: z
-      .string()
-      .trim()
-      .min(1, { error: messages.required })
-      .pipe(z.email({ error: messages.invalidEmail }))
-      .transform((v) => v.toLowerCase()),
   };
 }
 
-/** Checkout with a shipping method and a full address (every currency except DZD). */
+/**
+ * Checkout with a shipping method and an address (every currency except DZD).
+ * Shoppers give only what delivery needs: name, phone, address, city and
+ * postal code. No email is asked.
+ */
 export function createStandardCheckoutSchema(
   messages: CheckoutMessages = ENGLISH_CHECKOUT_MESSAGES,
 ) {
@@ -106,16 +102,12 @@ export function createStandardCheckoutSchema(
     paymentMethod: f.paymentMethod,
     customer: z.object({
       name: f.required(120),
-      email: f.email,
       phone: f.required(40),
     }),
     address: z.object({
       line1: f.required(200),
-      line2: f.optional(200),
       city: f.required(120),
-      region: f.optional(120),
-      postalCode: f.optional(20),
-      country: f.required(120),
+      postalCode: f.required(20),
     }),
   });
 }

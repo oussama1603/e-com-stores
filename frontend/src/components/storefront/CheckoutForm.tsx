@@ -94,8 +94,8 @@ export function CheckoutForm() {
     defaultValues: {
       shippingMethodId: methods[0]?.id ?? '',
       paymentMethod: payments[0] ?? 'CASH_ON_DELIVERY',
-      customer: { name: '', email: '', phone: '' },
-      address: { line1: '', line2: '', city: '', region: '', postalCode: '', country: '' },
+      customer: { name: '', phone: '' },
+      address: { line1: '', city: '', postalCode: '' },
     },
   });
 
@@ -173,15 +173,6 @@ export function CheckoutForm() {
             className="sm:col-span-2"
           />
           <Field
-            id={fieldId('email')}
-            label={m.email}
-            type="email"
-            autoComplete="email"
-            dir="ltr"
-            registration={register('customer.email')}
-            error={errors.customer?.email}
-          />
-          <Field
             id={fieldId('phone')}
             label={m.phone}
             type="tel"
@@ -189,6 +180,7 @@ export function CheckoutForm() {
             dir="ltr"
             registration={register('customer.phone')}
             error={errors.customer?.phone}
+            className="sm:col-span-2"
           />
         </div>
       </CheckoutPanel>
@@ -204,14 +196,6 @@ export function CheckoutForm() {
             className="sm:col-span-2"
           />
           <Field
-            id={fieldId('line2')}
-            label={m.address2}
-            autoComplete="address-line2"
-            registration={register('address.line2')}
-            error={errors.address?.line2}
-            className="sm:col-span-2"
-          />
-          <Field
             id={fieldId('city')}
             label={m.city}
             autoComplete="address-level2"
@@ -219,25 +203,11 @@ export function CheckoutForm() {
             error={errors.address?.city}
           />
           <Field
-            id={fieldId('region')}
-            label={m.region}
-            autoComplete="address-level1"
-            registration={register('address.region')}
-            error={errors.address?.region}
-          />
-          <Field
             id={fieldId('postal')}
             label={m.postalCode}
             autoComplete="postal-code"
             registration={register('address.postalCode')}
             error={errors.address?.postalCode}
-          />
-          <Field
-            id={fieldId('country')}
-            label={m.country}
-            autoComplete="country-name"
-            registration={register('address.country')}
-            error={errors.address?.country}
           />
         </div>
       </CheckoutPanel>

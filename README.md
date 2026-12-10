@@ -312,7 +312,13 @@ Stores that sell in Algerian dinars deliver per wilaya instead of using shipping
 - Phone numbers must be Algerian (`05`, `06`, `07` mobiles or landlines, with or without
   `+213`). These orders have no email address.
 
-Orders are sent as `mode: "standard"` (shipping method and full address) or `mode: "wilaya"`
+Checkout never asks for an email. Standard stores ask for **full name, phone, address, city and
+postal code** (all required); Algerian stores ask for first and last name, phone, wilaya and
+delivery type. Shoppers are told the store will call them to confirm. Card payers can still
+give an email on the Stripe page itself. Orders placed before this change may still show an
+email, a second address line, a region or a country.
+
+Orders are sent as `mode: "standard"` (shipping method and address) or `mode: "wilaya"`
 (`delivery: { wilaya, type: "HOME" | "OFFICE" }`); the API rejects the mode that does not match
 the store's currency.
 
@@ -437,8 +443,8 @@ The **Orders** and **Customers** tabs of a store (`/stores/<id>/orders`, `/store
   order at once get a "changed in the meantime" error instead of a double restock.
 
 - **Customers:** shoppers have no accounts, so customers are built from order contact
-  details. Orders with the same email (ignoring case), or without an email but with the same
-  phone digits, belong to one customer. The list shows orders, total spent (cancelled orders
+  details. New orders have no email, so customers are grouped by phone digits; older orders
+  with an email are grouped by that email (ignoring case). The list shows orders, total spent (cancelled orders
   not counted) and last order; a customer's page adds average order, first order, delivery
   addresses and their orders. The customer id in the URL is the email or phone, base64url
   encoded.
