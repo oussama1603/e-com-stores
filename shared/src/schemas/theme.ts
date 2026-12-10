@@ -152,8 +152,15 @@ export const storeThemeSchema = z.object({
   radius: z.enum(['none', 'small', 'medium', 'large']).default('medium'),
   /** Vertical rhythm between and inside sections. */
   spacing: z.enum(['compact', 'comfortable', 'spacious']).default('comfortable'),
+  /** rounded follows `radius`; pill makes every button fully round at the ends. */
+  buttonShape: z.enum(['rounded', 'pill']).default('rounded'),
+  /** Weight of page and section titles. */
+  headingWeight: z.enum(['medium', 'semibold', 'bold']).default('bold'),
+  /** Where home page section titles sit. */
+  headingAlign: z.enum(['start', 'center']).default('start'),
   header: z.object({
-    layout: z.enum(['classic', 'centered', 'minimal']).default('classic'),
+    /** bar: one slim row, logo left, small links in the middle, icons right. */
+    layout: z.enum(['classic', 'centered', 'minimal', 'bar']).default('classic'),
     /** "primary" paints the header in the primary color, "dark" in the text color. */
     style: z.enum(['light', 'primary', 'dark']).default('light'),
     sticky: z.boolean().default(true),

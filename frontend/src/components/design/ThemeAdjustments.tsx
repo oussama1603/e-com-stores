@@ -446,12 +446,41 @@ export function ThemeAdjustments({
           onChange={(spacing) => onChange({ ...theme, spacing })}
         />
         <Choice
+          label="Buttons"
+          value={theme.buttonShape}
+          options={[
+            { value: 'rounded', label: 'Rounded' },
+            { value: 'pill', label: 'Pill' },
+          ]}
+          onChange={(buttonShape) => onChange({ ...theme, buttonShape })}
+        />
+        <Choice
+          label="Title weight"
+          value={theme.headingWeight}
+          options={[
+            { value: 'medium', label: 'Medium' },
+            { value: 'semibold', label: 'Semibold' },
+            { value: 'bold', label: 'Bold' },
+          ]}
+          onChange={(headingWeight) => onChange({ ...theme, headingWeight })}
+        />
+        <Choice
+          label="Section titles"
+          value={theme.headingAlign}
+          options={[
+            { value: 'start', label: 'Left' },
+            { value: 'center', label: 'Centered' },
+          ]}
+          onChange={(headingAlign) => onChange({ ...theme, headingAlign })}
+        />
+        <Choice
           label="Header"
           value={theme.header.layout}
           options={[
             { value: 'classic', label: 'Classic' },
             { value: 'centered', label: 'Centered' },
             { value: 'minimal', label: 'Minimal' },
+            { value: 'bar', label: 'Slim bar' },
           ]}
           onChange={(layout) => onChange({ ...theme, header: { ...theme.header, layout } })}
         />

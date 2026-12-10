@@ -29,4 +29,22 @@ describe('applyAiDesign', () => {
     const hero = parseStoreTheme(stored).sections.find((s) => s.type === 'hero');
     expect(hero).toMatchObject({ background: 'tinted' });
   });
+
+  it('applies button shape, title weight and alignment and the slim bar', () => {
+    const theme = applyAiDesign(
+      answer({
+        buttonShape: 'pill',
+        headingWeight: 'semibold',
+        headingAlign: 'center',
+        header: { layout: 'bar', style: 'dark' },
+      }),
+      createDefaultTheme(),
+    );
+    expect(theme).toMatchObject({
+      buttonShape: 'pill',
+      headingWeight: 'semibold',
+      headingAlign: 'center',
+      header: { layout: 'bar', style: 'dark' },
+    });
+  });
 });

@@ -7,6 +7,7 @@ import {
   AiBusyError,
   AiFailedError,
   DESIGN_PROMPT,
+  STYLE_HINTS_INTRO,
   type DesignAIProvider,
 } from './design-ai.provider.js';
 
@@ -49,6 +50,14 @@ export class GeminiDesignProvider implements DesignAIProvider {
             parts: [
               { inlineData: { mimeType: image.mimeType, data: image.data.toString('base64') } },
               { text: DESIGN_PROMPT },
+              ...(image.styleHints
+                ? [
+                    {
+                      text: `${STYLE_HINTS_INTRO}
+${image.styleHints}`,
+                    },
+                  ]
+                : []),
             ],
           },
         ],
@@ -65,6 +74,14 @@ export class GeminiDesignProvider implements DesignAIProvider {
       // 429 is the quota; 5xx answers mean Google is overloaded. Both pass in a minute.
       if (error instanceof ApiError && (error.status === 429 || error.status >= 500)) {
         logger.info({ model, status: error.status }, 'Gemini model busy');
+        throw new AiBusyError();
+      }
+      // No answer within the time limit: Google is slow right now, the same as busy.
+      if (
+        error instanceof Error &&
+        (error.name === 'AbortError' || error.name === 'TimeoutError')
+      ) {
+        logger.info({ model }, 'Gemini model too slow');
         throw new AiBusyError();
       }
       logger.warn({ err: error, model }, 'Gemini request failed');

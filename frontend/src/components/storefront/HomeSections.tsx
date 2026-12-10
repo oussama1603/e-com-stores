@@ -50,7 +50,23 @@ function Section({ section, data }: { section: ThemeSection; data: HomeData }) {
   }
 }
 
-function SectionHeading({ title, action }: { title: string; action?: React.ReactNode }) {
+function SectionHeading({
+  title,
+  action,
+  center = false,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  center?: boolean;
+}) {
+  if (center) {
+    return (
+      <div className="reveal mb-10 flex flex-col items-center gap-3 text-center">
+        <h2 className={cn(headingFont, 'text-3xl tracking-tight sm:text-5xl')}>{title}</h2>
+        {action}
+      </div>
+    );
+  }
   return (
     <div className="reveal mb-10 flex items-end justify-between gap-4">
       <div>
@@ -332,6 +348,7 @@ function FeaturedProducts({
     <section className={sectionY}>
       <div className={container}>
         <SectionHeading
+          center={store.theme.headingAlign === 'center'}
           title={section.heading ?? messages.home.featuredTitle}
           action={
             products.length > 0 && (
@@ -381,7 +398,10 @@ function Categories({ section, data }: { section: ThemeSectionOf<'categories'>; 
   return (
     <section className={sectionY}>
       <div className={container}>
-        <SectionHeading title={section.heading ?? messages.home.categoriesTitle} />
+        <SectionHeading
+          center={store.theme.headingAlign === 'center'}
+          title={section.heading ?? messages.home.categoriesTitle}
+        />
         {section.layout === 'pills' ? (
           <div className="flex flex-wrap gap-3">
             {categories.map((category, index) => (

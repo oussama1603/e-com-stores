@@ -45,7 +45,7 @@ export default async function StorefrontLayout({
       style={themeStyle(store.theme)}
       className={cn(
         storefrontFontVariables,
-        'flex min-h-screen flex-col bg-(--sf-bg) font-(family-name:--sf-font-body) text-(--sf-text)',
+        'sf-root flex min-h-screen flex-col bg-(--sf-bg) font-(family-name:--sf-font-body) text-(--sf-text)',
       )}
     >
       {store.preview ? <PreviewBar exitHref={`/store/${store.slug}?preview=off`} /> : null}

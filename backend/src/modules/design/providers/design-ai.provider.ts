@@ -29,6 +29,9 @@ export class AiFailedError extends Error {
   }
 }
 
+/** Put before the measured values of a website, when there are some. */
+export const STYLE_HINTS_INTRO = `Values measured from the website's own styles. They are exact: prefer them over what you estimate from the picture for colors, the header style and height, button shape, title weight and fonts (map fonts to the closest available option; system fonts such as SF Pro, -apple-system or Helvetica map to inter). Buttons listed first matter most; ignore buttons that sit on photos.`;
+
 /** Instructions shared by every provider. */
 export const DESIGN_PROMPT = `You are a senior e-commerce designer.
 

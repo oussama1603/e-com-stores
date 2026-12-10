@@ -295,3 +295,11 @@
 body.modal-open {
   padding-right: 0 !important;
 }
+
+/* Storefront title weights come from the theme (unlayered, so they win over utilities). */
+.sf-root h1 {
+  font-weight: var(--sf-h1-weight, 700);
+}
+.sf-root h2 {
+  font-weight: var(--sf-h2-weight, 600);
+}

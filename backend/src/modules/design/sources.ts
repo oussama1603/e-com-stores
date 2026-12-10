@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { logger } from '../../lib/logger.js';
 import { HttpError } from '../../utils/http-error.js';
 import { sniffImageType, stripImageMetadata, type SniffedImageType } from '../../utils/image.js';
+import { readStyleHints } from './style-hints.js';
 import { resolvePublicUrl, UnsafeUrlError } from './safe-url.js';
 
 /** A picture of the reference design, ready to send to the AI. */
@@ -13,6 +14,8 @@ export interface DesignImage {
   mimeType: 'image/png' | 'image/jpeg' | 'image/webp';
   /** Short description for logs and the UI, never sent to the AI. */
   label: string;
+  /** Exact colors, fonts and shapes measured on a website, to help the AI. */
+  styleHints?: string | null;
 }
 
 const MAX_BYTES = DESIGN_IMAGE_MAX_MB * 1024 * 1024;
@@ -186,7 +189,8 @@ export async function fromWebsite(rawUrl: string): Promise<DesignImage> {
       throw sourceError(blockedMessage);
     }
     const shot = await page.screenshot({ type: 'jpeg', quality: 80, fullPage: false });
-    return toDesignImage(shot, `website ${host}`);
+    const styleHints = await readStyleHints(page);
+    return { ...toDesignImage(shot, `website ${host}`), styleHints };
   } finally {
     running--;
     await browser.close().catch(() => undefined);

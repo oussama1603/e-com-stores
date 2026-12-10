@@ -132,9 +132,12 @@ export const aiDesignSchema = z.object({
     .catch({ heading: null, body: null }),
   radius: z.enum(['none', 'small', 'medium', 'large']).nullable().catch(null),
   spacing: z.enum(['compact', 'comfortable', 'spacious']).nullable().catch(null),
+  buttonShape: z.enum(['rounded', 'pill']).nullable().catch(null),
+  headingWeight: z.enum(['medium', 'semibold', 'bold']).nullable().catch(null),
+  headingAlign: z.enum(['start', 'center']).nullable().catch(null),
   header: z
     .object({
-      layout: z.enum(['classic', 'centered', 'minimal']).nullable().catch(null),
+      layout: z.enum(['classic', 'centered', 'minimal', 'bar']).nullable().catch(null),
       style: z.enum(['light', 'primary', 'dark']).nullable().catch(null),
     })
     .catch({ layout: null, style: null }),
@@ -221,12 +224,21 @@ export const AI_DESIGN_JSON_SCHEMA = (() => {
       },
       radius: choice(['none', 'small', 'medium', 'large'], 'Corner rounding of buttons and cards.'),
       spacing: choice(['compact', 'comfortable', 'spacious'], 'Amount of white space.'),
+      buttonShape: choice(
+        ['rounded', 'pill'],
+        'pill: buttons fully round at both ends; rounded: buttons follow the corner rounding.',
+      ),
+      headingWeight: choice(
+        ['medium', 'semibold', 'bold'],
+        'Weight of the big titles: medium (500), semibold (600) or bold (700 and above).',
+      ),
+      headingAlign: choice(['start', 'center'], 'Alignment of section titles on the home page.'),
       header: {
         type: 'object',
         properties: {
           layout: choice(
-            ['classic', 'centered', 'minimal'],
-            'classic: logo left, menu right; centered: logo in the middle; minimal: logo and icons only.',
+            ['classic', 'centered', 'minimal', 'bar'],
+            'classic: logo left, menu right, search box; centered: logo in the middle above the menu; minimal: logo and icons only; bar: one slim row (about 44 to 56 px tall) with the logo left, small menu links spread in the middle and icons right.',
           ),
           style: choice(
             ['light', 'primary', 'dark'],
@@ -280,6 +292,9 @@ export const AI_DESIGN_JSON_SCHEMA = (() => {
       'fonts',
       'radius',
       'spacing',
+      'buttonShape',
+      'headingWeight',
+      'headingAlign',
       'header',
       'heroBackground',
       'productCard',
@@ -448,6 +463,9 @@ export function applyAiDesign(design: AiDesign, base: StoreTheme): StoreTheme {
     },
     radius: design.radius ?? base.radius,
     spacing: design.spacing ?? base.spacing,
+    buttonShape: design.buttonShape ?? base.buttonShape,
+    headingWeight: design.headingWeight ?? base.headingWeight,
+    headingAlign: design.headingAlign ?? base.headingAlign,
     header: {
       ...base.header,
       layout: design.header.layout ?? base.header.layout,

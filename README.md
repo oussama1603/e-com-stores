@@ -221,7 +221,12 @@ Owners can show the AI a design they like and get a storefront theme that matche
   footer and the order and type of home page sections. The header can be light, the brand color
   or dark, and the hero can sit on the brand color or on a light background with a large product
   photo. Colors are read from the interface (bar, background, buttons, text), not from photos or
-  seasonal campaigns. The answer is validated with Zod and
+  seasonal campaigns. The theme also covers pill or rounded buttons, title weight, centered or
+  left section titles and a slim one-row header.
+- **Measured styles** (websites only): besides the screenshot, the server reads the page's real
+  colors, fonts, title weight, header bar color and height and button shapes
+  (`backend/src/modules/design/style-hints.ts`) and gives them to the AI as exact values. Only
+  colors, numbers and cleaned font names are passed, never page text. The answer is validated with Zod and
   applied on top of the store's current theme by `applyAiDesign()`, which also corrects colors
   that would make text hard to read. No code is generated: the storefront is always built from
   the same section components.

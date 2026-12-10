@@ -33,7 +33,7 @@ export function sfButton(
   className?: string,
 ) {
   return cn(
-    'inline-flex items-center justify-center gap-2 rounded-(--sf-radius) border font-medium whitespace-nowrap no-underline transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out hover:no-underline active:translate-y-0 active:scale-[0.97]',
+    'inline-flex items-center justify-center gap-2 rounded-(--sf-button-radius) border font-medium whitespace-nowrap no-underline transition-[color,background-color,border-color,box-shadow,transform] duration-200 ease-out hover:no-underline active:translate-y-0 active:scale-[0.97]',
     'cursor-pointer disabled:cursor-not-allowed disabled:opacity-60',
     'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--sf-primary)',
     variants[variant],

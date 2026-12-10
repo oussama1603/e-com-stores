@@ -165,7 +165,40 @@ export function StoreHeader() {
           : 'border-(--sf-border) bg-(--sf-surface)/95 backdrop-blur',
       )}
     >
-      {header.layout === 'centered' ? (
+      {header.layout === 'bar' ? (
+        <div className={cn(container, 'flex h-12 items-center gap-6')}>
+          <div className="flex min-w-0 flex-1 items-center">{logo}</div>
+          <nav aria-label={messages.common.menu} className="hidden items-center gap-8 md:flex">
+            {nav.map((item) => (
+              <Link
+                key={item.path}
+                href={href(item.path)}
+                aria-current={isActive(item.path) ? 'page' : undefined}
+                className={cn(
+                  'text-xs no-underline transition-opacity hover:no-underline',
+                  onPrimary ? 'text-(--hd-fg)' : 'text-(--sf-text)',
+                  isActive(item.path) ? 'opacity-100' : 'opacity-75 hover:opacity-100',
+                )}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
+          <div className="flex flex-1 items-center justify-end gap-1">
+            {header.showSearch && (
+              <Link
+                href={href('/products')}
+                className={iconButton}
+                aria-label={messages.common.search}
+              >
+                <Search className="size-4" aria-hidden />
+              </Link>
+            )}
+            {cartLink}
+            {menuButton('md:hidden')}
+          </div>
+        </div>
+      ) : header.layout === 'centered' ? (
         <div className={container}>
           <div className="grid h-16 grid-cols-[1fr_auto_1fr] items-center gap-4">
             <div className="flex items-center">{menuButton('md:hidden')}</div>

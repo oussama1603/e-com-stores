@@ -9,6 +9,13 @@ const RADIUS: Record<StoreTheme['radius'], string> = {
   large: '16px',
 };
 
+/** h1 and h2 weights; "bold" is the original look (bold titles, semibold section titles). */
+const HEADING_WEIGHT: Record<StoreTheme['headingWeight'], [string, string]> = {
+  medium: ['500', '500'],
+  semibold: ['600', '600'],
+  bold: ['700', '600'],
+};
+
 const SECTION_Y: Record<StoreTheme['spacing'], string> = {
   compact: '40px',
   comfortable: '64px',
@@ -32,6 +39,9 @@ export function themeStyle(theme: StoreTheme): CSSProperties {
     '--sf-muted': colors.mutedText,
     '--sf-border': colors.border,
     '--sf-radius': RADIUS[theme.radius],
+    '--sf-button-radius': theme.buttonShape === 'pill' ? '9999px' : RADIUS[theme.radius],
+    '--sf-h1-weight': HEADING_WEIGHT[theme.headingWeight][0],
+    '--sf-h2-weight': HEADING_WEIGHT[theme.headingWeight][1],
     '--sf-section-y': SECTION_Y[theme.spacing],
     '--sf-font-heading': fontStack(theme.fonts.heading),
     '--sf-font-body': fontStack(theme.fonts.body),
