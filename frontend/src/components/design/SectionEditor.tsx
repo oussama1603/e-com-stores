@@ -218,6 +218,15 @@ export function SectionEditor({
             ]}
             onChange={(layout) => set({ layout })}
           />
+          <Options
+            label="Background"
+            value={section.background}
+            options={[
+              { value: 'tinted', label: 'Brand color' },
+              { value: 'light', label: 'Light' },
+            ]}
+            onChange={(background) => set({ background })}
+          />
           <OverrideText
             label="Heading"
             value={section.heading}

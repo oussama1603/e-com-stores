@@ -2,7 +2,7 @@
 
 import { Menu, Search, ShoppingBag, X } from 'lucide-react';
 import Link from 'next/link';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useState, type CSSProperties, type FormEvent } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { cn } from '@/lib/cn';
 import { useCart } from './CartProvider';
@@ -51,7 +51,12 @@ export function StoreHeader() {
     const current = pathname.replace(/\/$/, '') || '/';
     return path === '/' ? current === target : current.startsWith(target);
   };
-  const onPrimary = header.style === 'primary';
+  // A colored bar (brand color or dark) uses its own text color, set as --hd-fg and --hd-bg.
+  const onPrimary = header.style !== 'light';
+  const barColors =
+    header.style === 'dark'
+      ? { '--hd-bg': 'var(--sf-text)', '--hd-fg': 'var(--sf-bg)' }
+      : { '--hd-bg': 'var(--sf-primary)', '--hd-fg': 'var(--sf-on-primary)' };
 
   useEffect(() => {
     if (!open) return;
@@ -69,14 +74,14 @@ export function StoreHeader() {
   const linkClass = cn(
     'group relative py-1 text-sm font-medium no-underline transition-colors hover:no-underline',
     onPrimary
-      ? 'text-(--sf-on-primary) opacity-90 hover:opacity-100'
+      ? 'text-(--hd-fg) opacity-90 hover:opacity-100'
       : 'text-(--sf-text) hover:text-(--sf-primary)',
   );
 
   const iconButton = cn(
     'relative inline-flex size-10 items-center justify-center rounded-(--sf-radius) no-underline transition-colors hover:no-underline',
     onPrimary
-      ? 'text-(--sf-on-primary) hover:bg-white/15'
+      ? 'text-(--hd-fg) hover:bg-white/15'
       : 'text-(--sf-text) hover:bg-(--sf-primary-soft)',
   );
 
@@ -89,9 +94,7 @@ export function StoreHeader() {
           key={count}
           className={cn(
             'pop-in absolute -end-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold',
-            onPrimary
-              ? 'bg-(--sf-on-primary) text-(--sf-primary)'
-              : 'bg-(--sf-primary) text-(--sf-on-primary)',
+            onPrimary ? 'bg-(--hd-fg) text-(--hd-bg)' : 'bg-(--sf-primary) text-(--sf-on-primary)',
           )}
         >
           {count > 99 ? '99+' : count}
@@ -118,7 +121,7 @@ export function StoreHeader() {
       href={href('/')}
       className={cn(
         'flex min-w-0 items-center no-underline hover:no-underline',
-        onPrimary ? 'text-(--sf-on-primary)' : 'text-(--sf-text)',
+        onPrimary ? 'text-(--hd-fg)' : 'text-(--sf-text)',
       )}
     >
       <StoreLogo store={store} />
@@ -141,7 +144,7 @@ export function StoreHeader() {
               aria-hidden
               className={cn(
                 'absolute inset-x-0 -bottom-0.5 h-0.5 origin-center rounded-full transition-transform duration-300 ease-out',
-                onPrimary ? 'bg-(--sf-on-primary)' : 'bg-(--sf-primary)',
+                onPrimary ? 'bg-(--hd-fg)' : 'bg-(--sf-primary)',
                 active ? 'scale-x-100' : 'scale-x-0 group-hover:scale-x-100',
               )}
             />
@@ -153,11 +156,12 @@ export function StoreHeader() {
 
   return (
     <header
+      style={onPrimary ? (barColors as CSSProperties) : undefined}
       className={cn(
         'z-40 border-b',
         header.sticky && 'sticky top-0',
         onPrimary
-          ? 'border-transparent bg-(--sf-primary) text-(--sf-on-primary)'
+          ? 'border-transparent bg-(--hd-bg) text-(--hd-fg)'
           : 'border-(--sf-border) bg-(--sf-surface)/95 backdrop-blur',
       )}
     >

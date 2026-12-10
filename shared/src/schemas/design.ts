@@ -135,9 +135,10 @@ export const aiDesignSchema = z.object({
   header: z
     .object({
       layout: z.enum(['classic', 'centered', 'minimal']).nullable().catch(null),
-      style: z.enum(['light', 'primary']).nullable().catch(null),
+      style: z.enum(['light', 'primary', 'dark']).nullable().catch(null),
     })
     .catch({ layout: null, style: null }),
+  heroBackground: z.enum(['tinted', 'light']).nullable().catch(null),
   productCard: z
     .object({
       style: z.enum(['minimal', 'bordered', 'elevated']).nullable().catch(null),
@@ -227,10 +228,17 @@ export const AI_DESIGN_JSON_SCHEMA = (() => {
             ['classic', 'centered', 'minimal'],
             'classic: logo left, menu right; centered: logo in the middle; minimal: logo and icons only.',
           ),
-          style: choice(['light', 'primary'], 'primary paints the header in the primary color.'),
+          style: choice(
+            ['light', 'primary', 'dark'],
+            'Background of the top navigation bar. light: white or light grey; primary: the brand color; dark: black or near-black.',
+          ),
         },
         required: ['layout', 'style'],
       },
+      heroBackground: choice(
+        ['tinted', 'light'],
+        'Behind the main intro text at the top of the page. light: plain white or light grey (often with a big product photo); tinted: a colored block.',
+      ),
       productCard: {
         type: 'object',
         properties: {
@@ -273,6 +281,7 @@ export const AI_DESIGN_JSON_SCHEMA = (() => {
       'radius',
       'spacing',
       'header',
+      'heroBackground',
       'productCard',
       'footer',
       'sections',
@@ -390,6 +399,7 @@ function buildSections(design: AiDesign, base: StoreTheme): ThemeSection[] {
     const field = VARIANT_FIELD[type];
     const chosen = variantFor(type, variant);
     if (field && chosen) next[field] = chosen;
+    if (type === 'hero' && design.heroBackground) next.background = design.heroBackground;
     sections.push(next as ThemeSection);
   }
 

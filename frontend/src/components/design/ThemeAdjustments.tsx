@@ -461,6 +461,7 @@ export function ThemeAdjustments({
           options={[
             { value: 'light', label: 'Light' },
             { value: 'primary', label: 'Accent' },
+            { value: 'dark', label: 'Dark' },
           ]}
           onChange={(style) => onChange({ ...theme, header: { ...theme.header, style } })}
         />

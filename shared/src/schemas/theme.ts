@@ -79,6 +79,8 @@ const heroSectionSchema = z.object({
   ...sectionBase,
   type: z.literal('hero'),
   layout: z.enum(['centered', 'split', 'fullBleed']).default('split'),
+  /** tinted: the brand color behind the text; light: the plain page background. */
+  background: z.enum(['tinted', 'light']).default('tinted'),
   heading: overrideText(120),
   subheading: overrideText(240),
   ctaLabel: overrideText(40),
@@ -152,8 +154,8 @@ export const storeThemeSchema = z.object({
   spacing: z.enum(['compact', 'comfortable', 'spacious']).default('comfortable'),
   header: z.object({
     layout: z.enum(['classic', 'centered', 'minimal']).default('classic'),
-    /** "primary" paints the header in the primary color. */
-    style: z.enum(['light', 'primary']).default('light'),
+    /** "primary" paints the header in the primary color, "dark" in the text color. */
+    style: z.enum(['light', 'primary', 'dark']).default('light'),
     sticky: z.boolean().default(true),
     showSearch: z.boolean().default(true),
   }),

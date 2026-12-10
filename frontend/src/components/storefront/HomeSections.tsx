@@ -161,6 +161,44 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
     { icon: ShieldCheck, label: messages.home.featureSecureTitle },
   ];
 
+  const light = section.background === 'light';
+
+  // Light and full width: big text on the page background, then a large product photo.
+  if (section.layout === 'fullBleed' && light) {
+    return (
+      <section className="overflow-hidden bg-(--sf-surface)">
+        <div className={cn(container, 'pt-20 pb-12 text-center sm:pt-28')}>
+          <h1
+            style={stagger(0)}
+            className={cn(
+              headingFont,
+              'enter-up mx-auto max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl',
+            )}
+          >
+            {heading}
+          </h1>
+          <p
+            style={stagger(2)}
+            className="enter-up mx-auto mt-5 max-w-xl text-lg text-(--sf-muted) sm:text-xl"
+          >
+            {subheading}
+          </p>
+          <div style={stagger(4)} className="enter-up mt-8">
+            {cta}
+          </div>
+          {fallbackImage && (
+            <img
+              src={fallbackImage}
+              alt=""
+              style={stagger(6)}
+              className="enter-up mx-auto mt-12 max-h-[520px] w-full max-w-4xl rounded-(--sf-radius) object-contain"
+            />
+          )}
+        </div>
+      </section>
+    );
+  }
+
   if (section.layout === 'fullBleed') {
     return (
       <section className="relative isolate overflow-hidden bg-(--sf-primary) text-(--sf-on-primary)">
@@ -207,8 +245,13 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
 
   if (section.layout === 'centered') {
     return (
-      <section className="relative isolate overflow-hidden bg-(--sf-primary-soft)">
-        <Backdrop />
+      <section
+        className={cn(
+          'relative isolate overflow-hidden',
+          light ? 'bg-(--sf-surface)' : 'bg-(--sf-primary-soft)',
+        )}
+      >
+        {!light && <Backdrop />}
         <div className={cn(container, 'py-24 text-center sm:py-32')}>
           <h1
             style={stagger(0)}
@@ -234,8 +277,13 @@ function Hero({ section, data }: { section: ThemeSectionOf<'hero'>; data: HomeDa
   }
 
   return (
-    <section className="relative isolate overflow-hidden bg-(--sf-primary-soft)">
-      <Backdrop />
+    <section
+      className={cn(
+        'relative isolate overflow-hidden',
+        light ? 'bg-(--sf-surface)' : 'bg-(--sf-primary-soft)',
+      )}
+    >
+      {!light && <Backdrop />}
       <div className={cn(container, 'grid items-center gap-14 py-16 md:grid-cols-2 lg:py-28')}>
         <div>
           <h1

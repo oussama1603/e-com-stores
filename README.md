@@ -218,7 +218,10 @@ Owners can show the AI a design they like and get a storefront theme that matche
   (`backend/src/modules/design/providers/`), so a Claude provider can be added later.
 - **Output**: the AI answers in a fixed JSON schema (`AI_DESIGN_JSON_SCHEMA` in
   `shared/src/schemas/design.ts`): palette, fonts, corner radius, spacing, header, product cards,
-  footer and the order and type of home page sections. The answer is validated with Zod and
+  footer and the order and type of home page sections. The header can be light, the brand color
+  or dark, and the hero can sit on the brand color or on a light background with a large product
+  photo. Colors are read from the interface (bar, background, buttons, text), not from photos or
+  seasonal campaigns. The answer is validated with Zod and
   applied on top of the store's current theme by `applyAiDesign()`, which also corrects colors
   that would make text hard to read. No code is generated: the storefront is always built from
   the same section components.
@@ -240,6 +243,8 @@ Owners can show the AI a design they like and get a storefront theme that matche
   the checked IP address. Only ports 80, 443, 8080 and 8443 are allowed. Sites that block
   automated visits (bot checks, 401, 403 or 429) get a clear message asking for an uploaded
   screenshot instead.
+- **Slow sites**: the capture waits up to 20 seconds for the site to answer and 25 more for the
+  page, then takes the screenshot with whatever has loaded.
 - **Limits**: 10 generations per owner every 10 minutes in production, and at most 2 website
   screenshots at the same time.
 
